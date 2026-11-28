@@ -1,0 +1,245 @@
+{
+ "generated_at": "2026-11-28",
+ "seed": 216,
+ "rule": "Una cifra sin nulidad pasada —o cuya nulidad no pasa, o cuya medida cambió desde que la pasó— no sostiene una decisión ni cierra una tarea (T216).",
+ "measures": {
+  "t215_signo_puerta": {
+   "id": "t215_signo_puerta",
+   "name": "Signo de cada puerta (retorno a 24 h desde el giro)",
+   "task": "T215",
+   "module": "eim.analytics.audit.sides",
+   "function": "gate_sign",
+   "null": "ruido",
+   "level": 0.05,
+   "mdd": "la mitad del IC 95 % de alcista − bajista: ±1,157 % con los 40 giros de la puerta rápida en 98 d (T215 §6)",
+   "decides": "«la puerta distingue / no distingue dirección» (auditoría §6, `puerta_sin_signo`)",
+   "opps": [
+    "puerta_sin_signo"
+   ],
+   "passes_declared": true,
+   "fix": "",
+   "result": {
+    "null": "ruido",
+    "reps": 400,
+    "hits": 4,
+    "level": 0.05,
+    "rate": 0.01,
+    "max_hits": 31,
+    "tolerance": 0.027499999999999997,
+    "passed": true
+   },
+   "consistent": true,
+   "sha": "c889aad968ebda6d",
+   "seed": 216,
+   "date": "2026-11-28"
+  },
+  "t215_contraste_lados": {
+   "id": "t215_contraste_lados",
+   "name": "Los dos lados en la sombra, agrupados por vela",
+   "task": "T215",
+   "module": "eim.analytics.audit.sides",
+   "function": "contrast",
+   "null": "permutacion",
+   "level": 0.05,
+   "mdd": "la mitad del IC 95 % de largo − corto por vela: ±0,204 R con 240 y 318 velas (2026-11-26)",
+   "decides": "«el lado largo/corto rinde peor» o «dentro del ruido» (`contraste_lados`)",
+   "opps": [
+    "contraste_lados"
+   ],
+   "passes_declared": true,
+   "fix": "",
+   "result": {
+    "null": "permutacion",
+    "reps": 400,
+    "hits": 10,
+    "level": 0.05,
+    "rate": 0.025,
+    "max_hits": 31,
+    "tolerance": 0.027499999999999997,
+    "passed": true
+   },
+   "consistent": true,
+   "sha": "eb5b9d4a7efb6090",
+   "seed": 216,
+   "date": "2026-11-28"
+  },
+  "t175_bruto_holm": {
+   "id": "t175_bruto_holm",
+   "name": "Bruto por estrategia contra el azar, con Holm",
+   "task": "T175",
+   "module": "eim.analytics.audit.levers",
+   "function": "strategy_opps",
+   "null": "ruido",
+   "level": 0.05,
+   "mdd": "≈ 0,35 R de bruto por estrategia con n = 25, sd 0,6 y Holm entre 13 (familia al 5 %)",
+   "decides": "«peor que el azar en bruto» → ◆ de catálogo (`estrategia_*`)",
+   "opps": [
+    "estrategia_",
+    "estrategias_por_costo"
+   ],
+   "passes_declared": true,
+   "fix": "",
+   "result": {
+    "null": "ruido",
+    "reps": 400,
+    "hits": 7,
+    "level": 0.05,
+    "rate": 0.0175,
+    "max_hits": 31,
+    "tolerance": 0.027499999999999997,
+    "passed": true
+   },
+   "consistent": true,
+   "sha": "e5037b115d2a6ab3",
+   "seed": 216,
+   "date": "2026-11-28"
+  },
+  "t175_emparejada": {
+   "id": "t175_emparejada",
+   "name": "La variante frente a la oficial, emparejada por idea",
+   "task": "T175",
+   "module": "eim.analytics.audit.build",
+   "function": "paired",
+   "null": "permutacion",
+   "level": 0.05,
+   "mdd": "la mitad del IC 95 % de la diferencia emparejada: ±0,011 R/op con 115 pares (2026-11-16)",
+   "decides": "ΔR emparejado de la variante t143 (`variante`, ◆ de adopción)",
+   "opps": [
+    "variante"
+   ],
+   "passes_declared": true,
+   "fix": "",
+   "result": {
+    "null": "permutacion",
+    "reps": 400,
+    "hits": 22,
+    "level": 0.05,
+    "rate": 0.055,
+    "max_hits": 31,
+    "tolerance": 0.027499999999999997,
+    "passed": true
+   },
+   "consistent": true,
+   "sha": "5bd838a6fab28604",
+   "seed": 216,
+   "date": "2026-11-28"
+  },
+  "calib_muestra_efectiva": {
+   "id": "calib_muestra_efectiva",
+   "name": "Sesgo de escenario con su muestra efectiva",
+   "task": "T175 · T160",
+   "module": "eim.analytics.audit.levers",
+   "function": "calibration_opps",
+   "null": "ruido",
+   "level": 0.05,
+   "mdd": "máx(5 pp, 2 errores típicos con n efectiva = n / horizonte): 17 pp con n efectiva 30",
+   "decides": "«escenario descalibrado» (`calib_sesgo_*`)",
+   "opps": [
+    "calib_sesgo_"
+   ],
+   "passes_declared": true,
+   "fix": "",
+   "result": {
+    "null": "ruido",
+    "reps": 400,
+    "hits": 14,
+    "level": 0.05,
+    "rate": 0.035,
+    "max_hits": 31,
+    "tolerance": 0.027499999999999997,
+    "passed": true
+   },
+   "consistent": true,
+   "sha": "13164acb387e788b",
+   "seed": 216,
+   "date": "2026-11-28"
+  },
+  "calib_brier_skill": {
+   "id": "calib_brier_skill",
+   "name": "Brier skill frente a la caminata («mejoran» si > 0,02)",
+   "task": "T19 · T160",
+   "module": "eim.forecast.calibration",
+   "function": "summarize",
+   "null": "permutacion",
+   "level": 0.05,
+   "mdd": "un umbral fijo de 0,02 sin error típico: con n efectiva 30, un pronóstico sin información lo supera en ≈ 8 %",
+   "decides": "«las probabilidades mejoran a la caminata aleatoria» (pestaña de calibración); en la auditoría, la cifra de `calib_sin_skill`",
+   "opps": [
+    "calib_sin_skill",
+    "calib_sin_skill_"
+   ],
+   "passes_declared": false,
+   "fix": "T224",
+   "result": {
+    "null": "permutacion",
+    "reps": 1000,
+    "hits": 76,
+    "level": 0.05,
+    "rate": 0.076,
+    "max_hits": 67,
+    "tolerance": 0.017,
+    "passed": false
+   },
+   "consistent": true,
+   "sha": "7bc27f0c9b4a0d58",
+   "seed": 216,
+   "date": "2026-11-28"
+  },
+  "calib_ece": {
+   "id": "calib_ece",
+   "name": "ECE frente al umbral del vigía (> 0,05 pide vigilar)",
+   "task": "T184 · T19",
+   "module": "eim.forecast.calib_watch",
+   "function": "assess",
+   "null": "ruido",
+   "level": 0.05,
+   "mdd": "un umbral fijo de 0,05 sin corrección por muestra: con n efectiva 30, el ECE de un pronóstico perfecto lo pasa en ≈ 38 %",
+   "decides": "«vigilar» del vigía de calibración (T184) y «calibración imperfecta» de la pestaña",
+   "opps": [],
+   "passes_declared": false,
+   "fix": "T224",
+   "result": {
+    "null": "ruido",
+    "reps": 400,
+    "hits": 139,
+    "level": 0.05,
+    "rate": 0.3475,
+    "max_hits": 31,
+    "tolerance": 0.027499999999999997,
+    "passed": false
+   },
+   "consistent": true,
+   "sha": "7e1afd6cc4dcb40f",
+   "seed": 216,
+   "date": "2026-11-28"
+  },
+  "t211_apertura": {
+   "id": "t211_apertura",
+   "name": "Bruto de `canal_ruptura` (simulador `canal_op`) y su t ≥ 2,0",
+   "task": "T211",
+   "module": "eim.analytics.apertura",
+   "function": "canal_op",
+   "null": "ruido",
+   "level": 0.025,
+   "mdd": "n mínima agrupada congelada 650; sobre ruido puro el simulador ya gana +1,21 pb por operación con 6 pb de volatilidad por minuto (t 5,71 en 2 963 aperturas) y el sesgo escala con ella (≈ 0,2 σ)",
+   "decides": "el bruto positivo que hizo de `canal_ruptura` la candidata de `prereg_apertura_v1` (+1,55 a +4,14 pb en las 5 plazas) y su veredicto, que hoy solo protege el costo",
+   "opps": [],
+   "passes_declared": false,
+   "fix": "T225",
+   "result": {
+    "null": "ruido",
+    "reps": 100,
+    "hits": 98,
+    "level": 0.025,
+    "rate": 0.98,
+    "max_hits": 7,
+    "tolerance": 0.045000000000000005,
+    "passed": false
+   },
+   "consistent": true,
+   "sha": "731d64f5bfdbb581",
+   "seed": 216,
+   "date": "2026-11-28"
+  }
+ }
+}

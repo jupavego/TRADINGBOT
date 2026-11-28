@@ -172,7 +172,7 @@ def calibration_opps(c: dict, tf: str = "1h") -> list[dict]:
         return [_opp(f"calib_sin_muestra{sfx}", "calibración",
                      f"Calibración BTC {tf}: sin muestra efectiva",
                      f"{c['n_evaluated']} pronósticos pero efectiva ≈{n_eff:.1f} (horizontes "
-                     f"solapados); acierto direccional {d.get('accuracy', 0):.1%} no se lee",
+                     f"solapados); acierto direccional {d.get('accuracy') or 0:.1%} no se lee",
                      "esperar", "T160 · T175")]
     out = []
     if c.get("brier_skill") is not None and c["brier_skill"] <= 0:
@@ -180,7 +180,7 @@ def calibration_opps(c: dict, tf: str = "1h") -> list[dict]:
                         "Las probabilidades de escenario no superan a la caminata aleatoria"
                         + ("" if not sfx else f" ({tf})"),
                         f"Brier skill {c['brier_skill']:+.3f}, acierto direccional "
-                        f"{d.get('accuracy', 0):.1%} (n={d.get('n', 0)}, efectiva "
+                        f"{d.get('accuracy') or 0:.1%} (n={d.get('n', 0)}, efectiva "
                         f"≈{n_eff:.0f})",
                         "cerrada (T160: ninguna recalibración pasó)", "T160"))
     mp, rf = c.get("mean_prob") or {}, c.get("realized_freq") or {}

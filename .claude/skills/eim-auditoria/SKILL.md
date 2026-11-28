@@ -25,6 +25,7 @@ Esto resume 158 tareas. Si un hallazgo choca con una línea de esta tabla, se in
 | Al cerrar T31 (2026-11-27) | Encender `risk_includes_costs` y el freno gradual; decidir si la variante t143 pasa a oficial | `PLAN/T31.md`, T136 |
 | Dinero real | Imposible: puerta T27 no pasa | T27, T31 |
 | Puerta alternativa | ◆ **cerrada por el usuario** (2026-11-26): no se pre-registra, ni en sombra. Las puertas lentas giran 3 y 1 vez en 98 d: nada medible | T215, BACKLOG T159 |
+| Nulidad obligatoria | Una cifra **sin nulidad pasada** (columna «Nulidad (T216)» y §7 del informe) no sostiene una decisión ni cierra una tarea: se informa y nada más | T216, `v2/docs/MEDIDAS.md` |
 | Multiplicidad | Todo intento cuenta en Holm (familia 841) | T49, T139 |
 | Calibración | Recalibrar cerrado: M1 y M2 fallaron su pre-registro; el motor está casi calibrado en el banco (ECE 0,024) y los desvíos en vivo son de régimen | T160 |
 | Foco | Solo BTCUSDT | T122 |
@@ -116,6 +117,24 @@ Holm entre las legibles); y dar por aplicada una palanca `auto` sin mirar el lib
 (`auto_no_refleja_<marco>`). Y una cuarta: leer una calibración por su número de pronósticos y
 no por su muestra efectiva (los horizontes se solapan: 105 pronósticos de 4 h son ≈ 4).
 
+**Séptima trampa, de T216: dar por buena una medida que nunca se pasó por datos sin señal.** El
+método con que T212 §5 juzgó el signo de las puertas —promediar el retorno a 24 h de **todas** las
+velas de cada tramo— daba «la puerta distingue al revés» en **10 de 12 caminatas aleatorias
+puras**, vivió **tres días** en esta misma sección como doctrina («las lentas sí distinguen») y era
+la cifra que habría justificado tocar la puerta, cerrada con T139 P1. Nadie lo vio: salió por
+casualidad al escribir la prueba de ruido de T215. Desde T216 cada medida que decide algo está en
+`eim/analytics/nulls/registry.py` con su nulidad (ruido, permutación o placebo), el gate la vuelve
+a correr y el informe la sella. **Antes de llevar una cifra al usuario, mira su columna «Nulidad
+(T216)»**: si dice «sin nulidad», se informa y no se propone nada con ella. Corrida del
+2026-11-28 (`reports/nulls/nulidad_2026-11-28.md`): pasan el signo de la puerta (1,0 %), el contraste de los
+lados (2,5 %), el bruto con Holm (1,8 %), la diferencia emparejada (5,5 %) y el sesgo de escenario
+con muestra efectiva (3,5 %). **No pasan tres**, y hasta que se arreglen no sostienen nada: el
+ECE contra el 0,05 del vigía (34,8 % con un pronóstico perfecto y muestra efectiva 30) y el
+«mejoran a la caminata» del Brier skill > 0,02 (7,6 % sin información), los dos → T224; y el
+bruto del simulador de canal de T211, que sobre ruido puro con velas realistas gana +1,21 pb por
+operación (t 5,71) → T225. Por eso el «único bruto positivo en las 5 plazas» de `canal_ruptura`
+no es todavía un hallazgo.
+
 ## 2. Procedimiento (5 pasos; no leas nada más salvo que un paso lo pida)
 
 1. **Correr** (≈ 30 s, ligero, no hace falta la cola; la API tiene que estar en marcha):
@@ -167,3 +186,7 @@ no por su muestra efectiva (los horizontes se solapan: 105 pronósticos de 4 h s
 Las reglas viven en `eim/analytics/audit/levers.py` (umbrales arriba del archivo) y las cifras en
 `kpis.py`. Una palanca nueva = una función con su vía, su referencia y su prueba en
 `tests/analytics/test_audit.py`. Si cambia una decisión de §0, cambia también la vía en `levers.py`.
+Si la palanca nueva **decide** algo con un estadístico, entra además en el registro de nulidades
+(`eim/analytics/nulls/registry.py`, con su caso y los ids de oportunidad que sostiene) y se corre
+`python -m eim.analytics.nulls --solo <id>` (por la cola o con `priority run batch`); sin eso el
+informe la saca «sin nulidad». Detalle: `v2/docs/MEDIDAS.md`.
