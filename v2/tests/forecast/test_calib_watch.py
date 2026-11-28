@@ -1,4 +1,5 @@
-"""T184: el vigía de calibración juzga con reglas fijas y mide en sombra sin tocar el pronóstico."""
+"""T184: el vigía de calibración juzga con reglas declaradas y mide en sombra sin tocar el
+pronóstico. T224: el ECE, contra su nulidad."""
 from __future__ import annotations
 
 import pytest
@@ -8,6 +9,7 @@ from eim.forecast.calib_watch import (
     NO_VERDICT,
     OK,
     SUSTAINED,
+    VERSIONS,
     WATCH,
     WatchParams,
     assess,
@@ -21,9 +23,11 @@ from eim.forecast.recal import MIN_FIT, Obs
 P = WatchParams()
 
 
-def rep(cov50=0.5, cov80=0.8, cov90=0.9, ece=0.02, skill=0.0, n=1000, h=25) -> dict:
+def rep(cov50=0.5, cov80=0.8, cov90=0.9, ece=0.02, skill=0.0, n=1000, h=25,
+        null=(0.06, 0.10)) -> dict:
     nom = {"50": cov50, "80": cov80, "90": cov90}
     return {"n_evaluated": n, "n_effective": round(n / h, 1), "ece": ece, "brier_skill": skill,
+            "ece_null": None if null is None else {"p95": null[0], "p99": null[1]},
             "coverage": {k: {"nominal": int(k) / 100, "terminal": v, "pooled": v}
                          for k, v in nom.items()}}
 
@@ -43,6 +47,15 @@ def test_dentro_de_lo_declarado_es_ok():
     ({"ece": 0.12}, ALERT), ({"skill": -0.08}, WATCH)])
 def test_umbrales(kw, state):
     assert assess(rep(**kw), P)["state"] == state
+
+
+def test_el_ece_se_juzga_contra_su_nulidad_y_no_contra_una_cifra_fija():
+    # T224: el mismo 7 % es normal con poca muestra (nulidad hasta 9 %) y vigilar con mucha (3 %)
+    assert assess(rep(ece=0.07, null=(0.09, 0.12)), P)["state"] == OK
+    a = assess(rep(ece=0.07, null=(0.03, 0.05)), P)
+    assert a["state"] == ALERT and "pronóstico perfecto" in a["reasons"][0]
+    assert assess(rep(ece=0.30, null=None), P)["state"] == OK        # sin nulidad no se juzga
+    assert P.version == "2026-11-28" and P.version in VERSIONS
 
 
 def test_dos_alertas_seguidas_son_alerta_sostenida():

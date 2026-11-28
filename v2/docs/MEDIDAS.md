@@ -62,7 +62,11 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
    barajado por vela da señal en el 21 % de las permutaciones; agrupado por vela, en el 2,5 %.
 3. **Un umbral fijo sin corrección por muestra** en la calibración: con muestra efectiva 30, el
    ECE de un pronóstico perfecto pasa el 0,05 del vigía en el 35 % de las muestras, y un
-   pronóstico sin información «mejora a la caminata» (skill > 0,02) en el 7,6 % → T224.
+   pronóstico sin información «mejora a la caminata» (skill > 0,02) en el 7,6 %. T224 los juzga
+   con su muestra (`eim/forecast/calib_null.py`): el ECE contra el p95 del de un pronóstico perfecto
+   con las mismas probabilidades y la misma muestra (2,8 %), y «mejoran» solo si el IC 95 % del
+   skill por bloques de un horizonte excluye el 0 (0,2 %). Con muestra efectiva 30 la calibración
+   solo ve desvíos grandes: un sesgo de 10 pp pasa desapercibido 4 de cada 5 veces.
 4. **Un simulador que gana sin señal**: el de las variantes de canal de T211, sobre ruido puro con
    velas que salen de su propio camino (10 sub-pasos por minuto), gana +1,21 pb por operación
    (t 5,71). T225 aisló por qué: llena **al nivel exacto** la entrada por ruptura y el stop, que

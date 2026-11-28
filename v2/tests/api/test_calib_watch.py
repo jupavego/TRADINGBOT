@@ -40,6 +40,9 @@ def test_revisa_cada_6h_y_guarda_el_historial(tmp_path, monkeypatch):
     assert w.maybe_run() is True and w.history[-1]["state"] == "ok" and not beats
     lines = (tmp_path / "calibration" / "watch.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1 and json.loads(lines[0])["symbol"] == "BTCUSDT"
+    first = json.loads(lines[0])                                  # T224: versión y nulidad
+    assert first["params_version"] == "2026-11-28" and "p95" in first["ece_null"]
+    assert "lo" in first["brier_skill_ci"]
     clock[0] += H - 1
     assert w.maybe_run() is False and len(w.history) == 1      # antes de 6 h no repite
     clock[0] += 1

@@ -128,9 +128,10 @@ a correr y el informe la sella. **Antes de llevar una cifra al usuario, mira su 
 (T216)»**: si dice «sin nulidad», se informa y no se propone nada con ella. Corrida del
 2026-11-28 (`reports/nulls/nulidad_2026-11-28.md`): pasan el signo de la puerta (1,0 %), el contraste de los
 lados (2,5 %), el bruto con Holm (1,8 %), la diferencia emparejada (5,5 %) y el sesgo de escenario
-con muestra efectiva (3,5 %). **No pasan tres**, y hasta que se arreglen no sostienen nada: el
-ECE contra el 0,05 del vigía (34,8 % con un pronóstico perfecto y muestra efectiva 30) y el
-«mejoran a la caminata» del Brier skill > 0,02 (7,6 % sin información), los dos → T224; y el
+con muestra efectiva (3,5 %). El ECE y el «mejoran» del Brier skill no pasaban con sus umbrales
+fijos (34,8 % y 7,6 %). Desde T224 se juzgan con su muestra (ECE frente a su nulidad, skill con su
+IC por bloques) y pasan (2,8 % y 0,2 %), pero con muestra efectiva 30 solo ven desvíos grandes: un
+«dentro de lo que da un pronóstico perfecto» **no es** «calibrado». La que sigue sin pasar es el
 bruto de `canal_op`, el simulador de canal de T211 (+1,21 pb por operación sobre ruido, t 5,71).
 T225 lo aisló: llena **al nivel exacto** las órdenes de tipo stop (la entrada por ruptura y el
 stop), que es el mejor llenado posible, no el conservador. Su simulador honesto

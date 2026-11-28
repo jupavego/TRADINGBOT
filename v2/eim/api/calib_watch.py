@@ -38,7 +38,8 @@ from eim.observability import hooks_service
 COMPONENT = "forecast.calibration"
 log = logging.getLogger(__name__)
 _KEEP = ("n_evaluated", "n_effective", "n_pending", "brier", "brier_rw", "brier_skill",
-         "pinball_skill", "ece", "top_hit", "mean_prob", "realized_freq")
+         "pinball_skill", "ece", "ece_null", "brier_skill_ci", "top_hit", "mean_prob",
+         "realized_freq")
 
 
 def _now() -> int:
@@ -95,6 +96,7 @@ class CalibWatch:
         sh["streak"] = shadow_streak(prev, sh)
         cov = {k: c.get("terminal") for k, c in (rep.get("coverage") or {}).items()}
         return {"at": now, "symbol": symbol, "timeframe": tf, "horizon": h,
+                "params_version": self.p.version,
                 "state": verdict["state"], "level": verdict["level"],
                 "reasons": verdict["reasons"], "coverage": cov,
                 **{k: rep.get(k) for k in _KEEP}, "verdict": rep.get("verdict", []),

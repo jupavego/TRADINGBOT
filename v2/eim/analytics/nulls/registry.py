@@ -79,20 +79,21 @@ REGISTRY: tuple[Measure, ...] = (
             "máx(5 pp, 2 errores típicos con n efectiva = n / horizonte): 17 pp con n efectiva 30",
             "«escenario descalibrado» (`calib_sesgo_*`)",
             K.bias_case, ("calib_sesgo_",)),
-    Measure("calib_brier_skill", "Brier skill frente a la caminata («mejoran» si > 0,02)",
-            "T19 · T160", "eim.forecast.calibration", "summarize", "permutacion", 0.05,
-            "un umbral fijo de 0,02 sin error típico: con n efectiva 30, un pronóstico sin "
-            "información lo supera en ≈ 8 %",
+    Measure("calib_brier_skill", "Brier skill frente a la caminata («mejoran» si su IC 95 % "
+            "por bloques de un horizonte excluye el 0)",
+            "T19 · T160 · T224", "eim.forecast.calib_null", "skill_ci", "permutacion", 0.025,
+            "con n efectiva 30, un pronóstico con la información de una deriva diaria de 0,0008 "
+            "por vela «mejora» en ≈ 55 % de las muestras y con 0,0004 en ≈ 23 % (T224)",
             "«las probabilidades mejoran a la caminata aleatoria» (pestaña de calibración); en la "
             "auditoría, la cifra de `calib_sin_skill`",
-            K.skill_case, ("calib_sin_skill", "calib_sin_skill_"), reps=1000, gate_reps=400,
-            passes=False, fix="T224"),
-    Measure("calib_ece", "ECE frente al umbral del vigía (> 0,05 pide vigilar)", "T184 · T19",
+            K.skill_case, ("calib_sin_skill", "calib_sin_skill_"), reps=1000, gate_reps=200),
+    Measure("calib_ece", "ECE frente a su nulidad (p95 del ECE de un pronóstico perfecto con las "
+            "mismas probabilidades y la misma muestra)", "T184 · T19 · T224",
             "eim.forecast.calib_watch", "assess", "ruido", 0.05,
-            "un umbral fijo de 0,05 sin corrección por muestra: con n efectiva 30, el ECE de un "
-            "pronóstico perfecto lo pasa en ≈ 38 %",
+            "con n efectiva 30, un sesgo de +15 pp en «bull» se ve en ≈ 55 % de las muestras y uno "
+            "de +20 pp en ≈ 73 %; con n efectiva 120, +10 pp en ≈ 58 % y +15 pp en ≈ 98 % (T224)",
             "«vigilar» del vigía de calibración (T184) y «calibración imperfecta» de la pestaña",
-            K.ece_case, passes=False, fix="T224"),
+            K.ece_case),
     Measure("t211_apertura", "Bruto de `canal_ruptura` (simulador `canal_op`) y su t ≥ 2,0",
             "T211", "eim.analytics.apertura", "canal_op", "ruido", 0.025,
             "n mínima agrupada congelada 650; llena al nivel exacto la entrada por ruptura y el "
