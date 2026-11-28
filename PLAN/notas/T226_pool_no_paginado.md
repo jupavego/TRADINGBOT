@@ -88,7 +88,7 @@ con 19–433 MB libres y la API en apuros. Antes de este diagnóstico, `ICEsound
 anotaba como «1,1–1,5 GB privados». Esa cifra era lo menos grave: lo que ocupa RAM física es el
 pool que retiene, de 3,7 a 4 GB, y no se ve en ningún proceso.
 
-## 6. Propuesta (◆ del usuario: nada de esto se ha hecho)
+## 6. Propuesta (◆ resuelta el mismo día: la opción 2, aplicada en el §9)
 
 Todo se hace desde un PowerShell **como administrador**, porque el servicio es de `LocalSystem`.
 No toca la API, la captura ni ningún servicio del EIM.
@@ -134,6 +134,37 @@ estable durante 24 h, y ningún proceso por encima de 100 000 identificadores. C
 `machine.pool_nonpaged_mb`, `pool_paged_mb` y `handles` cada 30 s, y la comprobación se podrá
 hacer sobre la serie.
 
-## 8. Muestreo del contador (cada 2 min, 19:01 UTC en adelante)
+## 8. Muestreo del contador antes del arreglo (cada 2 min)
 
-Copia íntegra en el apéndice A, que se completa al cerrar el muestreo.
+Del 19:01:40 al 19:44:17 UTC, el pool no paginado subió de 4 132,4 a 4 150,1 MB. El paginado se
+quedó en 1 370–1 395 MB. Los identificadores del equipo pasaron de 2 454 094 a 2 462 323, que son
++8 229 en 42,6 min (3,2/s: los 2,86/s del servicio más el ruido del resto). La tendencia
+coincide con los ~0,4 GB/día del §4, pero en una ventana tan corta el ruido de ±10 MB pesa tanto
+como la tendencia.
+
+## 9. Aplicado: ◆ «Desactivarlo» (2026-11-28 19:45:07 UTC)
+
+El usuario eligió la opción 2 del §6. Se ejecutó
+`Set-Service ICEsoundService -StartupType Disabled; Stop-Service ICEsoundService` en un
+PowerShell elevado cuyo aviso UAC aceptó el usuario. La parada tardó 0,3 s. No se tocó nada más:
+ni la API, ni la captura, ni otros servicios.
+
+| | Antes (19:44:40) | Después (19:45:16) |
+|---|---:|---:|
+| Identificadores abiertos en el equipo | 2 463 194 | 157 711 |
+| `ICEsoundService64`: identificadores / privada | 2 303 862 / 1 476 MB | (no corre) |
+| `KSoh` · `PcCr` · `KsoO` · `PcIc`, asignaciones vivas | 2 304 555 · 2 304 535 · 2 304 520 · 2 304 520 | 868 · 855 · 840 · 840 |
+| `File` | 888,5 MB | 10,4 MB |
+| Pool no paginado etiquetado | 2 124,5 MB | 444,3 MB |
+| Pool no paginado (contador) | 4 129 MB | 2 059 MB (`K32GetPerformanceInfo`), 1 983 MB (WMI) |
+| Pool paginado | 1 367 MB | 1 258 MB |
+| Memoria comprometida | 27 420 MB | 24 873 MB |
+| RAM libre | 3 582 MB | 4 128 MB |
+
+**El arreglo libera de inmediato lo que el servicio retenía**, sin reiniciar el equipo. Queda un
+hueco de ~1,5 GB entre el contador (~1 970 MB) y lo etiquetado (444 MB). Antes del arreglo había
+otro parecido, de 2,0 GB. Lo más probable es fragmentación del montón del núcleo: páginas que
+conservan algún bloque vivo entre los millones que se liberaron. El pool las reutiliza para sus
+asignaciones nuevas, pero no las devuelve a los procesos. La verificación de las 24 h dirá si
+bajan solas. Si no bajan, solo las devuelve reiniciar el equipo (§6.3).
+La RAM libre que se ganó la ocupan enseguida los demás procesos: había un gate en la cola.

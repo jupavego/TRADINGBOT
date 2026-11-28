@@ -4747,3 +4747,12 @@ pm run build.
 - **Abierto:** la ◆ del usuario sobre el servicio. Recomendado: desactivarlo como administrador (`Stop-Service ICEsoundService; Set-Service ICEsoundService -StartupType Disabled`). El alivio sin cambiar nada es `Restart-Service ICEsoundService`. Después, verificar el pool 24 h (nota §7). Reiniciar el equipo solo si no baja de ~1 GB. Los nuevos campos de `usage` no se escriben hasta que su servicio se reinicie. La alerta por pool o por identificadores de un proceso queda en BACKLOG.
 - **Numeración:** T224 y T225 ya las había abierto la rama de T216 (worktree `t225-simulador`, sin subir), así que esta es T226.
 - **Siguiente paso:** tu ◆ y fusionar este PR.
+
+## 2026-11-28 · T226 — ◆ «Desactivarlo» aplicada: `ICEsoundService` parado y desactivado
+
+- **Hecho:** el usuario eligió desactivar el servicio. A las 19:45:07 UTC `ICEsoundService` quedó parado (0,3 s) y con inicio `Disabled`. Lo hizo un PowerShell elevado con `Start-Process -Verb RunAs`, cuyo aviso UAC aceptó el usuario; no se tocó nada más. Efecto en 10 s: los identificadores del equipo bajaron de 2 463 194 a 157 711; `KSoh`, `PcCr`, `KsoO` y `PcIc`, de 2,30 millones de asignaciones vivas a ~850; `File`, de 888 a 10 MB; el pool etiquetado, de 2 124 a 444 MB; el contador del pool no paginado, de 4 129 a ~1 970 MB; y la memoria comprometida, de 27 420 a 24 873 MB.
+- **Lo que queda:** ~1,5 GB de pool sin etiqueta (1 970 frente a 444 MB). Lo más probable es fragmentación: páginas del montón del núcleo con algún bloque vivo, que el pool reutiliza pero no devuelve. Si sigue ahí, solo lo libera reiniciar el equipo (ventana de la nota §6.3, ◆ del usuario). Antes había un hueco parecido: 2,0 GB, de 4 129 frente a 2 124.
+- **Archivos:** `PLAN/{T226,STATUS,CONDICIONANTES,ESTADO_PROYECTO,BITACORA}.md`, `PLAN/notas/T226_pool_no_paginado.md` §9, `PLAN/status.js`. El Vigía del móvil (`~/.claude/eim-vigia/estado_tareas.py`, fuera del repo) pasa T226 a ventana de 24 h.
+- **Pruebas:** no cambia el código; el gate `gate-t226` sigue en la cola.
+- **Abierto:** verificar el 2026-11-29 desde las 19:45 UTC (nota §7); que el usuario confirme que el sonido sigue; y si el ~1,5 GB que queda baja solo o hace falta reiniciar el equipo.
+- **Siguiente paso:** la verificación de las 24 h y fusionar este PR.
