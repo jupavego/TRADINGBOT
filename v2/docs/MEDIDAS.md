@@ -1,0 +1,68 @@
+# Medidas y su nulidad (T216)
+
+**Regla.** Una cifra que llega a un informe o sostiene una decisión tiene que haber pasado por
+datos **sin señal** y no haber visto señal en ellos más a menudo que su nivel. Una cifra sin
+nulidad pasada —o cuya nulidad no pasa, o cuya medida cambió desde que la pasó— sale marcada
+**«sin nulidad»** y no sostiene una decisión ni cierra una tarea.
+
+Por qué: el 2026-11-26, al escribir la prueba de ruido de T215, salió por casualidad que el método
+con que T212 §5 juzgó el signo de las puertas —promediar el retorno a 24 h de **todas** las velas
+de cada tramo— daba «la puerta distingue al revés» en **10 de 12 caminatas aleatorias puras**. La
+ventana de las últimas velas del tramo cae ya al otro lado del giro, y un giro es por construcción
+una vuelta del precio. Ese artefacto vivió **tres días** como doctrina en la skill
+`eim-auditoria` («las lentas sí distinguen») y era la cifra que habría justificado tocar la puerta.
+Nada lo detectó. Midiendo desde el giro, 0 de 12.
+
+## Las tres nulidades (`eim/analytics/nulls/__init__.py`)
+
+| Nulidad | Qué hace | Cuándo |
+|---|---|---|
+| `noise_fpr` (ruido) | series sintéticas con la volatilidad de la real; con `fat_tails`, remuestreando sus cambios sin su media | precios, retornos, brutos: «¿esto ve señal en una caminata?» |
+| `permutation_fpr` (permutación) | baraja las etiquetas (lado, estado de la puerta, régimen, variante/oficial); con `blocks`, cada bloque se mueve entero | una diferencia entre grupos; **por bloques** si las observaciones de un bloque no son independientes (ideas de una misma vela, las dos mesas de un par) |
+| `placebo_fpr` (placebo temporal) | desplaza la señal en el tiempo, lejos de su sitio | un efecto ligado a un instante (aperturas, giros, eventos) sobre los datos reales |
+
+Cada una devuelve un `NullResult`: repeticiones, falsos positivos, nivel declarado y si pasa. La
+tolerancia es la de una binomial: pasa si los falsos positivos caben en su percentil 99 con ese
+nivel y esas repeticiones (al 5 %: ≤ 31 de 400, ≤ 67 de 1 000).
+
+## El registro (`eim/analytics/nulls/registry.py`)
+
+Cada medida declara nombre, módulo y función, nulidad, nivel, mínimo detectable, qué decide y con
+qué oportunidades de la auditoría sale. Su caso (`cases.py`, `cases_calib.py`) arma una base
+sintética con la **forma** de los datos reales y llama a la **función real**, sin copiarla.
+
+- `tests/analytics/test_t216_nulls.py` recorre el registro en cada gate y **falla** si una medida
+  no declara nulidad, o si la que dice pasarla da más falsos positivos de los admisibles.
+- Una medida que **no pasa** se registra igual, con `passes=False` y la tarea que la arregla
+  (`fix`). La prueba exige que siga sin pasar, para que la declaración no envejezca.
+- `python -m eim.analytics.nulls` corre el registro completo y escribe
+  `reports/nulls/nulidad_<fecha>.{json,md}` con la fecha y la huella del código de cada medida
+  (la auditoría lee la más reciente; la fecha en el nombre evita ensuciar un archivo versionado). Es
+  ligero (≈ 1 min, un proceso), pero con los servicios en marcha va por la cola o con
+  `python -m eim.operation.priority run batch --`. Con `--solo id,id` corre esas y conserva las
+  demás.
+
+**Medida nueva** (o cambiada): una entrada en `REGISTRY` con su caso, una pasada por el gate y
+`python -m eim.analytics.nulls --solo <id>`. La auditoría marca «caducada» la medida cuyo código
+cambió desde su corrida (huella de la función y del módulo de su caso). La huella no ve los
+cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada nulidad.
+
+## Dónde se lee
+
+- **Auditoría** (`python -m eim.analytics.audit`): columna «Nulidad (T216)» en las oportunidades,
+  una línea junto a la calibración, al contraste de los lados y al signo de las puertas, la §7
+  con el registro entero y la línea `NULIDAD:` de la consola.
+- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada es `nulidad_2026-11-28.md`). Lo medido al implementar T216 está en
+  `PLAN/notas/T216_nulidad.md`.
+
+## Trampas que la nulidad ya cazó
+
+1. **Promediar las velas de un tramo** para juzgar una puerta (T212 §5): 10 de 12 caminatas.
+2. **Contar ideas solapadas como independientes** (contraste de lados por idea): con el lado
+   barajado por vela da señal en el 21 % de las permutaciones; agrupado por vela, en el 2,5 %.
+3. **Un umbral fijo sin corrección por muestra** en la calibración: con muestra efectiva 30, el
+   ECE de un pronóstico perfecto pasa el 0,05 del vigía en el 35 % de las muestras, y un
+   pronóstico sin información «mejora a la caminata» (skill > 0,02) en el 7,6 % → T224.
+4. **Un simulador que gana sin señal**: el de las variantes de canal de T211 no mira lo que pasa
+   dentro del minuto de la ruptura, y sobre ruido puro con velas realistas gana +1,21 pb por
+   operación (t 5,71) → T225.

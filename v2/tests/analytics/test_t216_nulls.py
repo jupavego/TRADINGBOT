@@ -215,10 +215,11 @@ def test_la_consola_corre_el_registro_y_conserva_lo_anterior(tmp_path, capsys):
     out = tmp_path / "nulls"
     assert main(["--solo", "t175_bruto_holm", "--reps", "20", "--out", str(out)]) == 0
     assert main(["--solo", "t175_emparejada", "--reps", "20", "--out", str(out)]) == 0
-    res = json.loads((out / "nulidad.json").read_text(encoding="utf-8"))
+    assert len(list(out.glob("nulidad_*.json"))) == 1            # una por día, con su fecha
+    res = nullity.load(out)
     assert list(res["measures"]) == ["t175_bruto_holm", "t175_emparejada"]
     assert res["measures"]["t175_bruto_holm"]["consistent"]
-    md = (out / "nulidad.md").read_text(encoding="utf-8")
+    md = nullity.latest(out).with_suffix(".md").read_text(encoding="utf-8")
     assert "| `t175_bruto_holm`" in md and "Mínimo detectable" in md
     assert main(["--solo", "no_existe", "--out", str(out)]) == 2
     assert "INFORME:" in capsys.readouterr().out

@@ -2,10 +2,10 @@
 
     python -m eim.analytics.nulls [--reps N] [--solo id,id] [--out reports/nulls]
 
-Escribe `reports/nulls/nulidad.{json,md}`: lo que lee la auditoría para sellar cada cifra con su
-nulidad y la fecha en que la pasó. Con `--solo` corre esas medidas y conserva las demás de la
-corrida anterior. Devuelve 1 si alguna medida no da lo que declara (la que dice pasar y no pasa,
-o la declarada como fallida que ya pasa). Ligero (≈ 1 min, un proceso, < 200 MB), pero es CPU
+Escribe `reports/nulls/nulidad_<fecha>.{json,md}`: lo que lee la auditoría (la más reciente) para
+sellar cada cifra con su nulidad y la fecha en que la pasó. Con `--solo` corre esas medidas y
+conserva las demás de la corrida más reciente. Devuelve 1 si alguna medida no da lo que declara
+(la que dice pasar y no pasa, o la declarada como fallida que ya pasa). Ligero (≈ 1 min, un proceso, < 200 MB), pero es CPU
 sostenida: con los servicios en marcha, por la cola o con `eim.operation.priority run batch`.
 """
 
@@ -17,6 +17,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from eim.analytics.audit.nullity import latest
 from eim.analytics.nulls.registry import REGISTRY, RULE, run_all
 
 
@@ -60,9 +61,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     res = run_all(today, a.reps, only)
-    path = a.out / "nulidad.json"
-    if only and path.exists():
-        prev = json.loads(path.read_text(encoding="utf-8"))
+    path = a.out / f"nulidad_{today}.json"
+    prev_path = latest(a.out) if a.out.is_dir() else None
+    if only and prev_path is not None:
+        prev = json.loads(prev_path.read_text(encoding="utf-8"))
         res["measures"] = {**prev.get("measures", {}), **res["measures"]}
     res["measures"] = {m.id: res["measures"][m.id] for m in REGISTRY if m.id in res["measures"]}
     a.out.mkdir(parents=True, exist_ok=True)

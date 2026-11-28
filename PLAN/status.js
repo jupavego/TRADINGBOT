@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-28T07:00:37",
+ "generated": "2026-11-28T07:40:15",
  "phases": [
   {
    "n": 0,
@@ -3429,7 +3429,7 @@ window.EIM_STATUS = {
     "T49",
     "T160"
    ],
-   "state": "pending",
+   "state": "progress",
    "notes": "**Abierta 2026-11-26 (fase 33 nueva, aprobada por el usuario tras la retrospectiva de T215).** El proyecto mide el mercado con rigor y **no comprueba sus propias medidas**: el método con que T212 §5 juzgó el signo de las puertas da «señal» significativa en **10 de 12 caminatas aleatorias puras** (midiendo desde el giro, 0 de 12) y vivió **tres días** en §1 de la skill como doctrina. Pide las tres nulidades en código (ruido, permutación, placebo), un **registro de medidas** cuya prueba falla si una no declara nulidad o si su tasa de falsos positivos pasa del nivel, las medidas ya existentes dentro (puerta y lados de T215, calibración de T160, bruto con Holm y emparejado de T175, apertura de T211), y que el informe marque «sin nulidad» lo que no la haya pasado —y eso no pueda sostener una decisión. Ficha `PLAN/T216.md`.",
    "effort": "medio",
    "phase": 33

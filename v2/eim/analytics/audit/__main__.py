@@ -23,8 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sin-red", action="store_true", help="no consultar el funding público")
     ap.add_argument("--cantera", default="reports/nursery/latest.json", type=Path,
                     help="resumen de la cantera (T172)")
-    ap.add_argument("--nulidad", default=nullity.PATH, type=Path,
-                    help="última corrida del registro de nulidades (T216)")
+    ap.add_argument("--nulidad", default=nullity.DIR, type=Path,
+                    help="corrida del registro de nulidades, o su carpeta (la más reciente; T216)")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

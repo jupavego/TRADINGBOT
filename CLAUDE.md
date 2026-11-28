@@ -15,7 +15,7 @@ Sistema de inteligencia estructural de mercado → agente multiagente de trading
 6. Contratos de datos: `PLAN/CONTRATOS.md`. Especificación de interfaz: `PLAN/UI_SPEC.md` (solo tareas de UI).
 
 ## Arquitectura (resumen)
-Detalle y operación en `v2/docs/`: `ARQUITECTURA.md`, `OPERACION.md` (arranque, copias, versionado, dependencias), `RUNBOOK.md` (incidentes), `NUEVO_AGENTE.md`, `SEGURIDAD.md`, `CONTINUIDAD.md` (cambiar de equipo, copia externa, recuperación) y `ALMACENAMIENTO.md` (dónde vive cada dato).
+Detalle y operación en `v2/docs/`: `ARQUITECTURA.md`, `OPERACION.md` (arranque, copias, versionado, dependencias), `RUNBOOK.md` (incidentes), `NUEVO_AGENTE.md`, `SEGURIDAD.md`, `CONTINUIDAD.md` (cambiar de equipo, copia externa, recuperación), `ALMACENAMIENTO.md` (dónde vive cada dato) y `MEDIDAS.md` (la nulidad de cada medida).
 `eim/core` contratos (pydantic) · `data` proveedores+almacén DuckDB · `agents/<nombre>` analizadores puros · `forecast` · `synthesis` · `risk` · `execution` · `backtest` · `api` FastAPI+WS · `web` Vite+TS+Lightweight Charts.
 Contrato central: `Agent.run(MarketSnapshot) -> AgentReport` (sesgo −1..+1, confianza 0..1, horizonte, evidencia, métricas, advertencias, overlays).
 
@@ -25,6 +25,7 @@ Contrato central: `Agent.run(MarketSnapshot) -> AgentReport` (sesgo −1..+1, co
 - Archivos ≤ 300 líneas; un agente = un paquete con `agent.py`, `params.py`, tests.
 - Tests sin red (fixtures en `tests/fixtures/`). Tests de regresión contra el legado al migrar.
 - Nunca presentar datos asumidos como reales: toda cifra expone su `source` y su cobertura real.
+- Toda cifra que sostenga una decisión pasa antes por datos sin señal: se declara en el registro de nulidades (`eim/analytics/nulls/registry.py`) y, sin nulidad pasada, sale «sin nulidad» y no decide ni cierra una tarea (T216, `v2/docs/MEDIDAS.md`).
 - La proyección de precio es SIEMPRE probabilística (3 escenarios con probabilidad + bandas); jamás una línea única sin incertidumbre. Las velas proyectadas se etiquetan "simuladas".
 - Los LLM solo informan (`agents/context`). Riesgo y ejecución son código determinista con poder de veto.
 - Toda vista de plan/operación muestra el modo: Análisis, Simulado o Testnet. Sin dinero real hasta superar la puerta de edge (T27) y semanas de paper trading (T31).

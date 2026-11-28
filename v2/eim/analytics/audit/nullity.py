@@ -1,7 +1,8 @@
 """La nulidad junto a cada cifra del informe (T216). Puro, salvo `load`.
 
-Lee la última corrida del registro (`reports/nulls/nulidad.json`, de `python -m
-eim.analytics.nulls`) y sella cada cifra que decide algo con su estado:
+Lee la última corrida del registro (`reports/nulls/nulidad_<fecha>.json`, de `python -m
+eim.analytics.nulls`; con fecha en el nombre, como la auditoría, para que correrlo en la carpeta
+principal no ensucie un archivo versionado) y sella cada cifra que decide algo con su estado:
 
 - **pasa**: su nulidad se corrió, no dio más falsos positivos que su nivel más su tolerancia y
   la medida no ha cambiado desde entonces (huella del código). Solo esta puede sostener una
@@ -16,13 +17,21 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-PATH = Path("reports/nulls/nulidad.json")
+DIR = Path("reports/nulls")
 USABLE = "pasa"
 
 
-def load(path: Path = PATH) -> dict:
+def latest(folder: Path = DIR) -> Path | None:
+    """La corrida más reciente de una carpeta (`nulidad_AAAA-MM-DD.json`), o ninguna."""
+    files = sorted(Path(folder).glob("nulidad_*.json"))
+    return files[-1] if files else None
+
+
+def load(path: Path = DIR) -> dict:
+    """Una corrida: la de `path` si es un archivo, o la más reciente si es una carpeta."""
+    p = latest(Path(path)) if Path(path).is_dir() else Path(path)
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
+        return json.loads(p.read_text(encoding="utf-8")) if p else {}
     except (OSError, ValueError):
         return {}
 
@@ -91,7 +100,8 @@ def lines(audit: dict) -> list[str]:
     out = ["", "## 7. Nulidad de las medidas (T216)", "",
            f"> {n.get('rule', '')}", "",
            f"Corrida del registro: {n.get('generated_at') or 'ninguna'} "
-           "(`python -m eim.analytics.nulls`, detalle en `reports/nulls/nulidad.md`).", "",
+           "(`python -m eim.analytics.nulls`, detalle en `reports/nulls/nulidad_<fecha>.md`).",
+           "",
            "| Medida | Tarea | Nulidad | Nivel | Estado |", "|---|---|---|---|---|"]
     out += [f"| `{mid}` | {s['task']} | {s['null']} | {s['level']:.1%} | {s['text']} |"
             for mid, s in ms.items()]
