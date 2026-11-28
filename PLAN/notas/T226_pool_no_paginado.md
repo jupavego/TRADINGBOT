@@ -158,8 +158,13 @@ ni la API, ni la captura, ni otros servicios.
 | Pool no paginado etiquetado | 2 124,5 MB | 444,3 MB |
 | Pool no paginado (contador) | 4 129 MB | 2 059 MB (`K32GetPerformanceInfo`), 1 983 MB (WMI) |
 | Pool paginado | 1 367 MB | 1 258 MB |
-| Memoria comprometida | 27 420 MB | 24 873 MB |
-| RAM libre | 3 582 MB | 4 128 MB |
+
+**La RAM libre y la memoria comprometida no sirven aquí para medir el arreglo.** La API se
+reinició sola entre las 19:44:12 y las 19:44:44 UTC, con PID nuevos. Fue la sincronización de
+`main` tras fusionarse el #394, no este cambio. Así que la referencia «antes» ya era sin API, y al
+volver la API subió a 4 GB en cuatro minutos (T206). Lo que liberó el servicio, por cuenta: unos
+2,1 GB de pool no paginado (RAM física) y sus 1 476 MB privados (casi todos en el archivo de
+paginación). Juntos son ≈ 3,6 GB menos de memoria comprometida.
 
 **El arreglo libera de inmediato lo que el servicio retenía**, sin reiniciar el equipo. Queda un
 hueco de ~1,5 GB entre el contador (~1 970 MB) y lo etiquetado (444 MB). Antes del arreglo había
@@ -167,4 +172,5 @@ otro parecido, de 2,0 GB. Lo más probable es fragmentación del montón del nú
 conservan algún bloque vivo entre los millones que se liberaron. El pool las reutiliza para sus
 asignaciones nuevas, pero no las devuelve a los procesos. La verificación de las 24 h dirá si
 bajan solas. Si no bajan, solo las devuelve reiniciar el equipo (§6.3).
-La RAM libre que se ganó la ocupan enseguida los demás procesos: había un gate en la cola.
+Después del arreglo, el contador se quedó en 1 964–1 973 MB entre las 19:45:37 y las 19:48:11 UTC
+(muestras cada 30 s).
