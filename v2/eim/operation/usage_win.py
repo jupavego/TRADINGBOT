@@ -76,6 +76,13 @@ class _MemoryStatus(ctypes.Structure):
                 ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
 
 
+class _PerfInfo(ctypes.Structure):      # PERFORMANCE_INFORMATION (las cifras en páginas)
+    _fields_ = [("cb", wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in (
+        "CommitTotal", "CommitLimit", "CommitPeak", "PhysicalTotal", "PhysicalAvailable",
+        "SystemCache", "KernelTotal", "KernelPaged", "KernelNonpaged", "PageSize")] + [
+        (n, wintypes.DWORD) for n in ("HandleCount", "ProcessCount", "ThreadCount")]
+
+
 class _Tcp4Row(ctypes.Structure):       # MIB_TCPROW_OWNER_PID
     _fields_ = [("state", wintypes.DWORD), ("local_addr", wintypes.DWORD),
                 ("local_port", wintypes.DWORD), ("remote_addr", wintypes.DWORD),
@@ -154,6 +161,20 @@ def memory() -> dict[str, int]:
             "ram_total_mb": m.ullTotalPhys // _MB,
             "commit_mb": (m.ullTotalPageFile - m.ullAvailPageFile) // _MB,
             "commit_limit_mb": m.ullTotalPageFile // _MB}
+
+
+def kernel_pools() -> dict[str, int]:
+    """Pools del núcleo e identificadores abiertos en todo el equipo (T226). El no paginado
+    ocupa RAM que no se pagina ni se atribuye a ningún proceso; lo llena, por ejemplo, un
+    servicio que no cierra identificadores de un controlador. Vacío si la llamada falla.
+    Cuesta decenas de ms (cuenta los identificadores): va en la muestra de `usage`, no en
+    `memory()`, que la cola consulta a menudo."""
+    p = _PerfInfo()
+    p.cb = ctypes.sizeof(p)
+    if not _kernel32().K32GetPerformanceInfo(ctypes.byref(p), p.cb):
+        return {}
+    return {"pool_nonpaged_mb": p.KernelNonpaged * p.PageSize // _MB,
+            "pool_paged_mb": p.KernelPaged * p.PageSize // _MB, "handles": int(p.HandleCount)}
 
 
 def _open(pid: int, access: int):

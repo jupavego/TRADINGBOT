@@ -179,6 +179,14 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
 
 ## 3. Problemas conocidos sin resolver
 
+- **~4 GB de RAM de `juanpablo-cpu` los retenía el servicio `ICEsoundService` (T226 ◐, 2026-11-28).** El
+  pool no paginado del núcleo marcaba 4 143 MB con 9 días encendido (normal 200–500): `ICEsoundService64.exe`
+  (ICEpower 2018, vino con el Realtek HD Audio) abría 2,86 identificadores de audio por segundo sin cerrar
+  ninguno (2,3 millones), ≈ 400 MB/día de pool que no se ve en ningún proceso. **◆ del usuario: desactivado**
+  el 2026-11-28 a las 19:45 UTC (inicio `Disabled`); el pool bajó a ~2 GB al momento. Si vuelve a subir, o si
+  alguien reinstala el controlador Realtek, mirar primero `python -I v2/scripts/pool_etiquetas.py`. Falta
+  verificarlo 24 h después. Nota `PLAN/notas/T226_pool_no_paginado.md`.
+
 - **La corrida de operación de T31 casi no decide (T209, 2026-11-23).** Desde el 19-oct, 59 de sus 70
   decisiones con plan se vetaron por «datos: N agentes degradados» y operó 2 veces en cuatro semanas.
   `literature` sale `degraded` en 1h siempre (una ficha pide 673 velas y el ciclo carga 500) y `vwap` del
