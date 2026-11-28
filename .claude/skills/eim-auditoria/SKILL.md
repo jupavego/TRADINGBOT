@@ -131,9 +131,13 @@ lados (2,5 %), el bruto con Holm (1,8 %), la diferencia emparejada (5,5 %) y el 
 con muestra efectiva (3,5 %). **No pasan tres**, y hasta que se arreglen no sostienen nada: el
 ECE contra el 0,05 del vigía (34,8 % con un pronóstico perfecto y muestra efectiva 30) y el
 «mejoran a la caminata» del Brier skill > 0,02 (7,6 % sin información), los dos → T224; y el
-bruto del simulador de canal de T211, que sobre ruido puro con velas realistas gana +1,21 pb por
-operación (t 5,71) → T225. Por eso el «único bruto positivo en las 5 plazas» de `canal_ruptura`
-no es todavía un hallazgo.
+bruto de `canal_op`, el simulador de canal de T211 (+1,21 pb por operación sobre ruido, t 5,71).
+T225 lo aisló: llena **al nivel exacto** las órdenes de tipo stop (la entrada por ruptura y el
+stop), que es el mejor llenado posible, no el conservador. Su simulador honesto
+(`apertura_sim.ruptura_op`, con deslizamiento declarado) sí pasa (`t225_ruptura_honesta`). Con las
+velas reales, el «bruto positivo en las 5 plazas» sale **igual a cualquier hora** y desaparece con
+1 pb de deslizamiento por llenado (`PLAN/notas/T225_simulador.md`). **Una cifra de un simulador
+de órdenes stop sin deslizamiento declarado no se lleva al usuario.**
 
 ## 2. Procedimiento (5 pasos; no leas nada más salvo que un paso lo pida)
 
