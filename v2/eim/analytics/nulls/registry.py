@@ -1,0 +1,167 @@
+"""Registro de medidas (T216): cada estadístico que llega a un informe o sostiene una decisión.
+
+Cada medida declara su nombre, su módulo y su función, la nulidad que le aplica, su nivel, su
+mínimo detectable, qué decide y con qué oportunidades de la auditoría sale. La prueba
+`tests/analytics/test_t216_nulls.py` recorre el registro y **falla** si una medida no declara
+nulidad o si la que dice pasarla la pasa con más falsos positivos que su nivel más su tolerancia.
+
+Una medida que **no** pasa no se esconde: se registra con `passes=False` y la tarea que la
+arregla (`fix`), y la prueba exige que siga sin pasar, para que la declaración no se quede vieja.
+Hasta que pase, el informe la marca «sin nulidad» y, por regla escrita, no puede sostener una
+decisión ni cerrar una tarea. Cambiarla por lo que diga su nulidad es una tarea propia.
+
+    python -m eim.analytics.nulls [--reps N] [--solo id,id] [--out reports/nulls]
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib
+import inspect
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from eim.analytics.nulls import NULLS, NullResult
+from eim.analytics.nulls import cases as C
+from eim.analytics.nulls import cases_calib as K
+
+SEED = 216
+RULE = ("Una cifra sin nulidad pasada —o cuya nulidad no pasa, o cuya medida cambió desde que la "
+        "pasó— no sostiene una decisión ni cierra una tarea (T216).")
+
+
+@dataclass(frozen=True)
+class Measure:
+    id: str
+    name: str
+    task: str
+    module: str
+    function: str
+    null: str               # ruido | permutacion | placebo
+    level: float            # tasa de falsos positivos que la medida promete
+    mdd: str                # mínimo detectable, con su cifra cuando se conoce
+    decides: str            # qué sostiene y dónde se publica
+    case: Callable[[int, int], NullResult] | None
+    opps: tuple[str, ...] = ()      # ids de oportunidad (o prefijos acabados en «_»)
+    reps: int = 400         # repeticiones de la corrida que se publica
+    gate_reps: int = 100    # repeticiones en el gate
+    passes: bool = True
+    fix: str = ""           # si no pasa: la tarea que la arregla
+
+
+REGISTRY: tuple[Measure, ...] = (
+    Measure("t215_signo_puerta", "Signo de cada puerta (retorno a 24 h desde el giro)", "T215",
+            "eim.analytics.audit.sides", "gate_sign", "ruido", 0.05,
+            "la mitad del IC 95 % de alcista − bajista: ±1,157 % con los 40 giros de la puerta "
+            "rápida en 98 d (T215 §6)",
+            "«la puerta distingue / no distingue dirección» (auditoría §6, `puerta_sin_signo`)",
+            C.gate_case, ("puerta_sin_signo",)),
+    Measure("t215_contraste_lados", "Los dos lados en la sombra, agrupados por vela", "T215",
+            "eim.analytics.audit.sides", "contrast", "permutacion", 0.05,
+            "la mitad del IC 95 % de largo − corto por vela: ±0,204 R con 240 y 318 velas "
+            "(2026-11-26)",
+            "«el lado largo/corto rinde peor» o «dentro del ruido» (`contraste_lados`)",
+            C.contrast_case, ("contraste_lados",)),
+    Measure("t175_bruto_holm", "Bruto por estrategia contra el azar, con Holm", "T175",
+            "eim.analytics.audit.levers", "strategy_opps", "ruido", 0.05,
+            "≈ 0,35 R de bruto por estrategia con n = 25, sd 0,6 y Holm entre 13 (familia al 5 %)",
+            "«peor que el azar en bruto» → ◆ de catálogo (`estrategia_*`)",
+            C.holm_case, ("estrategia_", "estrategias_por_costo"), gate_reps=200),
+    Measure("t175_emparejada", "La variante frente a la oficial, emparejada por idea", "T175",
+            "eim.analytics.audit.build", "paired", "permutacion", 0.05,
+            "la mitad del IC 95 % de la diferencia emparejada: ±0,011 R/op con 115 pares "
+            "(2026-11-16)",
+            "ΔR emparejado de la variante t143 (`variante`, ◆ de adopción)",
+            C.paired_case, ("variante",), gate_reps=200),
+    Measure("calib_muestra_efectiva", "Sesgo de escenario con su muestra efectiva", "T175 · T160",
+            "eim.analytics.audit.levers", "calibration_opps", "ruido", 0.05,
+            "máx(5 pp, 2 errores típicos con n efectiva = n / horizonte): 17 pp con n efectiva 30",
+            "«escenario descalibrado» (`calib_sesgo_*`)",
+            K.bias_case, ("calib_sesgo_",)),
+    Measure("calib_brier_skill", "Brier skill frente a la caminata («mejoran» si > 0,02)",
+            "T19 · T160", "eim.forecast.calibration", "summarize", "permutacion", 0.05,
+            "un umbral fijo de 0,02 sin error típico: con n efectiva 30, un pronóstico sin "
+            "información lo supera en ≈ 8 %",
+            "«las probabilidades mejoran a la caminata aleatoria» (pestaña de calibración); en la "
+            "auditoría, la cifra de `calib_sin_skill`",
+            K.skill_case, ("calib_sin_skill", "calib_sin_skill_"), reps=1000, gate_reps=400,
+            passes=False, fix="T224"),
+    Measure("calib_ece", "ECE frente al umbral del vigía (> 0,05 pide vigilar)", "T184 · T19",
+            "eim.forecast.calib_watch", "assess", "ruido", 0.05,
+            "un umbral fijo de 0,05 sin corrección por muestra: con n efectiva 30, el ECE de un "
+            "pronóstico perfecto lo pasa en ≈ 38 %",
+            "«vigilar» del vigía de calibración (T184) y «calibración imperfecta» de la pestaña",
+            K.ece_case, passes=False, fix="T224"),
+    Measure("t211_apertura", "Bruto de `canal_ruptura` (simulador `canal_op`) y su t ≥ 2,0",
+            "T211", "eim.analytics.apertura", "canal_op", "ruido", 0.025,
+            "n mínima agrupada congelada 650; sobre ruido puro el simulador ya gana +1,21 pb por "
+            "operación con 6 pb de volatilidad por minuto (t 5,71 en 2 963 aperturas) y el sesgo "
+            "escala con ella (≈ 0,2 σ)",
+            "el bruto positivo que hizo de `canal_ruptura` la candidata de `prereg_apertura_v1` "
+            "(+1,55 a +4,14 pb en las 5 plazas) y su veredicto, que hoy solo protege el costo",
+            C.apertura_case, reps=100, gate_reps=10, passes=False, fix="T225"),
+)
+
+
+def get(mid: str) -> Measure | None:
+    return next((m for m in REGISTRY if m.id == mid), None)
+
+
+def for_opp(oid: str) -> Measure | None:
+    """La medida que sostiene una oportunidad del informe (id exacto o prefijo con «_»)."""
+    for m in REGISTRY:
+        if any(oid == p or (p.endswith("_") and oid.startswith(p)) for p in m.opps):
+            return m
+    return None
+
+
+def target(m: Measure) -> Callable:
+    return getattr(importlib.import_module(m.module), m.function)
+
+
+def problems(m: Measure) -> list[str]:
+    """Lo que falta en la declaración; vacío si está completa."""
+    out = []
+    if m.null not in NULLS:
+        out.append(f"no declara nulidad (dice {m.null!r}; valen {', '.join(NULLS)})")
+    if m.case is None:
+        out.append("no tiene caso de nulidad que correr")
+    if not 0 < m.level < 1:
+        out.append(f"nivel fuera de (0, 1): {m.level}")
+    if not m.mdd.strip():
+        out.append("no declara mínimo detectable")
+    if not m.passes and not m.fix.strip():
+        out.append("no pasa su nulidad y no dice qué tarea la arregla")
+    try:
+        target(m)
+    except (ImportError, AttributeError) as e:
+        out.append(f"la función declarada no existe: {e}")
+    return out
+
+
+def source_sha(m: Measure) -> str:
+    """Huella de la medida y de su caso: si cambia una de las dos, su nulidad caduca."""
+    parts = [inspect.getsource(target(m))]
+    if m.case is not None:
+        parts.append(inspect.getsource(inspect.getmodule(m.case)))
+    raw = "\n".join(parts).replace("\r\n", "\n").encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def verify(m: Measure, reps: int | None = None, seed: int = SEED) -> dict:
+    """Corre la nulidad de una medida y dice si el resultado es el que declara."""
+    if m.case is None:
+        raise ValueError(f"{m.id}: sin caso de nulidad")
+    res = m.case(reps or m.reps, seed)
+    return {"id": m.id, "name": m.name, "task": m.task, "module": m.module,
+            "function": m.function, "null": m.null, "level": m.level, "mdd": m.mdd,
+            "decides": m.decides, "opps": list(m.opps), "passes_declared": m.passes,
+            "fix": m.fix, "result": res.as_dict(), "consistent": res.passed == m.passes,
+            "sha": source_sha(m), "seed": seed}
+
+
+def run_all(today: str, reps: int | None = None, only: set[str] | None = None,
+            seed: int = SEED) -> dict:
+    measures = {m.id: verify(m, reps, seed) | {"date": today}
+                for m in REGISTRY if only is None or m.id in only}
+    return {"generated_at": today, "seed": seed, "rule": RULE, "measures": measures}

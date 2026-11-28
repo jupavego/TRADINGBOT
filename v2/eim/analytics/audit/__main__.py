@@ -9,7 +9,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from eim.analytics.audit import render, sources
+from eim.analytics.audit import nullity, render, sources
 from eim.analytics.audit.build import build
 
 
@@ -23,6 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sin-red", action="store_true", help="no consultar el funding público")
     ap.add_argument("--cantera", default="reports/nursery/latest.json", type=Path,
                     help="resumen de la cantera (T172)")
+    ap.add_argument("--nulidad", default=nullity.DIR, type=Path,
+                    help="corrida del registro de nulidades, o su carpeta (la más reciente; T216)")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -50,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
                   calibration_4h={} if a.ledger else sources.calibration(a.api, tf="4h"),
                   prev=sources.previous(a.out, today), nursery=sources.nursery(a.cantera),
                   gates=[] if a.ledger else sources.gates(a.api),
-                  candles=sources.candles(a.data_dir))
+                  candles=sources.candles(a.data_dir), nulls=nullity.load(a.nulidad))
     base = a.out / f"audit_{today}"
     audit["paths"] = {"json": str(base.with_suffix(".json")), "md": str(base.with_suffix(".md"))}
     base.with_suffix(".json").write_text(json.dumps(audit, ensure_ascii=False, indent=1),
