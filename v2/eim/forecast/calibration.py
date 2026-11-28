@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from statistics import NormalDist
 
 from eim.core import ForecastSet
+from eim.forecast import calib_null
 
 IDS = ("bull", "neutral", "bear")
 BANDS = {"50": ("25", "75"), "80": ("10", "90"), "90": ("5", "95")}
@@ -131,6 +132,8 @@ def summarize(outs: list[Outcome], horizon: int, pending: int = 0) -> dict:
         else None
     rep["curve"] = calibration_curve(outs)
     rep["ece"] = sum(abs(c["p_pred"] - c["p_obs"]) * c["n"] for c in rep["curve"]) / (3 * n)
+    rep["ece_null"] = calib_null.ece_null(outs, horizon)          # T224: el ECE con su muestra
+    rep["brier_skill_ci"] = calib_null.skill_ci(outs, horizon)    # T224: el skill con su error
     dd = [o for o in outs if o.dir_real != 0 and o.dir_pred != 0]
     rep["directional"] = {"n": len(dd), "accuracy": _mean([o.dir_pred == o.dir_real for o in dd])}
     rep["top_hit"] = _mean([o.top == o.realized for o in outs])
@@ -154,11 +157,14 @@ def verdict(rep: dict) -> list[str]:
     if cov:
         out.append("Bandas fuera de la cobertura nominal (±5 pp) en " + "; ".join(bad) + "."
                    if bad else "Las bandas 50/80/90 cubren cerca de lo nominal (±5 pp).")
-    bs = rep.get("brier_skill")
+    bs, ci = rep.get("brier_skill"), rep.get("brier_skill_ci")
+    better = bool(ci and ci["lo"] > 0)
     if bs is not None:
-        out.append("Las probabilidades de escenario NO superan a la caminata aleatoria "
-                   f"(Brier skill {bs:+.1%})." if bs <= 0.02 else
-                   f"Las probabilidades mejoran a la caminata aleatoria (Brier skill {bs:+.1%}).")
+        band = f", IC 95 % {ci['lo']:+.1%} a {ci['hi']:+.1%}" if ci else ", sin IC"
+        out.append(f"Las probabilidades mejoran a la caminata aleatoria (Brier skill {bs:+.1%}"
+                   f"{band})." if better else
+                   "Las probabilidades de escenario NO superan a la caminata aleatoria "
+                   f"(Brier skill {bs:+.1%}{band}).")
     ps = rep.get("pinball_skill")
     if ps is not None:
         out.append("La distribución terminal NO supera a la caminata aleatoria "
@@ -170,9 +176,14 @@ def verdict(rep: dict) -> list[str]:
         out.append(f"Acierto direccional {d['accuracy']:.1%} (n={d['n']}): "
                    + ("no distinguible del azar." if abs(z) < 2 else
                       "distinto del azar." if z > 0 else "peor que el azar."))
-    if rep["ece"] > 0.05:
-        out.append(f"Calibración imperfecta (error esperado {rep['ece']:.1%}).")
-    if (bs is not None and bs <= 0.02) and (ps is None or ps <= 0.02):
+    nul = rep.get("ece_null") or {}
+    if nul.get("p95") is not None:
+        out.append(f"Calibración imperfecta (error esperado {rep['ece']:.1%}; un pronóstico "
+                   f"perfecto con esta muestra no pasa del {nul['p95']:.1%} en el 95 % de los "
+                   "casos)." if calib_null.exceeds(rep["ece"], nul) else
+                   f"Error de calibración {rep['ece']:.1%}: dentro de lo que da un pronóstico "
+                   f"perfecto con esta muestra (hasta {nul['p95']:.1%} en el 95 % de los casos).")
+    if not better and (ps is None or ps <= 0.02):
         out.append("Conclusión: no supera la línea base; usar la proyección solo como rango de "
                    "incertidumbre, no como señal.")
     return out

@@ -25,7 +25,6 @@ CAL_SIGMA = 0.005                  # volatilidad por vela
 CAL_K = 0.524                      # semiancho del neutral en σ·√h: 40 % neutral, 30 % a cada lado
 CAL_DRIFT = 0.0004                 # sd de la deriva por vela de cada día (la conoce el pronóstico)
 DAY = 24
-SKILL_CLAIM = 0.02                 # «mejoran a la caminata aleatoria» (`calibration.verdict`)
 _ND = NormalDist()
 
 
@@ -86,7 +85,7 @@ def bias_detect(rep: dict) -> bool:
 
 
 def ece_detect(rep: dict) -> bool:
-    """¿El vigía de T184 pide vigilar por el error de calibración (ECE > 0,05)?"""
+    """¿El vigía pide vigilar por el error de calibración? (Desde T224, contra su nulidad.)"""
     return any(r.startswith("error de calibración") for r in assess(rep, WatchParams())["reasons"])
 
 
@@ -105,11 +104,13 @@ def ece_case(reps: int, seed: int) -> NullResult:
 
 
 def skill_case(reps: int, seed: int) -> NullResult:
-    """Brier skill: los días de pronóstico barajados frente a los de resultado.
+    """Brier skill: los días de pronóstico barajados frente a los de resultado. Nivel 2,5 %: el
+    de que un IC 95 % excluya el 0 por arriba.
 
     Barajar los días quita toda la información del pronóstico y conserva lo demás (cuánto varían
-    sus probabilidades y cuánto persisten), así que «mejora a la caminata» (skill > 0,02) es
-    aquí siempre un falso positivo.
+    sus probabilidades y cuánto persisten), así que «mejoran a la caminata aleatoria» es aquí
+    siempre un falso positivo. Se lee la frase que publica `calibration.verdict` (desde T224, con
+    el IC del skill por bloques).
     """
     shocks, mu, probs = _base(seed)
     days = CAL_N // DAY + 1
@@ -119,7 +120,7 @@ def skill_case(reps: int, seed: int) -> NullResult:
         for i in range(CAL_N):
             j = int(perm[i // DAY]) * DAY + i % DAY
             moved.append(probs[j] if j < CAL_N else probs[i])
-        skill = _report(shocks, mu, moved).get("brier_skill")
-        return skill is not None and skill > SKILL_CLAIM
+        rep = _report(shocks, mu, moved)
+        return any(v.startswith("Las probabilidades mejoran") for v in rep.get("verdict", []))
 
-    return permutation_fpr(np.arange(days), detect, reps=reps, seed=seed + 1)
+    return permutation_fpr(np.arange(days), detect, reps=reps, level=0.025, seed=seed + 1)

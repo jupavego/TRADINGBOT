@@ -20,12 +20,22 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
+from eim.forecast.calib_null import exceeds
 from eim.forecast.calibration import MIN_EVAL, Outcome
 from eim.forecast.recal import MIN_FIT, REFIT, Obs, fit_isotonic, fit_priors, walk_forward
 from eim.forecast.recal_eval import holm, score
 
 OK, WATCH, ALERT, SUSTAINED, NO_VERDICT = ("ok", "vigilar", "alerta", "alerta_sostenida",
                                            "sin_veredicto")
+# Versiones de las reglas. Cambiarlas es una versión nueva con su fecha, nunca un ajuste mirando
+# datos; las revisiones guardadas con una versión anterior se quedan como estaban
+# (`data/calibration/watch.jsonl` solo se añade) y cada revisión nueva lleva la suya.
+VERSIONS = {
+    "2026-11-18": "T184: ECE > 0,05 pide vigilar y > 0,10 es alerta (umbrales fijos)",
+    "2026-11-28": "T224: el ECE se juzga contra su nulidad, el p95 (vigilar) y el p99 (alerta) "
+                  "del ECE de un pronóstico perfecto con las mismas probabilidades y la misma "
+                  "muestra; los fijos de antes veían señal en el 35 % de las muestras perfectas",
+}
 
 
 class WatchParams(BaseModel):
@@ -33,15 +43,21 @@ class WatchParams(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
+    version: str = "2026-11-28"          # ver `VERSIONS`
     interval_ms: int = 6 * 3_600_000     # una revisión cada 6 h
     horizon: int = 25                    # el horizonte que publica el panel (DEFAULT_HORIZON)
     min_effective: float = 20.0          # muestra efectiva mínima (n / horizonte) para juzgar
     band_warn: float = 0.05              # |cobertura terminal − nominal| que pide vigilar
     band_alert: float = 0.10             # … que es alerta (las bandas son el rango de la idea)
-    ece_warn: float = 0.05               # el mismo umbral de la frase «calibración imperfecta»
-    ece_alert: float = 0.10
+    ece_warn_q: float = 0.95             # cuantil de la nulidad del ECE que pide vigilar (T224)
+    ece_alert_q: float = 0.99            # … y el que es alerta
     skill_floor: float = -0.05           # Brier skill bajo esto: peor que la caminata aleatoria
     shadow_min_eval: int = 100           # evaluaciones recalibradas mínimas tras el ajuste
+
+
+def _q(q: float) -> str:
+    """La clave del cuantil en `calib_null.ece_null` (0,95 → «p95»)."""
+    return f"p{round(100 * q)}"
 
 
 def assess(rep: dict, p: WatchParams, prev: str | None = None) -> dict:
@@ -62,10 +78,13 @@ def assess(rep: dict, p: WatchParams, prev: str | None = None) -> dict:
             lv = 2 if abs(dev) > p.band_alert else 1
             level = max(level, lv)
             reasons.append(f"banda {k} %: cubre {t:.0%} frente a {c['nominal']:.0%} nominal")
-    ece = rep.get("ece")
-    if ece is not None and ece > p.ece_warn:
-        level = max(level, 2 if ece > p.ece_alert else 1)
-        reasons.append(f"error de calibración {ece:.1%}")
+    ece, nul = rep.get("ece"), rep.get("ece_null") or {}
+    if exceeds(ece, nul, _q(p.ece_warn_q)):
+        warn = nul[_q(p.ece_warn_q)]
+        level = max(level, 2 if exceeds(ece, nul, _q(p.ece_alert_q)) else 1)
+        reasons.append(f"error de calibración {ece:.1%}, por encima del {warn:.1%} que un "
+                       "pronóstico perfecto con esta muestra no pasa en el "
+                       f"{p.ece_warn_q:.0%} de los casos")
     bs = rep.get("brier_skill")
     if bs is not None and bs < p.skill_floor:
         level = max(level, 1)
