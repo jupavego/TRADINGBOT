@@ -72,3 +72,68 @@ frente a 40 de 40 con `canal_op` sobre las mismas aperturas.
 Lo que **no** resuelve: el deslizamiento verdadero de BTCUSDT en una ruptura de 1 m. Hace falta el
 libro o las operaciones sueltas (`aggTrades`), no velas. Por eso la línea base se da con 0; 0,5; 1 y
 2 pb.
+
+## 3. La línea base 2024–2026, rehecha (criterio 4)
+
+Las mismas 1 522 562 velas de 1 m que T211 (2024-01-01 → 2026-11-23 08:01 UTC, 100 % de la
+rejilla), bajadas otra vez porque el parquet de entonces no se guardó:
+`v2/data/apertura/linea_base/btcusdt_1m_2024-01-01_2026-11-23.parquet`, a 1 petición por segundo
+para no quitar cuota a la captura. Informe: `v2/reports/apertura/linea_base_t225_2026-11-28.md`
+(`python -m eim.analytics.apertura_base <parquet>`, por la cola: 90 s). La línea base del
+pre-registro no se toca: sigue en `prereg_apertura_v1.json`, y esta va al lado.
+
+Bruto por operación, sin costo, en pb (t entre paréntesis):
+
+| Plaza | pre-registro | `canal_op` | honesto, 0 pb | 0,5 pb | **1 pb** | 2 pb | cota `peor` | stops |
+|---|---|---|---|---|---|---|---|---|
+| Tokio | +1,55 | +1,54 (2,8) | +1,55 | +0,75 | **−0,05** | −1,65 | +0,61 | 60 % |
+| Hong Kong | +2,24 | +2,23 (3,8) | +2,22 | +1,44 | **+0,67** (1,1) | −0,89 | +0,97 | 55 % |
+| Londres | +1,57 | +1,57 (3,4) | +1,49 | +0,70 | **−0,09** | −1,68 | +0,56 | 58 % |
+| Nueva York | +4,14 | +4,14 (3,7) | +4,03 | +3,25 | **+2,46** (2,2) | +0,88 | +1,41 | 57 % |
+| CME | +1,67 | +1,67 (3,0) | +1,66 | +0,85 | **+0,05** | −1,56 | +0,10 | 61 % |
+
+- `canal_op` reproduce el pre-registro (n 742–746 frente a 745–747; la diferencia es de selección).
+- En las velas reales, el minuto de la ruptura y los huecos pesan casi nada (honesto a 0 pb ≈
+  `canal_op`). Lo que decide es el **deslizamiento**: cada pb por llenado de stop quita ≈ 1,6 pb
+  (la entrada siempre, y el stop en el 55–61 % de las operaciones).
+- Con 1 pb, tres de las cinco plazas se quedan en cero.
+
+## 4. El placebo temporal (criterio 2)
+
+La misma regla, en las mismas fechas, de ±1 h a ±12 h de cada apertura cada 15 min (sin las
+operaciones a menos de 45 min de una apertura): 78–83 horas placebo por plaza.
+
+| Plaza | apertura, `canal_op` | placebo, media ± sd | placebos que pasan sin costo | apertura con 1 pb | placebo con 1 pb | pasan con 1 pb | percentil de la apertura con 1 pb (pb · anchos) |
+|---|---|---|---|---|---|---|---|
+| Tokio | +1,54 | +1,38 ± 0,76 | 54/81 | −0,05 | −0,19 | 1/81 | 62 · 52 |
+| Hong Kong | +2,23 | +1,38 ± 0,75 | 53/81 | +0,67 | −0,20 | 1/81 | 89 · 91 |
+| Londres | +1,57 | +1,46 ± 1,00 | 47/78 | −0,09 | −0,13 | 2/78 | 54 · 44 |
+| Nueva York | +4,14 | +1,27 ± 1,26 | 47/80 | +2,46 | −0,33 | 3/80 | 99 · 98 |
+| CME | +1,67 | +1,17 ± 0,77 | 49/83 | +0,05 | −0,41 | 3/83 | 73 · 67 |
+
+- **El bruto positivo no es de la apertura: sale a cualquier hora.** Con `canal_op`, a una hora
+  cualquiera la ruptura gana +1,2 a +1,5 pb y la regla «pasa» sin costo en 47–54 de cada ~80
+  horas. Que las 5 plazas dieran bruto positivo era lo esperable, no un hallazgo.
+- Con 1 pb de deslizamiento, las horas placebo caen a −0,1…−0,4 pb y pasan 1–3 de ~80, lo que
+  daría el ruido al 2,5 %. **Ese bruto genérico mide lo mismo que ≈ 1 pb por llenado de stop.**
+  Las velas de 1 m no distinguen si es deslizamiento que el simulador no cobra o un impulso real
+  de las rupturas a cualquier hora. En los dos casos, no es de la apertura.
+- Lo único que se separa de su placebo es **Nueva York**: +2,46 pb con 1 pb de deslizamiento
+  (t 2,2; percentil 99 en pb y 98 en anchos, así que no es solo que su canal sea el doble de
+  ancho), y algo Hong Kong (+0,67, t 1,1). Pero Nueva York se mira después de ver las cinco: con
+  Holm sobre 5 plazas, t 2,2 no llega. Y +2,46 pb está muy por debajo del costo.
+
+## 5. Una cosa más del costo
+
+`prereg_apertura_v1` cobra a `canal_ruptura` el costo de órdenes límite (6,3 pb ida y vuelta).
+Pero la entrada al romper el borde es una orden de tipo stop, que toma liquidez (4,5 pb), y la
+salida por stop también. Solo el objetivo es límite (1,8 pb). Con un 58 % de stops, el costo medio
+real es ≈ 4,5 + 0,42 × 1,8 + 0,58 × 4,5 ≈ **7,9 pb**, no 6,3. No se cambia: está congelado.
+
+## 6. Lo que queda para la ◆ (criterio 5)
+
+La candidata **pierde la razón por la que lo era**. Su «bruto positivo en las 5 plazas» sale
+igual a cualquier hora, y es del tamaño de ≈ 1 pb de deslizamiento por llenado. La única plaza que
+se separa (Nueva York) da +2,46 pb brutos frente a ≈ 7,9 pb de costo. El veredicto congelado
+saldrá NO PASA por el costo, pero no hace falta esperar a 2027-11-24 para saber que no hay patrón
+de apertura operable.
