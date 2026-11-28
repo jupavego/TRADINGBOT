@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-28T16:56:42",
+ "generated": "2026-11-28T17:21:35",
  "phases": [
   {
    "n": 0,
@@ -3556,7 +3556,7 @@ window.EIM_STATUS = {
     "T19"
    ],
    "state": "done",
-   "notes": "**Hecha 2026-11-28: la calibración se juzga con su muestra, y sus dos medidas pasan su nulidad.** `eim/forecast/calib_null.py`: `ece_null` (cuantiles del ECE de un pronóstico perfecto con las mismas probabilidades y la misma muestra, remuestreando los resultados con el solape de un horizonte) y `skill_ci` (IC 95 % del Brier skill por bloques de un horizonte). `summarize` los publica y `verdict` los usa: «mejoran» solo si el IC excluye el 0; «calibración imperfecta» solo sobre el p95 de su nulidad. Vigía versión `2026-11-28` (`calib_watch.VERSIONS`): vigilar sobre el p95 y alerta sobre el p99; cada revisión guarda su versión y las de antes no se tocan. Registro: `calib_ece` 11/400 (2,8 %) y `calib_brier_skill` 2/1000 (0,2 %), antes 34,8 % y 7,6 %. Con muestra efectiva 30 solo se ven desvíos grandes (un sesgo de 10 pp pasa desapercibido 4 de cada 5 veces; con 120, uno de 15 pp se ve en 39 de 40). 7 pruebas en `tests/forecast/test_t224_calib_null.py`. Nota `PLAN/notas/T224_calibracion.md`.",
+   "notes": "**Hecha 2026-11-28: la calibración se juzga con su muestra, y sus dos medidas pasan su nulidad.** `eim/forecast/calib_null.py`: `ece_null` (cuantiles del ECE de un pronóstico perfecto con las mismas probabilidades y la misma muestra, remuestreando los resultados con el solape de un horizonte) y `skill_ci` (IC 95 % del Brier skill por bloques de un horizonte). `summarize` los publica y `verdict` los usa: «mejoran» solo si el IC excluye el 0; «calibración imperfecta» solo sobre el p95 de su nulidad. Vigía versión `2026-11-28` (`calib_watch.VERSIONS`): vigilar sobre el p95 y alerta sobre el p99; cada revisión guarda su versión y las de antes no se tocan. Registro: `calib_ece` 11/400 (2,8 %) y `calib_brier_skill` 2/1000 (0,2 %), antes 34,8 % y 7,6 %. Con muestra efectiva 30 solo se ven desvíos grandes (un sesgo de 10 pp pasa desapercibido 4 de cada 5 veces; con 120, uno de 15 pp se ve en 39 de 40). 6 pruebas en `tests/forecast/test_t224_calib_null.py`. Nota `PLAN/notas/T224_calibracion.md`. Gate verde por la cola (`gate-t224`): 4 831 pasan, 13 saltadas, 0 fallos.",
    "effort": "bajo",
    "phase": 33
   },
