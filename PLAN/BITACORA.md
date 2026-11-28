@@ -4755,7 +4755,8 @@ pm run build.
 - **Lo que queda:** ~1,5 GB de pool sin etiqueta (1 970 frente a 444 MB). Lo más probable es fragmentación: páginas del montón del núcleo con algún bloque vivo, que el pool reutiliza pero no devuelve. Si sigue ahí, solo lo libera reiniciar el equipo (ventana de la nota §6.3, ◆ del usuario). Antes había un hueco parecido: 2,0 GB, de 4 129 frente a 2 124.
 - **Archivos:** `PLAN/{T226,STATUS,CONDICIONANTES,ESTADO_PROYECTO,BITACORA}.md`, `PLAN/notas/T226_pool_no_paginado.md` §9, `PLAN/status.js`. El Vigía del móvil (`~/.claude/eim-vigia/estado_tareas.py`, fuera del repo) pasa T226 a ventana de 24 h.
 - **Pruebas:** no cambia el código; el gate `gate-t226` sigue en la cola.
-- **Abierto:** verificar el 2026-11-29 desde las 19:45 UTC (nota §7); que el usuario confirme que el sonido sigue; y si el ~1,5 GB que queda baja solo o hace falta reiniciar el equipo.
+- **Confirmado por el usuario:** el sonido sigue funcionando sin el servicio.
+- **Abierto:** verificar el 2026-11-29 desde las 19:45 UTC (nota §7) y si el ~1,5 GB que queda baja solo o hace falta reiniciar el equipo.
 - **Siguiente paso:** la verificación de las 24 h y fusionar este PR.
 ## 2026-11-28 · T216 — Prueba de nulidad obligatoria
 
