@@ -207,7 +207,7 @@ def test_el_informe_publica_la_nulidad_junto_a_cada_oportunidad():
     assert "Nulidad (T216)" in md and "## 7. Nulidad de las medidas (T216)" in md
     assert "**sin nulidad**" in md and R.RULE in md
     line = render.console(a)
-    assert "NULIDAD: 1 de 8 medidas pasan (corrida 2026-11-28)" in line
+    assert f"NULIDAD: 1 de {len(R.REGISTRY)} medidas pasan (corrida 2026-11-28)" in line
     json.dumps(a)                                                 # el informe sigue siendo JSON
 
 
