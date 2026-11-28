@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from eim.analytics.audit import nullity
 from eim.analytics.audit import sides as sides_mod
 
 
@@ -56,7 +57,8 @@ def sides_lines(a: dict) -> list[str]:
                        f"| {_r(g[k]['e_r'])} |")
         out += ["", f"Diferencia largo − corto: **{_r(dg['diff'])} R** con mínimo detectable "
                 f"{_r(dg['mdd'])} → **{c['verdict']}**"
-                + ("" if c.get("reads") else " · muestra corta, no se lee"), ""]
+                + ("" if c.get("reads") else " · muestra corta, no se lee"), "",
+                f"Nulidad del contraste: {nullity.text(a, 't215_contraste_lados')}.", ""]
     if signs:
         span = max((x.get("span_days") or 0) for x in signs)
         out += [f"**El signo de cada puerta** en los {span:.0f} d de velas del disco: el retorno "
@@ -71,7 +73,8 @@ def sides_lines(a: dict) -> list[str]:
                        f"{x['up']['stretches']}/{x['down']['stretches']} | "
                        f"{_r(x['up']['ret_pct'])} % | {_r(x['down']['ret_pct'])} % | {d} "
                        f"| {x['verdict']} |")
-        out += ["", "Mientras la lectura de una puerta no sea «distingue (alcista rinde mejor)», "
+        out += ["", f"Nulidad del signo: {nullity.text(a, 't215_signo_puerta')}.", "",
+                "Mientras la lectura de una puerta no sea «distingue (alcista rinde mejor)», "
                 "acelerarla, invertirla o acortar sus EMAs cambia sesgo por ruido o por una "
                 "ventana: es una entrada nueva, T139 la cerró con P1 y la decisión es ◆ del "
                 "usuario, con pre-registro y contando en la familia de Holm (T49).", ""]
@@ -109,11 +112,12 @@ def markdown(a: dict) -> str:
         lines += [f"### {title}", "", HEAD] + [_row(k, v) for k, v in b[key].items()] + [""]
     lines += ["`·` = menos de 20 operaciones: se lista, no se lee como resultado.", "",
               "## 2. Oportunidades (impacto sobre la muestra observada; cota, no promesa)", "",
-              "| # | Categoría | Oportunidad | Evidencia | Impacto | Vía | Ref. |",
-              "|---|---|---|---|---|---|---|"]
+              "| # | Categoría | Oportunidad | Evidencia | Impacto | Vía | Ref. | Nulidad (T216) |",
+              "|---|---|---|---|---|---|---|---|"]
     for i, o in enumerate(a["opportunities"], 1):
+        nul = (o.get("nullity") or {}).get("text", "**sin nulidad**")
         lines.append(f"| {i} | {o['category']} | {o['title']} | {o['evidence']} | {_impact(o)} "
-                     f"| {o['route']} | {o['ref']} |")
+                     f"| {o['route']} | {o['ref']} | {nul} |")
     lines += ["", "## 3. Disparadores (BACKLOG T145) y salud de datos", "",
               "| Disparador | Valor | Umbral | ¿Saltó? | Acción |", "|---|---|---|---|---|"]
     for t in a["triggers"]:
@@ -127,7 +131,9 @@ def markdown(a: dict) -> str:
             lines += ["", f"**Calibración BTCUSDT {tf}** (`/v2/calibration`): "
                       f"{c['n_evaluated']} pronósticos (efectiva ≈{c.get('n_effective', 0):.1f}), "
                       f"Brier skill {c.get('brier_skill', 0):+.3f}, acierto direccional "
-                      f"{d.get('accuracy', 0):.1%}, ECE {c.get('ece', 0):.3f}."]
+                      f"{d.get('accuracy') or 0:.1%}, ECE {c.get('ece') or 0:.3f}. Nulidad del "
+                      f"Brier skill: {nullity.text(a, 'calib_brier_skill')}; del ECE: "
+                      f"{nullity.text(a, 'calib_ece')}."]
     lines += ["", "## 4. Cambios desde la auditoría anterior", ""]
     d = a["deltas"]
     if not d.get("previous"):
@@ -139,7 +145,8 @@ def markdown(a: dict) -> str:
         lines += [f"- Oportunidades nuevas: {', '.join(d['new']) or 'ninguna'}; resueltas: "
                   f"{', '.join(d['gone']) or 'ninguna'}; disparadores nuevos: "
                   f"{', '.join(d['triggers_new']) or 'ninguno'}."]
-    return "\n".join(lines + nursery_lines(a.get("nursery") or {}) + sides_lines(a)) + "\n"
+    return "\n".join(lines + nursery_lines(a.get("nursery") or {}) + sides_lines(a)
+                     + nullity.lines(a)) + "\n"
 
 
 def nursery_lines(n: dict) -> list[str]:
@@ -198,5 +205,7 @@ def console(a: dict) -> str:
     if n:
         out.append(f"CANTERA {n.get('date')}: día {n.get('elapsed_days')}, etapas "
                    f"{n.get('stages')}, revisiones {n.get('reviews_done')}")
+    if a.get("nulls"):
+        out.append(nullity.console(a))
     out.append(f"INFORME: {a['paths']['md']}")
     return "\n".join(out)

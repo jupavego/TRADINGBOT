@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import statistics
 
-from eim.analytics.audit import kpis, levers
+from eim.analytics.audit import kpis, levers, nullity
 from eim.analytics.audit import sides as sides_mod
 
 
@@ -69,7 +69,7 @@ def build(rows: list[dict], now_ms: int, generated_at: str, *,
           calibration: dict | None = None, calibration_4h: dict | None = None,
           prev: dict | None = None, nursery: dict | None = None,
           gates: list[dict] | None = None, candles: dict | None = None,
-          symbol: str = "BTCUSDT") -> dict:
+          symbol: str = "BTCUSDT", nulls: dict | None = None) -> dict:
     book = kpis.book_kpis(rows, now_ms)
     var = {name: variant_block(rows, vr) for name, vr in (variant_rows or {}).items()}
     calibration = {k: v for k, v in (calibration or {}).items() if k != "curve"}
@@ -78,6 +78,7 @@ def build(rows: list[dict], now_ms: int, generated_at: str, *,
     contrast = sides_mod.contrast(rows, now_ms, symbol)
     signs = gate_signs(candles) if candles else []
     opps = levers.opportunities(book, var.get("t143"), calibration, cal4, gates, contrast, signs)
+    nul = nullity.block(nulls, opps)        # T216: cada cifra con su nulidad (o «sin nulidad»)
     hft = hft or {}
     trig = levers.triggers(funding or {}, hft.get("l2_days"), hft.get("pct_complete"))
     audit = {"mode": "SIMULADO", "generated_at": generated_at, "now_ms": now_ms, "book": book,
@@ -85,6 +86,6 @@ def build(rows: list[dict], now_ms: int, generated_at: str, *,
              "calibration": calibration, "calibration_4h": cal4,
              "gates": gates or [],          # T212: puerta del marco mayor por marco
              "sides": {"contrast": contrast, "gate_signs": signs},   # T215
-             "opportunities": opps, "triggers": trig, "nursery": nursery or {}}
+             "opportunities": opps, "triggers": trig, "nursery": nursery or {}, "nulls": nul}
     audit["deltas"] = levers.deltas(audit, prev)
     return audit
