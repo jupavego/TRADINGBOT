@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-28T07:09:17",
+ "generated": "2026-11-28T14:13:44",
  "phases": [
   {
    "n": 0,
@@ -279,7 +279,8 @@ window.EIM_STATUS = {
     "T174",
     "T176",
     "T178",
-    "T206"
+    "T206",
+    "T226"
    ]
   },
   {
@@ -3554,6 +3555,37 @@ window.EIM_STATUS = {
    "notes": "**Hecha 2026-11-28 (BACKLOG T143 (5)); entra al fusionar y reiniciar la API (◆ del usuario).** Causa de los seis pares de T143 que entraron al mismo precio y minuto y salieron por SL inicial en t143 (−7,2 R) y por SLD en T31: la escalera no miraba la vela del llenado de una límite (regla 4 de `docs/PPP.md`), mientras que a mercado esa vela se resuelve con 1 min. Ahora `ladder_fine.fill_bar` la recorre con velas de 1 min desde el minuto siguiente al llenado; sin ellas, la regla de siempre. Prueba con los seis casos reales (`tests/paper/test_ladder_fill_bar.py`, fixture `t223_fill_bar.json`). Re-simulación de las 907 operaciones que cuentan (907/907 idénticas con `main`), a cartera fija: t143 −0,082 → −0,068 R, sus convertidas +0,018 R sobre T31; las límite nativas de T31 +0,058 → +0,027 R (la protección se arma antes). El veredicto de T143 no cambia. Ficha `PLAN/T223.md`",
    "effort": "bajo",
    "phase": 30
+  },
+  {
+   "id": "T226",
+   "title": "El pool no paginado del núcleo: la fuga de identificadores de ICEsoundService64",
+   "deps": [
+    "T127",
+    "T141"
+   ],
+   "state": "progress",
+   "notes": "**Abierta y diagnosticada 2026-11-28 (falta la ◆ del usuario).** El pool no paginado marcaba **4 143 MB** con 9 días encendido (normal 200–500): RAM que no se pagina ni sale en ningún proceso. Culpable: el servicio `ICEsoundService` (`ICEsoundService64.exe`, ICEpower 1.0.0.35 de 2018, vino con el Realtek HD Audio 6.0.1.8531), con **2,30 millones de identificadores abiertos** que crecen a **2,86/s** constantes desde el arranque. Cada uno retiene ~770 B en `KSoh` (`ks.sys`) y `PcCr`/`KsoO`/`PcIc` (`portcls.sys`), más el objeto de archivo: ≈ 400 MB/día de pool. Los controladores no fallan, y NVIDIA (`NVRM` 52 MB) y la red (24 MB) quedan descartados. Medido sin descargar nada (`NtQuerySystemInformation`, la consulta de `poolmon`). `data/usage` guarda ahora `pool_nonpaged_mb`, `pool_paged_mb` y `handles` (`usage_win.kernel_pools`, cuando el servicio `usage` se reinicie), y `v2/scripts/pool_etiquetas.py` repite la lectura. **◆ recomendada: desactivar el servicio** (como administrador); si se prefiere conservarlo, `Restart-Service ICEsoundService` libera el pool sin reiniciar el equipo y vuelve a llenarlo en ~10 días. **Siguiente:** tu ◆ y verificarlo 24 h después. Reiniciar el equipo solo si el pool no baja de ~1 GB. Ficha `PLAN/T226.md`, nota `PLAN/notas/T226_pool_no_paginado.md`",
+   "effort": "bajo",
+   "phase": 21,
+   "where": [
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Tu decisión ◆ sobre el servicio ICEsoundService (recomendado: desactivarlo; o reiniciarlo), desde un PowerShell como administrador, y medir el pool 24 h después (PLAN/notas/T226_pool_no_paginado.md §6–§7)",
+     "when": "ya"
+    }
+   ],
+   "track": {
+    "start": "2026-11-28T19:00Z",
+    "end": null,
+    "milestone": null,
+    "progress": "Diagnóstico hecho: ICEsoundService64 retiene ~4 GB de pool no paginado (2,3 millones de identificadores, +2,86/s)",
+    "requires": [
+     "PC encendido",
+     "tu decisión ◆"
+    ],
+    "machine": "juanpablo-cpu",
+    "needs": "Tu ◆: desactivar el servicio ICEsoundService (recomendado) o reiniciarlo; luego, pídeme verificar el pool 24 h después. Reiniciar el equipo solo si no baja de ~1 GB"
+   }
   }
  ]
 };

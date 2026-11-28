@@ -160,7 +160,8 @@ class Sampler:
         foreign = self.identifier.identify(procs, roles,
                                            cpu_meter(prev[3], prev[0], now - prev[0], self.ncpu))
         return record(now, now - prev[0], procs, prev[3], prev[0], roles,
-                      100 * (busy - prev[1]) / (total - prev[2]), self.backend.memory(),
+                      100 * (busy - prev[1]) / (total - prev[2]),
+                      {**self.backend.memory(), **getattr(self.backend, "kernel_pools", dict)()},
                       hft_state(self.data_dir, now), self.ncpu, foreign=foreign,
                       beat_age=api_beat_age(self.data_dir, now))
 
