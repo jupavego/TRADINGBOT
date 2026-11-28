@@ -172,5 +172,5 @@ otro parecido, de 2,0 GB. Lo más probable es fragmentación del montón del nú
 conservan algún bloque vivo entre los millones que se liberaron. El pool las reutiliza para sus
 asignaciones nuevas, pero no las devuelve a los procesos. La verificación de las 24 h dirá si
 bajan solas. Si no bajan, solo las devuelve reiniciar el equipo (§6.3).
-Después del arreglo, el contador se quedó en 1 964–1 973 MB entre las 19:45:37 y las 19:48:11 UTC
-(muestras cada 30 s).
+Después del arreglo, el contador se quedó en 1 964–1 973 MB entre las 19:45:37 y las 19:55:45 UTC
+(21 muestras cada 30 s): ni sube ni vuelve a bajar.
