@@ -23,6 +23,7 @@ from dataclasses import dataclass
 
 from eim.analytics.nulls import NULLS, NullResult
 from eim.analytics.nulls import cases as C
+from eim.analytics.nulls import cases_apertura as P
 from eim.analytics.nulls import cases_calib as K
 
 SEED = 216
@@ -94,12 +95,22 @@ REGISTRY: tuple[Measure, ...] = (
             K.ece_case, passes=False, fix="T224"),
     Measure("t211_apertura", "Bruto de `canal_ruptura` (simulador `canal_op`) y su t ≥ 2,0",
             "T211", "eim.analytics.apertura", "canal_op", "ruido", 0.025,
-            "n mínima agrupada congelada 650; sobre ruido puro el simulador ya gana +1,21 pb por "
-            "operación con 6 pb de volatilidad por minuto (t 5,71 en 2 963 aperturas) y el sesgo "
-            "escala con ella (≈ 0,2 σ)",
-            "el bruto positivo que hizo de `canal_ruptura` la candidata de `prereg_apertura_v1` "
-            "(+1,55 a +4,14 pb en las 5 plazas) y su veredicto, que hoy solo protege el costo",
-            C.apertura_case, reps=100, gate_reps=10, passes=False, fix="T225"),
+            "n mínima agrupada congelada 650; llena al nivel exacto la entrada por ruptura y el "
+            "stop, así que gana lo que esas órdenes se deslizan de verdad: +1,21 pb por operación "
+            "con 6 pb por minuto y 10 saltos por minuto (t 5,71 en 2 963 aperturas); cae como "
+            "1/√(saltos por minuto) y en un camino continuo queda en +0,13 pb (T225)",
+            "nada desde el 2026-11-28: la línea de apertura se cerró con T225 (◆ del usuario); "
+            "queda registrada como la trampa de llenar órdenes de tipo stop al nivel exacto",
+            C.apertura_case, reps=100, gate_reps=10, passes=False,
+            fix="T225: línea cerrada, usar `apertura_sim`"),
+    Measure("t225_ruptura_honesta", "Bruto de `canal_ruptura` con el simulador honesto "
+            "(stops con deslizamiento, minuto de la ruptura en su orden) y su t ≥ 2,0",
+            "T225", "eim.analytics.apertura_sim", "ruptura_op", "ruido", 0.025,
+            "≈ 1 pb por operación (t = 2 con 900 aperturas y sd ≈ 15 pb); exige declarar el "
+            "deslizamiento de las órdenes de tipo stop, que las velas de 1 m no muestran",
+            "cualquier bruto de rupturas de 1 m que se mida; con él se cerró la línea de apertura "
+            "(T225)",
+            P.honesta_case, reps=100, gate_reps=10),
 )
 
 

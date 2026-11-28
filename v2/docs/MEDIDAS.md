@@ -65,4 +65,9 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
    pronóstico sin información «mejora a la caminata» (skill > 0,02) en el 7,6 % → T224.
 4. **Un simulador que gana sin señal**: el de las variantes de canal de T211, sobre ruido puro con
    velas que salen de su propio camino (10 sub-pasos por minuto), gana +1,21 pb por operación
-   (t 5,71). El mecanismo lo aísla T225.
+   (t 5,71). T225 aisló por qué: llena **al nivel exacto** la entrada por ruptura y el stop, que
+   son órdenes de tipo stop y se llenan al primer precio más allá del nivel. Gana lo que esas
+   órdenes se deslizan de verdad, cae como 1/√(saltos por minuto) y en un camino continuo queda en
+   +0,13 pb. Lección general: **un llenado «al nivel» es el mejor posible para una orden de tipo
+   stop**, no el conservador. El simulador honesto (`apertura_sim.ruptura_op`) declara el
+   deslizamiento y pasa su nulidad (`t225_ruptura_honesta`).
