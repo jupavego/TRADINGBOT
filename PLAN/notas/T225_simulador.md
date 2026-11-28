@@ -137,3 +137,24 @@ igual a cualquier hora, y es del tamaño de ≈ 1 pb de deslizamiento por llenad
 se separa (Nueva York) da +2,46 pb brutos frente a ≈ 7,9 pb de costo. El veredicto congelado
 saldrá NO PASA por el costo, pero no hace falta esperar a 2027-11-24 para saber que no hay patrón
 de apertura operable.
+
+**◆ del usuario (2026-11-28): «Sí, ciérrala».** `canal_ruptura` queda rechazada y la línea de
+T211 deja de medirse (T211 ☑). La tarea programada `EIM - seguimiento del patron de apertura
+(T211)` quedó **desactivada**, no borrada. `prereg_apertura_v1`, su huella y
+`data/apertura/aperturas.jsonl` siguen intactos. En el registro de T216, `t211_apertura` se queda
+como trampa documentada (sigue sin pasar, `fix` = línea cerrada) y `t225_ruptura_honesta` es la
+vara para cualquier bruto de rupturas de 1 m que se mida en adelante.
+
+## 7. Las otras variantes y los límites
+
+- `contra_a_3m` entra a la apertura de una vela y sale al cierre de otra: no tiene órdenes de tipo
+  stop, así que este sesgo no la toca.
+- `canal_rebote` entra con una orden límite (llenarla al nivel es correcto) pero sale por stop al
+  nivel exacto: tiene la mitad del sesgo, a su favor. Su bruto ya era negativo en las 5 plazas
+  (−0,71 a −4,67 pb), así que con el sesgo quitado sería peor. Se deja de medir con la línea.
+- **Lo que no se midió:** el deslizamiento real de BTCUSDT en una ruptura de 1 m, que hace falta
+  para separar «deslizamiento no cobrado» de «impulso real de las rupturas a cualquier hora». Pide
+  operaciones sueltas (`aggTrades`) o el libro. Anotado en `PLAN/BACKLOG.md`, sin tarea: hoy no hay
+  ninguna estrategia de rupturas de 1 m que lo necesite.
+- Las mediciones sintéticas corrieron en tandas cortas de un proceso (`priority run batch`). La
+  línea base y el placebo fueron por la cola (`t225-linea-base`, 90 s).

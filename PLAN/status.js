@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-28T14:28:21",
+ "generated": "2026-11-28T15:12:34",
  "phases": [
   {
    "n": 0,
@@ -3330,22 +3330,10 @@ window.EIM_STATUS = {
     "T145",
     "T159"
    ],
-   "state": "progress",
-   "notes": "**Abierta 2026-11-23 (pedido del usuario: «evaluemos ese patrón» y «dejarla operando con estos criterios e ir evaluando en el tiempo»).** Medido primero sobre **1 522 562 velas de 1 m** reales (2024-01-01 → 2026-11-23, 100 % de cobertura, 6 plazas): **el patrón enunciado no está** —revierte el 49,4 % (p = 0,77), corr(A,B) = −0,02, bruto ±0,3 bps, y 4 527 operaciones con tope de 4 h pierden la comisión, igual que en 2 000 minutos al azar—; sí hay **salto de volatilidad** en el minuto de apertura (NY 9,80 vs 8,71 bps) y el **canal de apertura no rebota, se rompe** (ruptura con bruto positivo en las 5 plazas, +1,55 a +4,14 bps, pero bajo el coste de 6,3). El caso limpio que señaló el usuario (NY, 17-nov: A −80 USD, B +450 USD) es el **percentil 98,8** de 755 días, y hay 18 días de continuación ≥ 50 bps frente a 21 de reversión: por eso se mide con pre-registro y no por días sueltos. **◐ máquina hecha el 2026-11-23:** `prereg_apertura_v1.json` congelado (huella `0411f8fc4069` fijada en `PUBLISHED`; editarlo pone el gate rojo), `eim/analytics/apertura.py` + `apertura_report.py` (registro append-only e idempotente en `data/apertura/aperturas.jsonl`, así la muestra sobrevive a la poda del 1 m) y `tests/analytics/test_t211_apertura.py` (14). **La muestra que decide empieza el 2026-11-24 00:00 UTC**; revisión mensual (primera el 2026-12-24) y **veredicto no antes del 2027-11-24** (n agrupada ≥ 650, t ≥ 2,0): con la sd medida, la ruptura necesita 410-745 aperturas por plaza (1,6-3,0 años) y el patrón enunciado 581-4 664 (2,3-18,5 años), así que este queda como vigilancia, no como candidatura. Nada toca el libro de T31, la cantera ni `params_fingerprint`. Queda ◆ del usuario registrar la tarea diaria (`v2/scripts/apertura_informe_mensual.ps1`). Ver `PLAN/T211.md` y `PLAN/notas/patron_apertura_sesion_2026-11-23.md`.",
+   "state": "done",
+   "notes": "**Cerrada 2026-11-28 por T225 (◆ del usuario: «Sí, ciérrala»): `canal_ruptura` queda rechazada y la línea deja de medirse.** Su «bruto positivo en las 5 plazas» sale igual a cualquier hora del día (placebo de T225: 47–54 de ~80 horas «pasan» sin costo) y desaparece con 1 pb de deslizamiento por llenado de stop, que `canal_op` no cobra; solo Nueva York se separa de su placebo (+2,46 pb brutos con 1 pb, t 2,2), muy por debajo de ≈ 7,9 pb de costo real. Tarea programada `EIM - seguimiento del patron de apertura (T211)` desactivada (no borrada); `prereg_apertura_v1` y `data/apertura/aperturas.jsonl` sin tocar. `PLAN/notas/T225_simulador.md`. Antes: **Abierta 2026-11-23 (pedido del usuario: «evaluemos ese patrón» y «dejarla operando con estos criterios e ir evaluando en el tiempo»).** Medido primero sobre **1 522 562 velas de 1 m** reales (2024-01-01 → 2026-11-23, 100 % de cobertura, 6 plazas): **el patrón enunciado no está** —revierte el 49,4 % (p = 0,77), corr(A,B) = −0,02, bruto ±0,3 bps, y 4 527 operaciones con tope de 4 h pierden la comisión, igual que en 2 000 minutos al azar—; sí hay **salto de volatilidad** en el minuto de apertura (NY 9,80 vs 8,71 bps) y el **canal de apertura no rebota, se rompe** (ruptura con bruto positivo en las 5 plazas, +1,55 a +4,14 bps, pero bajo el coste de 6,3). El caso limpio que señaló el usuario (NY, 17-nov: A −80 USD, B +450 USD) es el **percentil 98,8** de 755 días, y hay 18 días de continuación ≥ 50 bps frente a 21 de reversión: por eso se mide con pre-registro y no por días sueltos. **◐ máquina hecha el 2026-11-23:** `prereg_apertura_v1.json` congelado (huella `0411f8fc4069` fijada en `PUBLISHED`; editarlo pone el gate rojo), `eim/analytics/apertura.py` + `apertura_report.py` (registro append-only e idempotente en `data/apertura/aperturas.jsonl`, así la muestra sobrevive a la poda del 1 m) y `tests/analytics/test_t211_apertura.py` (14). **La muestra que decide empieza el 2026-11-24 00:00 UTC**; revisión mensual (primera el 2026-12-24) y **veredicto no antes del 2027-11-24** (n agrupada ≥ 650, t ≥ 2,0): con la sd medida, la ruptura necesita 410-745 aperturas por plaza (1,6-3,0 años) y el patrón enunciado 581-4 664 (2,3-18,5 años), así que este queda como vigilancia, no como candidatura. Nada toca el libro de T31, la cantera ni `params_fingerprint`. Queda ◆ del usuario registrar la tarea diaria (`v2/scripts/apertura_informe_mensual.ps1`). Ver `PLAN/T211.md` y `PLAN/notas/patron_apertura_sesion_2026-11-23.md`.",
    "effort": "medio",
-   "phase": 30,
-   "track": {
-    "start": "2026-11-23T00:00Z",
-    "end": "2027-11-24T00:00Z",
-    "milestone": "veredicto, no antes (1.er informe mensual el 2026-12-24)",
-    "progress": "Medido: el patrón enunciado no está; la ruptura del canal queda en vigilancia",
-    "requires": [
-     "PC encendido",
-     "tu decisión ◆"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Tu ◆: registrar la tarea diaria v2/scripts/apertura_informe_mensual.ps1 para que salgan los informes mensuales"
-   }
+   "phase": 30
   },
   {
    "id": "T212",
@@ -3578,8 +3566,8 @@ window.EIM_STATUS = {
     "T216",
     "T211"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-28 (fase 33, de T216).** Sobre una caminata pura con velas de 1 m realistas, `canal_op(..., \"ruptura\")` gana +1,21 pb/op (t 5,71; con mechas al azar, +0,10): no mira el minuto de la ruptura. La regla de `prereg_apertura_v1` pasaría sin costo en 98 de 100 muestras de ruido, y el bruto de la línea base (+1,55 a +4,14 pb) que hizo candidata a `canal_ruptura` es compatible con ser entero ese artefacto. Pide aislar el mecanismo, el placebo en las velas reales, un simulador conservador cuya nulidad pase, rehacer la línea base y la ◆ (cerrar la línea o `prereg_apertura_v2`). Ficha `PLAN/T225.md`.",
+   "state": "done",
+   "notes": "**Hecha 2026-11-28: el sesgo de `canal_op` era llenar al nivel exacto las órdenes de tipo stop, y con las velas reales el patrón de apertura no existe.** El mecanismo, aislado con el camino fino de cada apertura sintética: llenar al nivel la entrada por ruptura y el stop gana el rebase de un precio que salta (+1,40 pb con 10 saltos por minuto, +0,74 con 40, +0,37 con 160; la verdad da 0 y el minuto de la ruptura solo +0,03 a +0,14). `eim/analytics/apertura_sim.py`: `ruptura_op` con deslizamiento declarado, huecos llenados a la apertura y el minuto de la ruptura mirado (`orden`; `peor` como cota); con `ciego` y 0 pb es exactamente `canal_op`; sobre ruido con su deslizamiento, −0,35 a +0,02 pb, y su caso del registro (`t225_ruptura_honesta`) pasa: 0/100 frente a 98/100 de `canal_op`. Línea base 2024–2026 rehecha sobre las mismas 1 522 562 velas (`eim/analytics/apertura_base.py`, `v2/reports/apertura/linea_base_t225_2026-11-28.md`): `canal_op` reproduce el pre-registro; con 1 pb por llenado, Tokio, Londres y CME quedan en 0. Placebo temporal a ±1–12 h: el bruto positivo sale a cualquier hora y con 1 pb pasan 1–3 de ~80 horas, lo que daría el ruido. ◆ del usuario: cerrar la línea (T211 ☑). 13 pruebas en `tests/analytics/test_t225_simulador.py`. Nota `PLAN/notas/T225_simulador.md`.",
    "effort": "medio",
    "phase": 33
   }
