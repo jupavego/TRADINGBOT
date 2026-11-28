@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-28T14:28:21",
+ "generated": "2026-11-28T15:20:15",
  "phases": [
   {
    "n": 0,
@@ -279,7 +279,8 @@ window.EIM_STATUS = {
     "T174",
     "T176",
     "T178",
-    "T206"
+    "T206",
+    "T226"
    ]
   },
   {
@@ -3582,6 +3583,36 @@ window.EIM_STATUS = {
    "notes": "**Abierta 2026-11-28 (fase 33, de T216).** Sobre una caminata pura con velas de 1 m realistas, `canal_op(..., \"ruptura\")` gana +1,21 pb/op (t 5,71; con mechas al azar, +0,10): no mira el minuto de la ruptura. La regla de `prereg_apertura_v1` pasaría sin costo en 98 de 100 muestras de ruido, y el bruto de la línea base (+1,55 a +4,14 pb) que hizo candidata a `canal_ruptura` es compatible con ser entero ese artefacto. Pide aislar el mecanismo, el placebo en las velas reales, un simulador conservador cuya nulidad pase, rehacer la línea base y la ◆ (cerrar la línea o `prereg_apertura_v2`). Ficha `PLAN/T225.md`.",
    "effort": "medio",
    "phase": 33
+  },
+  {
+   "id": "T226",
+   "title": "El pool no paginado del núcleo: la fuga de identificadores de ICEsoundService64",
+   "deps": [
+    "T127",
+    "T141"
+   ],
+   "state": "progress",
+   "notes": "**Abierta, diagnosticada y con la ◆ aplicada el 2026-11-28; falta verificar 24 h.** El pool no paginado marcaba **4 143 MB** con 9 días encendido (normal 200–500): RAM que no se pagina ni sale en ningún proceso. Culpable: el servicio `ICEsoundService` (`ICEsoundService64.exe`, ICEpower 1.0.0.35 de 2018, vino con el Realtek HD Audio 6.0.1.8531), con **2,30 millones de identificadores abiertos** que crecen a **2,86/s** constantes desde el arranque. Cada uno retiene ~770 B en `KSoh` (`ks.sys`) y `PcCr`/`KsoO`/`PcIc` (`portcls.sys`), más el objeto de archivo: ≈ 400 MB/día de pool. Los controladores no fallan, y NVIDIA (`NVRM` 52 MB) y la red (24 MB) quedan descartados. Medido sin descargar nada (`NtQuerySystemInformation`, la consulta de `poolmon`). `data/usage` guarda ahora `pool_nonpaged_mb`, `pool_paged_mb` y `handles` (`usage_win.kernel_pools`, cuando el servicio `usage` se reinicie), y `v2/scripts/pool_etiquetas.py` repite la lectura. **◆ RESUELTA por el usuario: «Desactivarlo».** Desde las 19:45:07 UTC el servicio está parado y con inicio `Disabled` (PowerShell elevado; el usuario aceptó el UAC). En 10 s, los identificadores del equipo bajaron de 2,46 millones a 158 000, el pool etiquetado de 2 124 a 444 MB, el contador del pool no paginado de 4 129 a ~1 970 MB (≈ 3,6 GB menos de comprometida por cuenta; la RAM libre no sirve como medida porque la API se reinició sola un minuto antes, tras el #394). **Siguiente:** verificarlo desde el 2026-11-29 19:45 UTC (¿baja el resto o hace falta reiniciar el equipo?). El sonido sigue funcionando sin el servicio (lo confirmaste el mismo día). Gate por la cola (`gate-t226`): 4 812 pasan, 13 saltadas, 0 fallos. Ficha `PLAN/T226.md`, nota `PLAN/notas/T226_pool_no_paginado.md`",
+   "effort": "bajo",
+   "phase": 21,
+   "where": [
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Verificar el pool no paginado 24 h después de desactivar ICEsoundService (desactivado el 2026-11-28 19:45 UTC; PLAN/notas/T226_pool_no_paginado.md §7); el sonido ya está confirmado",
+     "when": "2026-11-29"
+    }
+   ],
+   "track": {
+    "start": "2026-11-28T19:45Z",
+    "end": "2026-11-29T19:45Z",
+    "milestone": "verificación a las 24 h",
+    "progress": "◆ «Desactivarlo» aplicada el 28-nov 19:45 UTC: el pool bajó de 4,1 a ~2 GB al momento",
+    "requires": [
+     "PC encendido"
+    ],
+    "machine": "juanpablo-cpu",
+    "needs": "Nada hasta el 29-nov 19:45 UTC; luego, pídeme medir el pool (¿baja el resto o hace falta reiniciar el equipo?)"
+   }
   }
  ]
 };

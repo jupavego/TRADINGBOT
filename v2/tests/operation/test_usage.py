@@ -109,6 +109,7 @@ def test_sampler_writes_one_line_per_sample_and_prunes(tmp_path):
     assert s.sample(T0 - 30) is None                       # la primera solo es referencia
     rec = s.sample(T0)
     assert rec["machine"]["cpu"] == 25.0 and rec["others"][0]["cpu"] == 5.0
+    assert "pool_nonpaged_mb" not in rec["machine"]        # backend sin pools: no se inventa
     path = usage.append(tmp_path, rec)
     usage.append(tmp_path, rec)
     assert path.name == rec["ts"][:10] + ".jsonl"
@@ -122,6 +123,19 @@ def test_sampler_writes_one_line_per_sample_and_prunes(tmp_path):
     assert not closed.exists() and (d / "2026-10-31.jsonl.gz").exists()   # día cerrado: comprimido
     assert usage_summary.load_day(tmp_path, "2026-10-31") == [rec]
     assert usage.prune(tmp_path, 30, T0) == 0 and (d / "notas.txt").exists()
+
+
+def test_sampler_records_kernel_pools_when_the_backend_has_them(tmp_path):
+    """T226: el pool no paginado y los identificadores del equipo van en `machine`."""
+    p1, p2 = proc(13, 1, "python.exe", cpu=0), proc(13, 1, "python.exe", cpu=6 * 10**7)
+    b = fake_backend([({13: p1}, (0, 0)), ({13: p2}, (3 * 10**8, 12 * 10**8))])
+    b.kernel_pools = lambda: {"pool_nonpaged_mb": 4141, "pool_paged_mb": 1366,
+                              "handles": 2455551}
+    s = usage.Sampler(tmp_path, backend=b, ncpu=4)
+    s.sample(T0 - 30)
+    m = s.sample(T0)["machine"]
+    assert m["ram_free_mb"] == 5000 and m["pool_nonpaged_mb"] == 4141
+    assert m["handles"] == 2455551
 
 
 def rec_at(hh: str, mm: int, cpu: float, ram_free: int = 6000) -> dict:
@@ -201,7 +215,11 @@ def test_windows_backend_sees_this_process_and_its_port():
     assert me.cpu > 0 and me.commit > me.ram > 0 and abs(me.created_s - time.time()) < 86400
     busy, total = usage_win.system_times()
     assert 0 <= busy <= total
-    assert usage_win.memory()["ram_total_mb"] > usage_win.memory()["ram_free_mb"] > 0
+    mem = usage_win.memory()
+    assert mem["ram_total_mb"] > mem["ram_free_mb"] > 0
+    pools = usage_win.kernel_pools()                 # T226: pools del núcleo del equipo
+    assert mem["ram_total_mb"] > pools["pool_nonpaged_mb"] > 0 and pools["pool_paged_mb"] > 0
+    assert pools["handles"] > 1000
     with socket.socket() as srv:
         srv.bind(("127.0.0.1", 0))
         srv.listen()
