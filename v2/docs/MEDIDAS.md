@@ -63,6 +63,6 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
 3. **Un umbral fijo sin corrección por muestra** en la calibración: con muestra efectiva 30, el
    ECE de un pronóstico perfecto pasa el 0,05 del vigía en el 35 % de las muestras, y un
    pronóstico sin información «mejora a la caminata» (skill > 0,02) en el 7,6 % → T224.
-4. **Un simulador que gana sin señal**: el de las variantes de canal de T211 no mira lo que pasa
-   dentro del minuto de la ruptura, y sobre ruido puro con velas realistas gana +1,21 pb por
-   operación (t 5,71) → T225.
+4. **Un simulador que gana sin señal**: el de las variantes de canal de T211, sobre ruido puro con
+   velas que salen de su propio camino (10 sub-pasos por minuto), gana +1,21 pb por operación
+   (t 5,71). El mecanismo lo aísla T225.
