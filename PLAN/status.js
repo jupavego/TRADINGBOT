@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-28T07:40:15",
+ "generated": "2026-11-28T07:46:37",
  "phases": [
   {
    "n": 0,
@@ -424,7 +424,9 @@ window.EIM_STATUS = {
     "T217",
     "T218",
     "T219",
-    "T220"
+    "T220",
+    "T224",
+    "T225"
    ]
   }
  ],
@@ -3429,8 +3431,8 @@ window.EIM_STATUS = {
     "T49",
     "T160"
    ],
-   "state": "progress",
-   "notes": "**Abierta 2026-11-26 (fase 33 nueva, aprobada por el usuario tras la retrospectiva de T215).** El proyecto mide el mercado con rigor y **no comprueba sus propias medidas**: el método con que T212 §5 juzgó el signo de las puertas da «señal» significativa en **10 de 12 caminatas aleatorias puras** (midiendo desde el giro, 0 de 12) y vivió **tres días** en §1 de la skill como doctrina. Pide las tres nulidades en código (ruido, permutación, placebo), un **registro de medidas** cuya prueba falla si una no declara nulidad o si su tasa de falsos positivos pasa del nivel, las medidas ya existentes dentro (puerta y lados de T215, calibración de T160, bruto con Holm y emparejado de T175, apertura de T211), y que el informe marque «sin nulidad» lo que no la haya pasado —y eso no pueda sostener una decisión. Ficha `PLAN/T216.md`.",
+   "state": "done",
+   "notes": "**Hecha 2026-11-28: las ocho medidas que deciden algo pasan por datos sin señal, y tres no pasan.** `eim/analytics/nulls/`: las tres nulidades puras (ruido, permutación por bloques, placebo) con tolerancia binomial; el registro (`registry.py`: nombre, módulo, función, nulidad, nivel, mínimo detectable, qué decide) con un caso por medida que llama a la función real; `python -m eim.analytics.nulls` → `reports/nulls/nulidad_<fecha>.{json,md}` (la auditoría lee la más reciente); y la auditoría sella cada cifra (columna «Nulidad (T216)», §7, línea `NULIDAD:`). La regla, escrita en el registro, la skill §0/§1 y `v2/docs/MEDIDAS.md`: **sin nulidad pasada, una cifra no sostiene una decisión ni cierra una tarea**. Pasan el signo de la puerta (1,0 %), el contraste agrupado (2,5 %), el bruto con Holm (1,8 %), la emparejada (5,5 %) y el sesgo con muestra efectiva (3,5 %). **No pasan**: el ECE del vigía (34,8 % con un pronóstico perfecto) y el «mejoran» del Brier skill (7,6 % sin información) → **T224**; y el simulador de `canal_ruptura`, que sobre ruido con velas realistas gana +1,21 pb/op (t 5,71) → **T225**: el bruto positivo de la línea base de T211 puede ser artefacto. Los controles sesgados no pasan: el método de T212 §5 y el contraste por idea (21 %). De paso, un `TypeError` de `calibration_opps` con acierto `None`. 19 pruebas en `tests/analytics/test_t216_nulls.py`. Nota `PLAN/notas/T216_nulidad.md`.",
    "effort": "medio",
    "phase": 33
   },
@@ -3566,6 +3568,32 @@ window.EIM_STATUS = {
    "notes": "**Hecha 2026-11-28 (BACKLOG T143 (5)); entra al fusionar y reiniciar la API (◆ del usuario).** Causa de los seis pares de T143 que entraron al mismo precio y minuto y salieron por SL inicial en t143 (−7,2 R) y por SLD en T31: la escalera no miraba la vela del llenado de una límite (regla 4 de `docs/PPP.md`), mientras que a mercado esa vela se resuelve con 1 min. Ahora `ladder_fine.fill_bar` la recorre con velas de 1 min desde el minuto siguiente al llenado; sin ellas, la regla de siempre. Prueba con los seis casos reales (`tests/paper/test_ladder_fill_bar.py`, fixture `t223_fill_bar.json`). Re-simulación de las 907 operaciones que cuentan (907/907 idénticas con `main`), a cartera fija: t143 −0,082 → −0,068 R, sus convertidas +0,018 R sobre T31; las límite nativas de T31 +0,058 → +0,027 R (la protección se arma antes). El veredicto de T143 no cambia. Ficha `PLAN/T223.md`",
    "effort": "bajo",
    "phase": 30
+  },
+  {
+   "id": "T224",
+   "title": "Los umbrales de calibración, con su muestra: el ECE del vigía y el «mejoran» del Brier skill",
+   "deps": [
+    "T216",
+    "T184",
+    "T160",
+    "T19"
+   ],
+   "state": "pending",
+   "notes": "**Abierta 2026-11-28 (fase 33, de T216).** Con muestra efectiva 30, el ECE de un pronóstico perfectamente calibrado pasa el 0,05 del vigía en el 34,8 % de las muestras, y un pronóstico sin información «mejora a la caminata» (skill > 0,02) en el 7,6 %. Pide juzgar el ECE contra su propia nulidad (percentil 95 con las mismas probabilidades y muestra), dar al skill su IC por bloques, versionar el vigía y que las dos pasen en el registro. Ficha `PLAN/T224.md`.",
+   "effort": "bajo",
+   "phase": 33
+  },
+  {
+   "id": "T225",
+   "title": "El simulador de las variantes de canal gana sin señal: medirlo con las velas reales y corregirlo",
+   "deps": [
+    "T216",
+    "T211"
+   ],
+   "state": "pending",
+   "notes": "**Abierta 2026-11-28 (fase 33, de T216).** Sobre una caminata pura con velas de 1 m realistas, `canal_op(..., \"ruptura\")` gana +1,21 pb/op (t 5,71; con mechas al azar, +0,10): no mira el minuto de la ruptura. La regla de `prereg_apertura_v1` pasaría sin costo en 98 de 100 muestras de ruido, y el bruto de la línea base (+1,55 a +4,14 pb) que hizo candidata a `canal_ruptura` es compatible con ser entero ese artefacto. Pide aislar el mecanismo, el placebo en las velas reales, un simulador conservador cuya nulidad pase, rehacer la línea base y la ◆ (cerrar la línea o `prereg_apertura_v2`). Ficha `PLAN/T225.md`.",
+   "effort": "medio",
+   "phase": 33
   }
  ]
 };
