@@ -174,3 +174,21 @@ def test_el_placebo_no_cuenta_operaciones_cerca_de_una_apertura():
     assert cerca[600 - 45] and cerca[600 + 45] and not cerca[600 + 46]
     assert all(abs(s) >= 60 for s in B.desplazamientos()) and 1440 // 15 - 6 <= len(
         B.desplazamientos()) <= 1440 // 15 + 1
+
+
+def test_la_consola_corre_por_plazas_y_las_junta(tmp_path, capsys):
+    import json
+
+    import pandas as pd
+
+    bars = _dias(6)
+    pq = tmp_path / "velas.parquet"
+    pd.DataFrame({"t": bars.t, "o": bars.o, "h": bars.h, "l": bars.low, "c": bars.c}).to_parquet(pq)
+    out = tmp_path / "out"
+    assert B.main([str(pq), "--out", str(out), "--zonas", "tokio"]) == 0
+    assert B.main([str(pq), "--out", str(out), "--zonas", "cme,londres"]) == 0
+    (js,) = out.glob("linea_base_t225_*.json")
+    res = json.loads(js.read_text(encoding="utf-8"))
+    assert list(res["linea_base"]) == ["tokio", "londres", "cme"]             # orden del prereg
+    assert res["velas"] == 6 * 1440 and "Línea base por plaza" in capsys.readouterr().out
+    assert B.main([str(pq), "--out", str(out), "--zonas", "marte"]) == 2

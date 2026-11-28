@@ -130,7 +130,9 @@ def bars_desde_parquet(path: Path) -> A.Bars:
     return A.Bars(grid, cols["o"], cols["h"], cols["low"], cols["c"])
 
 
-def correr(bars: A.Bars, pr: dict, offs: list[int] | None = None) -> dict:
+def correr(bars: A.Bars, pr: dict, offs: list[int] | None = None,
+           zonas: set[str] | None = None) -> dict:
+    """Línea base, placebo y comparación de las plazas pedidas (todas, por defecto)."""
     k, umbral = int(pr["k"]), float(pr["regla_de_veredicto"]["umbral_t"])
     sims = simuladores(k)
     idx = {z["id"]: A.opens(bars, z["tz"], int(z["hh"]), int(z["mm"])) for z in pr["zonas"]}
@@ -138,6 +140,8 @@ def correr(bars: A.Bars, pr: dict, offs: list[int] | None = None) -> dict:
     offs = desplazamientos() if offs is None else offs
     base, plac, comp = {}, {}, {}
     for z, ix in idx.items():
+        if zonas and z not in zonas:
+            continue
         base[z] = {n: resumen(m) for n, m in medir(bars, ix, k, sims).items()}
         p = placebo(bars, ix, k, {n: sims[n] for n in ("v1", "orden_0", "orden_1")}, cerca, offs)
         plac[z] = {str(s): v for s, v in p.items()}
@@ -195,14 +199,26 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("parquet", type=Path)
     ap.add_argument("--out", default="reports/apertura", type=Path)
     ap.add_argument("--prereg", default=A.DEFAULT_VERSION)
+    ap.add_argument("--zonas", help="ids separados por comas; se suman a lo corrido ese día")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     pr = A.load_prereg(a.prereg)
-    res = correr(bars_desde_parquet(a.parquet), pr)
+    zonas = set(a.zonas.split(",")) if a.zonas else None
+    if zonas and zonas - {z["id"] for z in pr["zonas"]}:
+        print(f"ERROR: plazas desconocidas: {sorted(zonas - {z['id'] for z in pr['zonas']})}")
+        return 2
+    res = correr(bars_desde_parquet(a.parquet), pr, zonas=zonas)
     res["parquet"] = a.parquet.name
     a.out.mkdir(parents=True, exist_ok=True)
     stem = a.out / f"linea_base_t225_{res['generated_at'][:10]}"
+    prev = stem.with_suffix(".json")
+    if zonas and prev.is_file():
+        old = json.loads(prev.read_text(encoding="utf-8"))
+        orden = [z["id"] for z in pr["zonas"]]
+        for key in ("linea_base", "placebo", "comparacion"):
+            junto = {**old[key], **res[key]}
+            res[key] = {z: junto[z] for z in orden if z in junto}
     stem.with_suffix(".json").write_text(json.dumps(res, ensure_ascii=False, indent=1),
                                          encoding="utf-8")
     stem.with_suffix(".md").write_text(markdown(res), encoding="utf-8")
