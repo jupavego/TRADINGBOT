@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-29T12:27:06",
+ "generated": "2026-11-29T16:01:00",
  "phases": [
   {
    "n": 0,
@@ -169,7 +169,8 @@ window.EIM_STATUS = {
     "T68",
     "T69",
     "T70",
-    "T71"
+    "T71",
+    "T229"
    ]
   },
   {
@@ -3478,21 +3479,10 @@ window.EIM_STATUS = {
     "T44",
     "T131"
    ],
-   "state": "progress",
-   "notes": "**(Antes T197, renumerada el 2026-11-27: la rama nunca se subió y en `main` T197 es el despliegue automático.)** Pre-registro `PLAN/notas/T221_preregistro.md` (commit `a634b8f`, 2026-11-19, **antes de toda cifra**) y medición hechos: `v2/eim/analytics/regime_weights.py` (IC por agente y régimen sobre el panel de T44, escalera ±0,02 con n ≥ 200, bootstrap en bloques de 30 días, puerta de potencia primero: sin MDE ≤ 0,01 la mitad de prueba no se mira), informe `regime_weights_report.py`, `mde` en `eim/validation/power.py`, 11 pruebas. **Falta correr la medición por la cola** (`python -m eim.analytics.regime_weights_report --store data/t197_banco --workers 2`; el banco ya está en el worktree) y escribir el veredicto. `SynthesisParams.regime_weights` sigue `{}`: mide, no adopta.",
+   "state": "done",
+   "notes": "**NO SE ADOPTA (2026-11-29; antes T197).** Medición por la cola sobre la copia del banco T131 (BTCUSDT 1 h, 8 292 instantes 2023-01 → 2026-11; `regime` etiqueta el 100 %: 84 % rango, 14 % alta volatilidad, 2,3 % tendencia, que no llega a 200 muestras). La escalera movió 5 de 40 celdas, todas en alta volatilidad. Hubo potencia (MDE 0,0034 ≤ 0,01), pero fuera de muestra ΔIC −0,0020 (IC95 [−0,0047, +0,0006]) frente a la puerta +0,01; ni en descubrimiento pasó de +0,0047. `SynthesisParams.regime_weights` sigue `{}`, sin ◆. Nulidad nueva `t221_pesos_regimen` (5/100, pasa; el bootstrap subestima su error típico ≈ 9 %, no cambia el veredicto). Informe `v2/reports/t221_pesos_regimen.{md,json}`, nota `PLAN/notas/T221_veredicto.md`, BACKLOG T221 (1)–(3).",
    "effort": "medio",
-   "phase": 28,
-   "track": {
-    "start": "2026-11-19T00:00Z",
-    "end": null,
-    "milestone": null,
-    "progress": "Pre-registro y medición escritos (11 pruebas); la medición no ha corrido",
-    "requires": [
-     "PC encendido"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Correr la medición por la cola (python -m eim.analytics.regime_weights_report --store data/t197_banco --workers 2) y escribir el veredicto; mide, no adopta"
-   }
+   "phase": 28
   },
   {
    "id": "T222",
@@ -3606,6 +3596,17 @@ window.EIM_STATUS = {
    "effort": "medio",
    "phase": 7,
    "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que"
+  },
+  {
+   "id": "T229",
+   "title": "El catálogo de video no descubre nada: la clave que llega a Google no es la clave",
+   "deps": [
+    "T64"
+   ],
+   "state": "done",
+   "notes": "**Hecha 2026-11-29 (pedida por la sesión de T65); entra al fusionar y reiniciar el servicio de video (◆ del usuario).** Causa: la variable de usuario `EIM_YOUTUBE_API_KEY` tiene un marcador, no una clave, y tapaba la del archivo (`API_KEY_INVALID` desde el 11-nov 18:09 UTC, 1 704 fallos). `eim/data/video/discover.py`: `find_key` elige la candidata con forma de clave y avisa sin mostrarla (`key_source`/`key_warning` en el latido y en `discover`); `KeyRejected` lee los `ErrorInfo` de `details[]` y para la pasada. `tests/video/test_key.py` con la respuesta grabada. Pasada real: 4/4 canales, +149 videos, sin duplicados; la cola sigue sin pendientes hasta una `watchlist_v3` (◆, BACKLOG T229).",
+   "effort": "bajo",
+   "phase": 14
   }
  ]
 };

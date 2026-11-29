@@ -25,6 +25,7 @@ from eim.analytics.nulls import NULLS, NullResult
 from eim.analytics.nulls import cases as C
 from eim.analytics.nulls import cases_apertura as P
 from eim.analytics.nulls import cases_calib as K
+from eim.analytics.nulls import cases_regime as G
 
 SEED = 216
 RULE = ("Una cifra sin nulidad pasada —o cuya nulidad no pasa, o cuya medida cambió desde que la "
@@ -112,6 +113,16 @@ REGISTRY: tuple[Measure, ...] = (
             "cualquier bruto de rupturas de 1 m que se mida; con él se cerró la línea de apertura "
             "(T225)",
             P.honesta_case, reps=100, gate_reps=10),
+    Measure("t221_pesos_regimen", "IC 95 % por bloques de 30 días del ΔIC de la síntesis por "
+            "régimen frente a la plana (excluye el 0 por abajo)", "T221",
+            "eim.analytics.regime_weights", "block_delta", "ruido", 0.025,
+            "MDE = 2,80 × su error típico: 0,0034 de IC con la mitad de prueba de T221 "
+            "(n = 4 146, error típico 0,0012 en descubrimiento, 2026-11-29). Con 24 bloques "
+            "el bootstrap subestima el error típico ≈ 9 % (200 series sin señal: 0,0034 frente "
+            "a 0,0038) y su IC 95 % excluye el 0 el 7 % de las veces: MDE real ≈ 0,0038",
+            "las dos puertas de T221: MDE ≤ 0,01 (con su error típico) y ΔIC ≥ +0,01 con IC 95 % "
+            "que excluya el 0; veredicto «no se adopta» y `regime_weights` = {}",
+            G.regime_case, reps=100, gate_reps=10),
 )
 
 
