@@ -1,0 +1,756 @@
+{
+ "made": "2026-11-29 10:05 UTC",
+ "store": "data/t197_banco",
+ "result": {
+  "symbol": "BTCUSDT",
+  "timeframe": "1h",
+  "asofs": 8292,
+  "from": 1674334800000,
+  "to": 1793725200000,
+  "cut": 1734037200000,
+  "panel_step": 4,
+  "voters": [
+   "derivatives",
+   "elliott",
+   "ema",
+   "levels",
+   "liquidations",
+   "microstructure",
+   "price_action",
+   "seasonality",
+   "structure",
+   "vwap"
+  ],
+  "regime_labelled": 8292,
+  "regime_share": 1.0,
+  "regime_counts": {
+   "trend_up": 117,
+   "trend_down": 76,
+   "range": 6958,
+   "volatile": 1141
+  },
+  "coverage": {
+   "bots": {
+    "no_data": 1.0
+   },
+   "calendar": {
+    "no_data": 1.0
+   },
+   "derivatives": {
+    "no_data": 1.0
+   },
+   "elliott": {
+    "ok": 1.0
+   },
+   "ema": {
+    "ok": 1.0
+   },
+   "intermarket": {
+    "no_data": 1.0
+   },
+   "levels": {
+    "ok": 1.0
+   },
+   "liquidations": {
+    "no_data": 1.0
+   },
+   "literature": {
+    "ok": 1.0
+   },
+   "microstructure": {
+    "no_data": 1.0
+   },
+   "price_action": {
+    "ok": 1.0
+   },
+   "regime": {
+    "ok": 1.0
+   },
+   "seasonality": {
+    "no_data": 1.0
+   },
+   "smart_money": {
+    "no_data": 1.0
+   },
+   "structure": {
+    "ok": 1.0
+   },
+   "technical": {
+    "ok": 1.0
+   },
+   "vol_surface": {
+    "no_data": 1.0
+   },
+   "vwap": {
+    "ok": 0.9994,
+    "no_data": 0.0006
+   }
+  },
+  "gate": {
+   "mde": 0.01,
+   "delta": 0.01
+  },
+  "ic_discovery": {
+   "derivatives": {
+    "ic": NaN,
+    "n": 0,
+    "p": NaN,
+    "by_regime": {
+     "trend_up": {
+      "ic": NaN,
+      "n": 0
+     },
+     "trend_down": {
+      "ic": NaN,
+      "n": 0
+     },
+     "range": {
+      "ic": NaN,
+      "n": 0
+     },
+     "volatile": {
+      "ic": NaN,
+      "n": 0
+     }
+    }
+   },
+   "elliott": {
+    "ic": NaN,
+    "n": 4146,
+    "p": NaN,
+    "by_regime": {
+     "trend_up": {
+      "ic": NaN,
+      "n": 66
+     },
+     "trend_down": {
+      "ic": NaN,
+      "n": 17
+     },
+     "range": {
+      "ic": NaN,
+      "n": 3410
+     },
+     "volatile": {
+      "ic": NaN,
+      "n": 653
+     }
+    }
+   },
+   "ema": {
+    "ic": -0.05247077985882277,
+    "n": 4146,
+    "p": 0.000729734939033317,
+    "by_regime": {
+     "trend_up": {
+      "ic": 0.11977035555856604,
+      "n": 66
+     },
+     "trend_down": {
+      "ic": 0.2720588235294118,
+      "n": 17
+     },
+     "range": {
+      "ic": -0.04413082450323056,
+      "n": 3410
+     },
+     "volatile": {
+      "ic": -0.09066370282780055,
+      "n": 653
+     }
+    }
+   },
+   "levels": {
+    "ic": -0.025134696671966182,
+    "n": 4146,
+    "p": 0.10561651744397435,
+    "by_regime": {
+     "trend_up": {
+      "ic": 0.327711094875274,
+      "n": 66
+     },
+     "trend_down": {
+      "ic": 0.2843137254901961,
+      "n": 17
+     },
+     "range": {
+      "ic": -0.03637051660309527,
+      "n": 3410
+     },
+     "volatile": {
+      "ic": 0.015053632390210838,
+      "n": 653
+     }
+    }
+   },
+   "liquidations": {
+    "ic": NaN,
+    "n": 0,
+    "p": NaN,
+    "by_regime": {
+     "trend_up": {
+      "ic": NaN,
+      "n": 0
+     },
+     "trend_down": {
+      "ic": NaN,
+      "n": 0
+     },
+     "range": {
+      "ic": NaN,
+      "n": 0
+     },
+     "volatile": {
+      "ic": NaN,
+      "n": 0
+     }
+    }
+   },
+   "microstructure": {
+    "ic": NaN,
+    "n": 0,
+    "p": NaN,
+    "by_regime": {
+     "trend_up": {
+      "ic": NaN,
+      "n": 0
+     },
+     "trend_down": {
+      "ic": NaN,
+      "n": 0
+     },
+     "range": {
+      "ic": NaN,
+      "n": 0
+     },
+     "volatile": {
+      "ic": NaN,
+      "n": 0
+     }
+    }
+   },
+   "price_action": {
+    "ic": -0.034800932014080355,
+    "n": 4146,
+    "p": 0.02505573952120192,
+    "by_regime": {
+     "trend_up": {
+      "ic": 0.08603024652134747,
+      "n": 66
+     },
+     "trend_down": {
+      "ic": 0.04337468657118223,
+      "n": 17
+     },
+     "range": {
+      "ic": -0.021283513324326316,
+      "n": 3410
+     },
+     "volatile": {
+      "ic": -0.09158094124297907,
+      "n": 653
+     }
+    }
+   },
+   "seasonality": {
+    "ic": NaN,
+    "n": 0,
+    "p": NaN,
+    "by_regime": {
+     "trend_up": {
+      "ic": NaN,
+      "n": 0
+     },
+     "trend_down": {
+      "ic": NaN,
+      "n": 0
+     },
+     "range": {
+      "ic": NaN,
+      "n": 0
+     },
+     "volatile": {
+      "ic": NaN,
+      "n": 0
+     }
+    }
+   },
+   "structure": {
+    "ic": -0.05619540966867211,
+    "n": 4146,
+    "p": 0.0002969405028045848,
+    "by_regime": {
+     "trend_up": {
+      "ic": 0.08213372406134385,
+      "n": 66
+     },
+     "trend_down": {
+      "ic": 0.04656862745098039,
+      "n": 17
+     },
+     "range": {
+      "ic": -0.049316216585953296,
+      "n": 3410
+     },
+     "volatile": {
+      "ic": -0.08399555706295563,
+      "n": 653
+     }
+    }
+   },
+   "vwap": {
+    "ic": -0.028029273950806476,
+    "n": 4143,
+    "p": 0.07124409536520147,
+    "by_regime": {
+     "trend_up": {
+      "ic": -0.21749295480638767,
+      "n": 66
+     },
+     "trend_down": {
+      "ic": -0.2132352941176471,
+      "n": 17
+     },
+     "range": {
+      "ic": -0.014870787016300215,
+      "n": 3407
+     },
+     "volatile": {
+      "ic": -0.06686687322566029,
+      "n": 653
+     }
+    }
+   }
+  },
+  "cells": [
+   {
+    "agent": "derivatives",
+    "regime": "trend_up",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "derivatives",
+    "regime": "trend_down",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "derivatives",
+    "regime": "range",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "derivatives",
+    "regime": "volatile",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "elliott",
+    "regime": "trend_up",
+    "n": 66,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 66 < 200"
+   },
+   {
+    "agent": "elliott",
+    "regime": "trend_down",
+    "n": 17,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 17 < 200"
+   },
+   {
+    "agent": "elliott",
+    "regime": "range",
+    "n": 3410,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "IC no definido (sin varianza)"
+   },
+   {
+    "agent": "elliott",
+    "regime": "volatile",
+    "n": 653,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "IC no definido (sin varianza)"
+   },
+   {
+    "agent": "ema",
+    "regime": "trend_up",
+    "n": 66,
+    "ic": 0.11977035555856604,
+    "ic_all": -0.05247077985882277,
+    "m": 1.0,
+    "why": "n = 66 < 200"
+   },
+   {
+    "agent": "ema",
+    "regime": "trend_down",
+    "n": 17,
+    "ic": 0.2720588235294118,
+    "ic_all": -0.05247077985882277,
+    "m": 1.0,
+    "why": "n = 17 < 200"
+   },
+   {
+    "agent": "ema",
+    "regime": "range",
+    "n": 3410,
+    "ic": -0.04413082450323056,
+    "ic_all": -0.05247077985882277,
+    "m": 1.0,
+    "why": "dIC +0.0083"
+   },
+   {
+    "agent": "ema",
+    "regime": "volatile",
+    "n": 653,
+    "ic": -0.09066370282780055,
+    "ic_all": -0.05247077985882277,
+    "m": 0.5,
+    "why": "dIC -0.0382"
+   },
+   {
+    "agent": "levels",
+    "regime": "trend_up",
+    "n": 66,
+    "ic": 0.327711094875274,
+    "ic_all": -0.025134696671966182,
+    "m": 1.0,
+    "why": "n = 66 < 200"
+   },
+   {
+    "agent": "levels",
+    "regime": "trend_down",
+    "n": 17,
+    "ic": 0.2843137254901961,
+    "ic_all": -0.025134696671966182,
+    "m": 1.0,
+    "why": "n = 17 < 200"
+   },
+   {
+    "agent": "levels",
+    "regime": "range",
+    "n": 3410,
+    "ic": -0.03637051660309527,
+    "ic_all": -0.025134696671966182,
+    "m": 1.0,
+    "why": "dIC -0.0112"
+   },
+   {
+    "agent": "levels",
+    "regime": "volatile",
+    "n": 653,
+    "ic": 0.015053632390210838,
+    "ic_all": -0.025134696671966182,
+    "m": 1.5,
+    "why": "dIC +0.0402"
+   },
+   {
+    "agent": "liquidations",
+    "regime": "trend_up",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "liquidations",
+    "regime": "trend_down",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "liquidations",
+    "regime": "range",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "liquidations",
+    "regime": "volatile",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "microstructure",
+    "regime": "trend_up",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "microstructure",
+    "regime": "trend_down",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "microstructure",
+    "regime": "range",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "microstructure",
+    "regime": "volatile",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "price_action",
+    "regime": "trend_up",
+    "n": 66,
+    "ic": 0.08603024652134747,
+    "ic_all": -0.034800932014080355,
+    "m": 1.0,
+    "why": "n = 66 < 200"
+   },
+   {
+    "agent": "price_action",
+    "regime": "trend_down",
+    "n": 17,
+    "ic": 0.04337468657118223,
+    "ic_all": -0.034800932014080355,
+    "m": 1.0,
+    "why": "n = 17 < 200"
+   },
+   {
+    "agent": "price_action",
+    "regime": "range",
+    "n": 3410,
+    "ic": -0.021283513324326316,
+    "ic_all": -0.034800932014080355,
+    "m": 1.0,
+    "why": "dIC +0.0135"
+   },
+   {
+    "agent": "price_action",
+    "regime": "volatile",
+    "n": 653,
+    "ic": -0.09158094124297907,
+    "ic_all": -0.034800932014080355,
+    "m": 0.5,
+    "why": "dIC -0.0568"
+   },
+   {
+    "agent": "seasonality",
+    "regime": "trend_up",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "seasonality",
+    "regime": "trend_down",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "seasonality",
+    "regime": "range",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "seasonality",
+    "regime": "volatile",
+    "n": 0,
+    "ic": NaN,
+    "ic_all": NaN,
+    "m": 1.0,
+    "why": "n = 0 < 200"
+   },
+   {
+    "agent": "structure",
+    "regime": "trend_up",
+    "n": 66,
+    "ic": 0.08213372406134385,
+    "ic_all": -0.05619540966867211,
+    "m": 1.0,
+    "why": "n = 66 < 200"
+   },
+   {
+    "agent": "structure",
+    "regime": "trend_down",
+    "n": 17,
+    "ic": 0.04656862745098039,
+    "ic_all": -0.05619540966867211,
+    "m": 1.0,
+    "why": "n = 17 < 200"
+   },
+   {
+    "agent": "structure",
+    "regime": "range",
+    "n": 3410,
+    "ic": -0.049316216585953296,
+    "ic_all": -0.05619540966867211,
+    "m": 1.0,
+    "why": "dIC +0.0069"
+   },
+   {
+    "agent": "structure",
+    "regime": "volatile",
+    "n": 653,
+    "ic": -0.08399555706295563,
+    "ic_all": -0.05619540966867211,
+    "m": 0.5,
+    "why": "dIC -0.0278"
+   },
+   {
+    "agent": "vwap",
+    "regime": "trend_up",
+    "n": 66,
+    "ic": -0.21749295480638767,
+    "ic_all": -0.028029273950806476,
+    "m": 1.0,
+    "why": "n = 66 < 200"
+   },
+   {
+    "agent": "vwap",
+    "regime": "trend_down",
+    "n": 17,
+    "ic": -0.2132352941176471,
+    "ic_all": -0.028029273950806476,
+    "m": 1.0,
+    "why": "n = 17 < 200"
+   },
+   {
+    "agent": "vwap",
+    "regime": "range",
+    "n": 3407,
+    "ic": -0.014870787016300215,
+    "ic_all": -0.028029273950806476,
+    "m": 1.0,
+    "why": "dIC +0.0132"
+   },
+   {
+    "agent": "vwap",
+    "regime": "volatile",
+    "n": 653,
+    "ic": -0.06686687322566029,
+    "ic_all": -0.028029273950806476,
+    "m": 0.5,
+    "why": "dIC -0.0388"
+   }
+  ],
+  "multipliers": {
+   "volatile": {
+    "ema": 0.5,
+    "levels": 1.5,
+    "price_action": 0.5,
+    "structure": 0.5,
+    "vwap": 0.5
+   }
+  },
+  "power": {
+   "delta_discovery": 0.004710604278383178,
+   "se_discovery": 0.0012148473709483526,
+   "n_discovery": 4146,
+   "n_test": 4146,
+   "mde": 0.0034034984367123057
+  },
+  "test": {
+   "primary": {
+    "h": 4,
+    "stride": 1,
+    "n": 4145,
+    "blocks": 24,
+    "ic": -0.05581689043316132,
+    "ic_flat": -0.0538041447103592,
+    "delta": -0.00201274572280212,
+    "se": 0.0013694280497964439,
+    "ci95": [
+     -0.004731133421668845,
+     0.0006367927344919082
+    ]
+   },
+   "secondary": {
+    "h": 24,
+    "stride": 6,
+    "n": 690,
+    "blocks": 23,
+    "ic": -0.021146150001502245,
+    "ic_flat": -0.025235325097255533,
+    "delta": 0.004089175095753288,
+    "se": 0.004317553496599584,
+    "ci95": [
+     -0.003884635087053596,
+     0.012625721962248246
+    ]
+   },
+   "backtest": {
+    "flat": {
+     "thr": 0.1375066675157279,
+     "windows": 7,
+     "n_trades": 331,
+     "sharpe": -2.7309267562151627,
+     "expectancy_r": -0.29073527143453787,
+     "max_drawdown": 0.6533237371710808
+    },
+    "regime": {
+     "thr": 0.13131217088867128,
+     "windows": 7,
+     "n_trades": 331,
+     "sharpe": -2.3001310837135396,
+     "expectancy_r": -0.2486529265366442,
+     "max_drawdown": 0.6015145571472895
+    }
+   },
+   "delta_expectancy_r": 0.04208234489789367,
+   "delta_sharpe": 0.4307956725016231
+  },
+  "verdict": "NO SE ADOPTA",
+  "why": "dIC -0.0020 (IC95 [-0.004731133421668845, 0.0006367927344919082]) frente a la puerta +0.01; dE[R] +0.0421"
+ }
+}

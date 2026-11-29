@@ -52,7 +52,7 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
 - **Auditoría** (`python -m eim.analytics.audit`): columna «Nulidad (T216)» en las oportunidades,
   una línea junto a la calibración, al contraste de los lados y al signo de las puertas, la §7
   con el registro entero y la línea `NULIDAD:` de la consola.
-- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada es `nulidad_2026-11-28.md`). Lo medido al implementar T216 está en
+- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada más reciente es `nulidad_2026-11-29.md`). Lo medido al implementar T216 está en
   `PLAN/notas/T216_nulidad.md`.
 
 ## Trampas que la nulidad ya cazó
