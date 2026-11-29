@@ -54,13 +54,19 @@ class Provenance(BaseModel):
 
 
 class Segment(BaseModel):
-    """Tramo de una transcripción con marcas de tiempo (segundos desde el inicio)."""
+    """Tramo de una transcripción con marcas de tiempo (segundos desde el inicio).
+
+    `confidence` (0..1) y `no_speech` (0..1) los da el motor si los mide (faster-whisper:
+    `exp(avg_logprob)` y `no_speech_prob`, T65); `None` = el motor no lo midió, nunca supuesto.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     t_start: float = Field(ge=0)
     t_end: float = Field(ge=0)
     text: str
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    no_speech: float | None = Field(default=None, ge=0, le=1)
 
 
 class OCRLine(BaseModel):

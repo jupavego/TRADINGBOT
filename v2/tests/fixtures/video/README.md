@@ -6,3 +6,10 @@ nada. Estas respuestas se escribieron a mano siguiendo la forma documentada de l
 (`channels.list`, `playlistItems.list`, `videos.list`, error `quotaExceeded`) y del feed Atom de
 canal. Ids, títulos y canal son inventados (`UCtest…`). Cuando haya clave, sustituirlas por
 respuestas grabadas (BACKLOG T64).
+
+## `transcript/` (T65)
+Subtítulos sintéticos escritos a mano para las pruebas de T65 (no son de ningún video real):
+`human.vtt` (limpio, con una línea que «ordena» algo: se guarda como dato), `auto.vtt` (el
+formato que «rueda» de los automáticos de YouTube, con etiquetas de tiempo por palabra y
+transiciones de 10 ms) y `bad.srt` (vacíos, repeticiones, tiempos al revés y fuera de la
+duración). Ninguna transcripción real entra a git (postura de YouTube, punto 1).

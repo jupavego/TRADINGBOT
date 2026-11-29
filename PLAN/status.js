@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-29T05:30:07",
+ "generated": "2026-11-29T12:27:06",
  "phases": [
   {
    "n": 0,
@@ -1259,8 +1259,8 @@ window.EIM_STATUS = {
     "T63",
     "T64"
    ],
-   "state": "pending",
-   "notes": "",
+   "state": "progress",
+   "notes": "**Código y pruebas hechos (2026-11-29, rama `claude/t65-transcripcion`); faltan 2 de los 3 videos reales de la aceptación.** Subtítulos humanos → automáticos → ASR local (`eim/data/video/{transcribe,transcribe_queue,transcripts,isolated}.py`, parte pura en `eim/video/transcript/`): segmentos con tiempo en `data/video/transcripts.duckdb` (solo añadir, point-in-time, fuera de git, de las copias y de T61), checkpoint por tramo de 5 min, `yt-dlp`/`ffmpeg` aislados sin claves, audio borrado al terminar, calidad medida (umbrales `t65-v1`), cola con retroceso y freno ante bloqueo, `python -m eim.video transcribe|transcribe-queue|find|transcript`; 43 pruebas en `tests/video/transcript/`; gate por la cola 4 868 pasan, 0 fallos. **Video real** (archivo aportado, 26 min, sin subtítulos → ASR `small`): 351 segmentos, `ok` (confianza media 0,84, 0 % dudosos, 0 % alucinaciones, cobertura 99,9 %), 743 s de cómputo (×0,47 del tiempo real: cabe en el tope de 4 h/día, ≈ 19 videos así, pero la cola estima ×0,3 y T62 midió ×0,15–0,18) y tiempos comprobados en 3 instantes (95–100 % de lo oído está en su segundo; 0–6 % a +60 s). **Falta:** los videos con subtítulos humanos y solo automáticos: el catálogo de T64 está vacío (las 4 consultas `channels` dan HTTP 400 desde el 29-nov) y el entorno de motores no tiene `youtube-transcript-api` ni `yt-dlp` 2026.10.26 (BACKLOG T65 (1)). Sin id de YouTube el archivo local no lleva enlace `youtu.be`.",
    "effort": "alto",
    "phase": 14,
    "goal": "Convertir cada video de la cola en **segmentos de texto con tiempo** recuperables (`video_id`, `t_inicio`, `t_fin`, texto, origen y calidad). Vía barata primero (subtítulos); si no existen o son malos, ASR local de T63. Es la base de toda afirmación trazable."
