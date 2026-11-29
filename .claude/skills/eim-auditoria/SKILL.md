@@ -138,7 +138,11 @@ stop), que es el mejor llenado posible, no el conservador. Su simulador honesto
 (`apertura_sim.ruptura_op`, con deslizamiento declarado) sí pasa (`t225_ruptura_honesta`). Con las
 velas reales, el «bruto positivo en las 5 plazas» sale **igual a cualquier hora** y desaparece con
 1 pb de deslizamiento por llenado (`PLAN/notas/T225_simulador.md`). **Una cifra de un simulador
-de órdenes stop sin deslizamiento declarado no se lleva al usuario.**
+de órdenes stop sin deslizamiento declarado no se lleva al usuario.** Corrida del 2026-11-29
+(`nulidad_2026-11-29.md`): entra el IC por bloques del ΔIC de los pesos por régimen de T221
+(`t221_pesos_regimen`, 5/100 al 2,5 %, pasa); con 24 bloques de 30 días su error típico queda al
+91 % del real, así que un IC por bloques de ese tamaño es algo estrecho: vale para un «no», mira
+con cuidado un «sí» justo.
 
 ## 2. Procedimiento (5 pasos; no leas nada más salvo que un paso lo pida)
 
