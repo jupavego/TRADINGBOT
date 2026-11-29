@@ -13,7 +13,7 @@ import pytest
 
 from eim.data.video import isolated as I
 
-BASE = {"PATH": "/usr/bin", "SYSTEMROOT": r"C:\Windows", "EIM_YOUTUBE_API_KEY": "AIza-secreta",
+BASE = {"PATH": "/usr/bin", "SYSTEMROOT": r"C:\Windows", "EIM_YOUTUBE_API_KEY": "falsa",
         "BINANCE_TESTNET_SECRET": "s", "GITHUB_TOKEN": "t", "EIM_DATA_DIR": "data",
         "HTTP_PROXY": "http://x", "ANTHROPIC_API_KEY": "k", "HOME": "/home/yo"}
 
@@ -26,7 +26,7 @@ def test_entorno_limpio_sin_claves(tmp_path):
 
 
 def test_el_hijo_no_ve_las_claves(tmp_path, monkeypatch):
-    monkeypatch.setenv("EIM_YOUTUBE_API_KEY", "AIza-secreta")
+    monkeypatch.setenv("EIM_YOUTUBE_API_KEY", "falsa")
     monkeypatch.setenv("OTRO_SECRET", "x")
     code = "import os; print(sorted(os.environ))"
     ran = I.run_isolated([sys.executable, "-I", "-c", code], tmp_path / "w", 60, 1 << 20)
