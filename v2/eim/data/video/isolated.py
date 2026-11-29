@@ -23,7 +23,8 @@ KEEP = ("PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "NUMBER_OF_PROCESS
 SECRETISH = re.compile(r"KEY|SECRET|TOKEN|PASSW|CREDENTIAL|COOKIE|AUTH|SESSION", re.I)
 # señales de bloqueo o de puerta: se frena y se avisa, nunca se intenta sortear
 BLOCKED = re.compile(r"HTTP Error 429|Too Many Requests|confirm you.?re not a bot|Sign in to "
-                     r"confirm|age[- ]restricted|inappropriate for some users|blocked", re.I)
+                     r"confirm|age[- ]restricted|inappropriate for some users|"
+                     r"IP.{0,40}(has been )?blocked|YouTube is blocking", re.I)
 FORBIDDEN_ARGS = ("-U", "--update", "--update-to", "--cookies", "--cookies-from-browser",
                   "--proxy", "--geo-bypass", "--username", "--password", "--netrc",
                   "--plugin-dirs", "--exec")

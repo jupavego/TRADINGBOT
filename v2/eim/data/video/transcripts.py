@@ -104,12 +104,17 @@ class TranscriptStore:
         última terminó `ok`/`degraded`, o no hay ninguna, abre una nueva."""
         mine = [r for r in self.runs(video_id)
                 if r["source"] == source and r["params_version"] == params_version]
-        if mine and mine[-1]["status"] in ("en_curso", "fallido"):
+        if (mine and mine[-1]["status"] in ("en_curso", "fallido")
+                and not mine[-1]["metrics"].get("abandoned")):
             last = mine[-1]
             if last["status"] == "fallido":
                 self.record_run({**last, **info, "status": "en_curso"}, now)
             return last["run_id"], True
-        run_id = f"{video_id}:{source}:{now}"
+        taken = {r["run_id"] for r in self.runs(video_id)}
+        stamp = now
+        while f"{video_id}:{source}:{stamp}" in taken:   # mismo milisegundo: id único
+            stamp += 1
+        run_id = f"{video_id}:{source}:{stamp}"
         self.record_run({"run_id": run_id, "video_id": video_id, "source": source,
                          "origin": origin, "status": "en_curso",
                          "params_version": params_version, **info}, now)
@@ -152,6 +157,12 @@ class TranscriptStore:
                 raise
             after = self._con.execute(count, [run_id]).fetchone()[0]
         return int(after - before)
+
+    def chunk_compute(self, run_id: str) -> float:
+        """Cómputo de todos los tramos de la corrida, también de intentos anteriores."""
+        (v,) = self._q("SELECT coalesce(sum(compute_s), 0) FROM video_transcript_chunks "
+                       "WHERE run_id = ?", [run_id])[0]
+        return float(v)
 
     def segments(self, run_id: str) -> list[dict]:
         rows = self._q(f"SELECT {', '.join(_SEG)} FROM video_segments WHERE run_id = ? "

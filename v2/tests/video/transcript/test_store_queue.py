@@ -136,3 +136,12 @@ def test_whisper_da_confianza_medida(monkeypatch):
     out = b.transcribe(None, "es", 10)
     assert abs(out[0].confidence - 0.8187) < 1e-3 and out[0].no_speech == 0.01
     assert out[1].confidence is None and out[1].no_speech is None
+
+
+def test_video_a_medias_tras_un_corte_vuelve_a_la_cola(tmp_path):
+    cat, st = _setup(tmp_path, n=1)
+    cat.queue_transition("vid00000000", "en_curso", T0)
+    tr = _Tr(st, ["ok"], lambda: T0 / 1000)
+    r = process_queue(cat, st, tr, allowed_channels={CH}, clock=lambda: T0 / 1000,
+                      sleep=lambda s: None)
+    assert r.done == ["vid00000000"] and cat.queue_get("vid00000000")["state"] == "hecho"

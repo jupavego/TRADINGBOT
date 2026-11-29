@@ -110,6 +110,8 @@ def process_queue(cat: VideoCatalog, store: TranscriptStore, tr: Transcriber, *,
     res = QueuePass()
     now = lambda: int(clock() * 1000)  # noqa: E731
     taken = 0
+    for q in cat.queue_rows(state="en_curso"):   # un corte dejó el video a medias: se reanuda
+        cat.queue_transition(q["video_id"], "pendiente", now(), "reanudar tras un corte")
     for q in cat.queue_rows(state="pendiente"):
         if taken >= max_videos:
             break

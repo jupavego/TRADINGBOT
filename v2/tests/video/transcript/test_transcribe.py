@@ -115,3 +115,24 @@ def test_asr_sin_confianza_no_pasa(tmp_path):
     tr, _, _ = make(tmp_path, audio=FakeAudio(), asr_script=[flat])
     out = tr.transcribe(VID, duration_s=300.0)
     assert out.status == "degraded" and "calidad_no_medida" in out.reasons
+
+
+def test_pesos_distintos_abren_corrida_nueva(tmp_path):
+    from eim.localai.fake import FakeBackend, fake_localai
+
+    tr, store, _ = make(tmp_path, audio=FakeAudio(), asr_script=[speech(), EngineDown("x")])
+    first = tr.transcribe(VID, duration_s=300.0)
+    tr2, _, _ = make(tmp_path, audio=FakeAudio(), store=store)
+    tr2.ai = fake_localai(asr=FakeBackend("asr", [speech()], model="otro-modelo"))
+    mismatch = tr2.transcribe(VID, duration_s=300.0)
+    assert mismatch.status == "fallido" and mismatch.run_id == first.run_id
+    third = tr2.transcribe(VID, duration_s=300.0)
+    assert third.status == "ok" and third.run_id != first.run_id
+
+
+def test_otro_tamano_de_tramo_no_reanuda(tmp_path):
+    tr, store, _ = make(tmp_path, audio=FakeAudio(), asr_script=[speech(), EngineDown("x")])
+    first = tr.transcribe(VID, duration_s=300.0)
+    tr2, _, _ = make(tmp_path, audio=FakeAudio(), store=store, chunk_s=150.0, chunks=2)
+    second = tr2.transcribe(VID, duration_s=300.0)
+    assert second.status == "ok" and second.run_id != first.run_id

@@ -198,9 +198,10 @@ class Transcriber:
         now = self._now()
         work = self.tmp_root / "".join(ch if ch.isalnum() or ch in "-_" else "_"
                                        for ch in video_id)
-        run_id, _ = self.store.open_run(video_id, "asr", self.audio.origin, self.q.version,
+        version = f"{self.q.version}/tramo{self.run.chunk_s:g}s"   # reanudar = mismos tramos
+        run_id, _ = self.store.open_run(video_id, "asr", self.audio.origin, version,
                                         now, duration_s=duration_s, lang=lang)
-        compute, engine, failure = 0.0, {}, None
+        compute, engine, failure, blocked = 0.0, {}, None, False
         try:
             shutil.rmtree(work, ignore_errors=True)
             src = self.audio.prepare(video_id, work)
@@ -218,17 +219,19 @@ class Transcriber:
                 if failure:
                     break
         except SourceBlocked:
-            failure = "bloqueo"
+            blocked = True   # no es un intento: la corrida queda en_curso para reanudar
             raise
         except Exception as e:  # noqa: BLE001 — se registra como fallo, no se propaga
             failure = f"{type(e).__name__}: {e}"[:300]
         finally:
             shutil.rmtree(work, ignore_errors=True)
             deleted = not work.exists()
-            if failure:
+            if failure and not blocked:
+                abandon = "pesos distintos" in failure   # otra corrida, no se reanuda esta
                 self.store.finish(run_id, "fallido", self._now(), reasons=[failure],
-                                  compute_s=compute, audio_deleted=deleted,
-                                  duration_s=duration_s, **engine)
+                                  compute_s=self.store.chunk_compute(run_id),
+                                  audio_deleted=deleted, duration_s=duration_s,
+                                  metrics={"abandoned": True} if abandon else {}, **engine)
         if failure:
             return Outcome(video_id, "fallido", "asr", run_id, reasons=[failure],
                            compute_s=compute, audio_deleted=deleted)
@@ -240,7 +243,8 @@ class Transcriber:
             engine = {"engine": rows[0]["engine"], "model": rows[0]["model"],
                       "weights_sha": rows[0]["weights_sha"]}
         return self._finish(run_id, video_id, "asr", q, self._now(), n=len(rows),
-                            compute_s=compute, audio_deleted=deleted, duration_s=duration_s,
+                            compute_s=self.store.chunk_compute(run_id),
+                            audio_deleted=deleted, duration_s=duration_s,
                             **engine)
 
     def _chunk(self, run_id: str, video_id: str, i: int, chunk: Path,

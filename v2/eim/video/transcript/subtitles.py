@@ -102,8 +102,9 @@ def prepare(cues: list[Cue], duration_s: float | None) -> tuple[list[Cue], SubCo
         if not txt or _ANNOTATION.match(txt):
             c.empty += 1
             continue
-        if q.end - q.start < TRANSITION_S and kept:
-            continue   # transición del formato
+        if (q.end - q.start < TRANSITION_S and kept
+                and _overlap(_toks(kept[-1].text), _toks(txt)) == len(_toks(txt))):
+            continue   # transición del formato (repite lo que ya está en pantalla)
         if kept:
             pw, cw = _toks(kept[-1].text), _toks(txt)
             k = _overlap(pw, cw)
