@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-28T17:21:35",
+ "generated": "2026-11-29T05:30:07",
  "phases": [
   {
    "n": 0,
@@ -81,7 +81,8 @@ window.EIM_STATUS = {
     "T32",
     "T47",
     "T48",
-    "T209"
+    "T209",
+    "T228"
    ]
   },
   {
@@ -3282,22 +3283,11 @@ window.EIM_STATUS = {
     "T44",
     "T53"
    ],
-   "state": "progress",
-   "notes": "**◆ del usuario 2026-11-23: opción A, implementada en la rama `claude/t209-veto-datos`; falta desplegar (tras el encendido del 2026-11-28) y verificar en vivo.** `literature` y `vwap` ya no ponen `degraded` por la ventana (avisan y lo dejan en `metrics`); su sesgo y confianza no cambian. Prueba de invariancia `v2/tests/agents/test_window_t209.py` (33 fechas) y recuento retro en `PLAN/notas/T209_vetos_datos.md` (por plan: 34 distintos, 26 vetados por datos, 12 pasarían). **Abierta 2026-11-23 (el usuario: «el proyecto está detenido»).** Desde el 19-oct la corrida de T31 tuvo 70 decisiones con plan: 7 aprobadas y **59 vetadas por «datos: N agentes degradados»** (`max_degraded_agents = 1`); `literature` estaba en 58. Causas estructurales: `literature` sale `degraded` en 1h siempre desde T53 (la ficha `murphy_weekly_rule` pide 673 velas y el ciclo carga 500) y `vwap` del día ~21 a fin de mes (VWAP mensual parcial). Sin ellas, 33 de los 59 pasaban el filtro de datos y 20 no tenían otro veto. ◆ pendiente: A (semántica en los dos agentes, recomendada), B (más velas) o C (subir el límite, descartada). Despliegue tras el encendido del 2026-11-28. Ver `PLAN/T209.md`.",
+   "state": "done",
+   "notes": "**HECHA 2026-11-29: desplegada en `juanpablo-cpu` el 2026-11-27 19:24:49 UTC (al fusionar el usuario el #349, antes del encendido del 28-nov) y verificada en vivo.** Desde entonces ninguna de las 7 decisiones con plan de la corrida (todas de 4h) cita a `literature` ni a `vwap`; con los informes vivos de 1h la regla de datos pasa con 0 degradados, y la corrida aprobó y ejecutó un plan (29-nov 04:01 UTC, el primero desde el 10-nov). No ha salido plan de 1h desde el 25-nov. Cambio anotado en el informe semanal como distorsión conocida (`v2/eim/operation/distortions.py`); detalle en `PLAN/notas/T209_vetos_datos.md`. Lo que veta ahora es 4h (`liquidations` + `microstructure`): T228. — Historia: **◆ del usuario 2026-11-23: opción A, implementada en la rama `claude/t209-veto-datos`.** `literature` y `vwap` ya no ponen `degraded` por la ventana (avisan y lo dejan en `metrics`); su sesgo y confianza no cambian. Prueba de invariancia `v2/tests/agents/test_window_t209.py` (33 fechas) y recuento retro en `PLAN/notas/T209_vetos_datos.md` (por plan: 34 distintos, 26 vetados por datos, 12 pasarían). **Abierta 2026-11-23 (el usuario: «el proyecto está detenido»).** Desde el 19-oct la corrida de T31 tuvo 70 decisiones con plan: 7 aprobadas y **59 vetadas por «datos: N agentes degradados»** (`max_degraded_agents = 1`); `literature` estaba en 58. Causas estructurales: `literature` sale `degraded` en 1h siempre desde T53 (la ficha `murphy_weekly_rule` pide 673 velas y el ciclo carga 500) y `vwap` del día ~21 a fin de mes (VWAP mensual parcial). Sin ellas, 33 de los 59 pasaban el filtro de datos y 20 no tenían otro veto. ◆ pendiente: A (semántica en los dos agentes, recomendada), B (más velas) o C (subir el límite, descartada). Despliegue tras el encendido del 2026-11-28. Ver `PLAN/T209.md`.",
    "effort": "bajo",
    "phase": 7,
-   "goal": "Que `degraded` signifique lo que la regla de riesgo y la alerta `agentes_degradados` suponen",
-   "track": {
-    "start": "2026-11-23T02:50Z",
-    "end": null,
-    "milestone": null,
-    "progress": "Opción A (tu ◆) fusionada en el PR #349 y ya cargada en la API",
-    "requires": [
-     "API en marcha"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Verificar en vivo que literature y vwap dejan de vetar planes por la ventana de datos y cerrar la tarea"
-   }
+   "goal": "Que `degraded` signifique lo que la regla de riesgo y la alerta `agentes_degradados` suponen"
   },
   {
    "id": "T210",
@@ -3601,6 +3591,21 @@ window.EIM_STATUS = {
     "machine": "juanpablo-cpu",
     "needs": "Nada hasta el 29-nov 19:45 UTC; luego, pídeme medir el pool (¿baja el resto o hace falta reiniciar el equipo?)"
    }
+  },
+  {
+   "id": "T228",
+   "title": "En 4h la corrida tampoco decide: la completitud se mide en velas y no en tiempo",
+   "deps": [
+    "T23",
+    "T120",
+    "T150",
+    "T209"
+   ],
+   "state": "pending",
+   "notes": "**Abierta 2026-11-29 al cerrar T209; espera ◆ (A recomendada).** Desde T209, 6 de las 7 decisiones con plan (todas de 4h) se vetaron por «2 agentes degradados: liquidations, microstructure»; la única aprobada cayó en el único cierre de 4h de la semana con `liquidations` en `ok`. En 4h `microstructure` sale 61 % de velas incompletas: reconexiones de liquidaciones contadas como huecos (el arreglo de T150, `EIM_MICRO_IGNORE_LIQ_GAPS=1`, tocaba encenderlo al cerrar T31 y no está puesto: con él, 34 %), huecos viejos de octubre dentro de la ventana de 83 días, y ≈ 0,5 % de tiempo en huecos que marca el 24–26 % de las velas de 4h. `liquidations` mide la cobertura en las últimas 24 velas (4 días en 4h), y 2–4 reconexiones de segundos al día la dejan en 0,38–0,83. Opciones: A (interruptor + completitud en tiempo y en ventana fija), B (solo el interruptor), C (umbrales por marco, descartada). Ver `PLAN/T228.md` y `PLAN/notas/T228_veto_4h.md`.",
+   "effort": "medio",
+   "phase": 7,
+   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que"
   }
  ]
 };
