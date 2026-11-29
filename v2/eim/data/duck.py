@@ -12,6 +12,22 @@ import os
 
 DEFAULT_MEMORY = "1GB"
 DEFAULT_THREADS = 2
+STORAGE_COMPAT = "v1.5.0"
+
+
+def connect_compat(path: str):
+    """Conexión de escritura cuyo archivo NUEVO puede leer DuckDB 1.5 (T65).
+
+    Las bases que escribe el entorno de motores (`%EIM_LOCALAI_DIR%\\venv`, con DuckDB 2.x) las
+    lee el entorno principal (DuckDB 1.5): sin esto, DuckDB 2 las crea con un formato (69) que
+    1.5 no abre. Un archivo que ya existe conserva su formato. `EIM_DUCKDB_STORAGE` lo cambia.
+    """
+    import duckdb
+
+    if path == ":memory:":
+        return duckdb.connect(path)
+    version = os.environ.get("EIM_DUCKDB_STORAGE", STORAGE_COMPAT)
+    return duckdb.connect(path, config={"storage_compatibility_version": version})
 
 
 def tune(con) -> None:

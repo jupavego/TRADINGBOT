@@ -7,9 +7,12 @@
     python -m eim.video show VIDEO_ID                        versiones, puntaje y desglose
     python -m eim.video coverage                             cobertura real por canal
     python -m eim.video run [--every-min 60]                 servicio (lo lanza EIM_VIDEO=1)
+    python -m eim.video transcribe|transcribe-queue|find|transcript …   T65 (ver
+                                                   `eim/video/transcript/cli.py`)
 
 Necesita `EIM_YOUTUBE_API_KEY` para descubrir; sin ella todo lo demás funciona sobre lo ya
-catalogado. Nada se descarga.
+catalogado. El catálogo no descarga nada; la transcripción (T65) baja solo audio o subtítulos,
+con los límites de `docs/SEGURIDAD.md`.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ from eim.data.video.catalog import VideoCatalog
 from eim.data.video.pipeline import catalog_path, run_discover, sources, utc_day
 from eim.video import watchlist as W
 from eim.video.relevance import REASONS
+from eim.video.transcript import cli as transcript_cli
 
 
 def _ms(text: str) -> int:
@@ -163,11 +167,14 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run")
     r.add_argument("--every-min", type=float, default=60)
     r.add_argument("--once", action="store_true")
+    transcript_cli.add_parsers(sub)
     a = p.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     wl = W.load(a.watchlist)
+    if a.cmd in transcript_cli.COMMANDS:   # base propia (T65); el catálogo, solo si hace falta
+        return transcript_cli.COMMANDS[a.cmd](a)
     if a.cmd == "run":   # el servicio abre el catálogo solo durante cada pasada
         return cmd_run(wl, a)
     cat = VideoCatalog(catalog_path(a.data_dir))

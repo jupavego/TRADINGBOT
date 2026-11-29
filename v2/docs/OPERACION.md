@@ -90,6 +90,8 @@ que no esté aquí. Al añadir una variable, añade su fila con el nombre comple
 | `EIM_FRED_API_KEY` | — | Opcional (gratuita): valores real/anterior/revisado de IPC, NFP, PCE, PIB, IPP desde FRED. Sin ella los eventos salen sin valores |
 | `EIM_YOUTUBE_API_KEY`, `EIM_YOUTUBE_API_KEY_FILE` | —, `~/.eim/youtube_api_key.txt` | Opcional (T64): clave de la YouTube Data API v3 del proyecto de Google del usuario. La variable y el archivo `EIM_YOUTUBE_API_KEY_FILE` (por defecto `~/.eim/youtube_api_key.txt`, fuera del repo; así está en `juanpablo-cpu` desde el 2026-11-10) son candidatas, y gana la primera con forma de clave de Google (39 caracteres que empiezan por `AIza`; T229). Si se salta una, el aviso sale en `discover` y en `key_warning` del latido, junto a `key_source`, que dice de dónde salió la clave sin mostrarla. Si Google rechaza la clave (`API_KEY_INVALID`, caducada o restringida), la pasada se para en la primera llamada con ese motivo. Solo metadatos (`python -m eim.video discover`); gasto acotado por `quota_units_per_day` de `eim/video/versions/watchlist_vN.json`. Nunca se registra ni entra a git |
 | `EIM_VIDEO` | — | `1` = `servicio_continuo.ps1` lanza el servicio de video (`python -m eim.video run`, una pasada por hora, latido en `data/video/heartbeat.json`). Sin clave de YouTube el latido dice `sin_fuente` |
+| `EIM_YTDLP`, `EIM_FFMPEG`, `EIM_FFPROBE` | el que esté en el `PATH` | Transcripción de video (T65, §7): ruta de `yt-dlp` (solo la versión fijada 2026.10.26; otra no se ejecuta), `ffmpeg` (extrae y trocea el audio) y `ffprobe` (duración). Corren en proceso aislado, sin claves en el entorno |
+| `EIM_DUCKDB_STORAGE` | `v1.5.0` | Formato con que se CREAN las bases que escribe el entorno de motores (`EIM_LOCALAI_DIR`, DuckDB 2.x) para que las lea el entorno principal (DuckDB 1.5): `data/video/transcripts.duckdb` y `localai.duckdb`. Un archivo que ya existe conserva su formato |
 | `EIM_LOCALAI_DIR` | — (el banco usa `data/localai`) | Motores de IA locales (T62, §7): carpeta **fuera del repo y en disco local** (no en una unidad de red) con el entorno aparte (`venv`), los binarios y los pesos. En la portátil de referencia `E:\eim-localai` (C: tiene 6 GB libres) |
 | `EIM_LLAMACPP_SERVER`, `EIM_WHISPERCPP` | `EIM_LOCALAI_DIR\llama.cpp\llama-server.exe`, `…\whisper.cpp\whisper-cli.exe` | Binarios de llama.cpp y whisper.cpp para el banco de T62 (opcionales) |
 | `EIM_OLLAMA_EXE` | — (`servicio_continuo.ps1` prueba `E:\Ollama\ollama.exe`) | Ollama que lanza `servicio_continuo.ps1` si existe; definida y sin acceso, la API lo avisa («LLM local no disponible», T128) |
@@ -576,6 +578,32 @@ de EIM tal como estén (y lo anota) y fusiona corridas sucesivas en el mismo inf
 audio (`--audio-dir`) llevan `manifest.json` con `file`, `lang` y `ref` (transcripción corregida a
 mano de los primeros 3 min). Cada colaborador lo corre en su equipo; la lista se escribe para el
 mínimo.
+
+**Transcripción de video (T65, `python -m eim.video transcribe|transcribe-queue|find|transcript`).**
+Subtítulos humanos → automáticos → ASR local (faster-whisper de T63) sobre el audio, troceado en
+tramos de 5 min que hacen de checkpoint (un reintento no repite tramos). El texto completo queda
+solo en `data/video/transcripts.duckdb` (fuera de git, de las copias y de la mezcla T61); el audio
+temporal va a `data/video/tmp/<video>/` y se borra al terminar, bien o mal (`audio_deleted` en la
+corrida). Es pesado: por la cola, con el Python de `EIM_LOCALAI_DIR` y la configuración del motor
+en la propia orden (la cola no conserva el entorno de quien envía; `--set` solo admite
+`EIM_LOCALAI_*`):
+
+```
+python -m eim.operation.jobs submit --name t65-asr --min-ram-mb 3700 -- %EIM_LOCALAI_DIR%\venv\Scripts\python -m eim.video --data-dir <v2>\data transcribe --file <video aportado> --lang es --set EIM_LOCALAI_ASR=faster-whisper --set EIM_LOCALAI_ASR_MODEL=small --set EIM_LOCALAI_DIR=%EIM_LOCALAI_DIR% --set EIM_LOCALAI_DB=<v2>\data\localai\localai.duckdb
+```
+
+- `--file` = material que aporta el usuario: se lee en su sitio (no se copia ni se borra); sin
+  `--video-id` el id es `local-<sha12>` y los segmentos no llevan enlace. Con `--video-id <id de
+  YouTube>` cada segmento enlaza a `https://youtu.be/<id>?t=<s>`. `--subs F.vtt --subs-kind auto`
+  añade subtítulos aportados; `--reference REF.txt` mide el WER contra una transcripción corregida
+  a mano.
+- `--video-id` sin `--file` solo acepta videos del catálogo de canales de la lista de T64 y
+  necesita `youtube-transcript-api` y `yt-dlp` **2026.10.26** (`EIM_YTDLP` o PATH) en ese entorno;
+  `transcribe-queue` procesa los `pendiente` de la cola (ritmo 60 s entre videos, 3 intentos con
+  retroceso de 30 min que se duplica, luego `fallido` con motivo). Si YouTube bloquea, la pasada
+  se frena y avisa (`data/video/logs/` + aviso de Windows); no se reintenta ese día.
+- `find "consulta"` busca (BM25) en las transcripciones vigentes `ok` (`--degraded` incluye las
+  que no pasaron la calidad); `transcript <id>` muestra corridas, calidad medida y segmentos.
 
 ## 8. Plataforma multiactivo: salud, trazas y despliegue gradual (T102)
 

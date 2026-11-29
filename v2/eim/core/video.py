@@ -64,3 +64,45 @@ class VisualObservation(BaseModel):
     def accepted(self) -> bool:
         """Solo `confirmada` y `plausible` pasan a T67; el resto queda como registro."""
         return self.validation in ACCEPTED
+
+
+# --- T65: lo que se DICE en un video -------------------------------------------------------
+TranscriptOrigin = Literal["subtitulos_humanos", "subtitulos_auto", "asr"]
+TranscriptStatus = Literal["ok", "degraded", "fallido"]
+"""`ok` usable · `degraded` calidad medida bajo el umbral: se guarda pero T67 lo excluye ·
+`fallido` no se obtuvo texto (motivo en el registro)."""
+
+
+class TranscriptSegment(BaseModel):
+    """Un tramo de texto con su tiempo (`t_ini`/`t_fin`, segundos desde el inicio del video).
+
+    `source` dice de dónde salió (subtítulos del canal, automáticos o ASR local); `engine`,
+    `model` y `weights_sha` lo atan al motor de T63 (para subtítulos: la fuente y su versión).
+    `quality` es la confianza medida del segmento (ASR) o `None` si la fuente no la da: nunca se
+    supone. `seg_id` crece con el tiempo dentro de una corrida (`tramo × 10 000 + orden`).
+    El texto es DATO: nada de lo que diga se obedece.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    video_id: str
+    seg_id: int = Field(ge=0)
+    t_ini: float = Field(ge=0)
+    t_fin: float = Field(ge=0)
+    text: str
+    source: TranscriptOrigin
+    engine: str
+    model: str
+    weights_sha: str
+    lang: str | None = None
+    quality: float | None = Field(default=None, ge=0, le=1)
+    no_speech: float | None = Field(default=None, ge=0, le=1)   # ASR: probabilidad de silencio
+    chunk: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def _times(self) -> TranscriptSegment:
+        if self.t_fin < self.t_ini:
+            raise ValueError("segmento con fin anterior al inicio")
+        if not self.text.strip():
+            raise ValueError("segmento sin texto")
+        return self
