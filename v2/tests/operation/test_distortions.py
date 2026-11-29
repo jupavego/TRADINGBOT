@@ -41,23 +41,52 @@ def test_report_section_says_what_where_and_until_when():
     assert report._distortion_lines([]) == []
 
 
-def test_t142_starts_when_the_first_operation_froze():
-    (d,) = distortions.KNOWN
-    assert report._d(d.t0) == "2026-11-04 00:32 UTC" and d.machine == "juanpablo-cpu"
-    assert report._d(d.t1) == "2026-11-07 02:34 UTC"
+def _known(task: str) -> distortions.Distortion:
+    return next(d for d in distortions.KNOWN if f"/{task}_" in d.ref)
 
 
-def test_t142_reaches_the_report_of_its_week_and_not_the_previous_one(tmp_path, monkeypatch):
-    (known,) = distortions.KNOWN
+def _week_report(known: distortions.Distortion, tmp_path, monkeypatch, at: int) -> str:
     (tmp_path / "machine_id").write_text(known.machine, encoding="utf-8")
     monkeypatch.delenv("EIM_MACHINE", raising=False)
-    t0, t1 = weekly.week_bounds(known.t0)
-    assert t0 == MON and t1 == MON + weekly.WEEK_MS
+    t0, t1 = weekly.week_bounds(at)
     rep = weekly.compose(t0=t0, t1=t1, mode="SIMULADO", symbols=("BTCUSDT",), trades=[],
                          fee_rate=0.0004, equity=[], alerts=[], active_alerts=[], decisions=[],
                          edge=None, calib={"BTCUSDT": weekly.calibration([], {}, 25)},
                          started_at=t0, data_dir=tmp_path)
     _, md = report.write(rep, tmp_path)
-    text = md.read_text(encoding="utf-8")
+    return md.read_text(encoding="utf-8")
+
+
+def _refs(t0: int, t1: int, machine: str) -> list[str]:
+    return [d["ref"] for d in distortions.overlapping(t0, t1, machine)]
+
+
+def test_t142_starts_when_the_first_operation_froze():
+    d = _known("T142")
+    assert report._d(d.t0) == "2026-11-04 00:32 UTC" and d.machine == "juanpablo-cpu"
+    assert report._d(d.t1) == "2026-11-07 02:34 UTC"
+
+
+def test_t142_reaches_the_report_of_its_week_and_not_the_previous_one(tmp_path, monkeypatch):
+    known = _known("T142")
+    assert weekly.week_bounds(known.t0) == (MON, MON + weekly.WEEK_MS)
+    text = _week_report(known, tmp_path, monkeypatch, known.t0)
     assert "5 posiciones fantasma" in text and "T142_posiciones_fantasma.md" in text
-    assert distortions.overlapping(t0 - weekly.WEEK_MS, t0, known.machine) == []
+    assert known.ref not in _refs(MON - weekly.WEEK_MS, MON, known.machine)
+
+
+def test_t209_spans_from_the_first_window_veto_to_the_deploy():
+    d = _known("T209")
+    assert d.machine == "juanpablo-cpu"
+    assert report._d(d.t0) == "2026-10-19 09:39 UTC"
+    assert report._d(d.t1) == "2026-11-27 19:24 UTC"
+
+
+def test_t209_is_noted_as_a_rule_change_in_the_week_it_was_deployed(tmp_path, monkeypatch):
+    known = _known("T209")
+    text = _week_report(known, tmp_path, monkeypatch, known.t1 - 1)
+    assert "Cambio de reglas de la corrida" in text and "T209_vetos_datos.md" in text
+    _, t1 = weekly.week_bounds(known.t1)
+    assert known.ref not in _refs(t1, t1 + weekly.WEEK_MS, known.machine)   # la semana siguiente
+    w0, _ = weekly.week_bounds(known.t0)
+    assert known.ref not in _refs(w0 - weekly.WEEK_MS, w0, known.machine)   # la anterior al fallo
