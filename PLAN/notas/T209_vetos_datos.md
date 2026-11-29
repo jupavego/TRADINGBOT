@@ -78,5 +78,6 @@ Ahora que 1h no se veta por la ventana, el que veta es 4h: `microstructure` cuen
 huecos de secuencia en **toda** la parte de la ventana que cubre la recolección (198 velas de 4h,
 unos 33 días, que llegan a los huecos del 2 al 10 de noviembre) y sale 61 % frente al 30 % que
 permite; en 1h la misma ventana cubre 20 días y sale 19 %. `liquidations` sale 79 % de cobertura
-frente al 80 % que pide (95,8 % en 1h). Si eso es un fallo de datos de hoy o el mismo problema de
-T209 en otro marco queda por diagnosticar: `PLAN/BACKLOG.md`.
+frente al 80 % que pide (95,8 % en 1h). Diagnosticado el mismo día: es el problema de T209 en otro
+marco (la completitud cuenta velas, no tiempo) más el interruptor de T150 sin encender → **T228**
+(`PLAN/notas/T228_veto_4h.md`).

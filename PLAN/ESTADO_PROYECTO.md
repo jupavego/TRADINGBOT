@@ -195,7 +195,9 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
   del 28-nov; el corte oficial de T31, 14:38 UTC, no lo incluye). Desde entonces ningún veto los cita y la
   corrida aprobó y ejecutó un plan (29-nov 04:01 UTC, el primero desde el 10-nov). `vwap` pesa 1 en la
   síntesis: a fin de mes la síntesis (también la del libro de los perfiles) lo cuenta entero. Lo que veta
-  ahora es 4h, por `liquidations` y `microstructure` (BACKLOG). El cambio sale en el informe semanal como
+  ahora es 4h, por `liquidations` y `microstructure` (T228, abierta con ◆ pendiente): cuentan velas
+  tocadas por un hueco, no tiempo perdido, y el interruptor de T150 (`EIM_MICRO_IGNORE_LIQ_GAPS=1`), que
+  tocaba encender al cerrar T31, no está puesto. El cambio de T209 sale en el informe semanal como
   distorsión conocida (`eim/operation/distortions.py`).
 
 - **`yfinance` es dependencia de producción y no tiene licencia de datos (T88, 2026-11-20).** Está en
