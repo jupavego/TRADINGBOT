@@ -9,6 +9,7 @@ revisión de Hugging Face y el SHA-256 de `model.bin` que anota `snapshot_downlo
 from __future__ import annotations
 
 import gc
+import math
 import os
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,16 @@ from eim.localai import catalog
 from eim.localai.backends.common import check_pin, sha256_file
 from eim.localai.engines import EngineRefused
 from eim.localai.results import Segment
+
+
+def _num(obj: Any, name: str) -> bool:
+    v = getattr(obj, name, None)
+    return isinstance(v, int | float) and math.isfinite(v)
+
+
+def _unit(x: float) -> float:
+    """Confianza de faster-whisper llevada a 0..1 (T65: medida, no supuesta)."""
+    return min(1.0, max(0.0, float(x)))
 
 
 def _metadata(folder: Path) -> tuple[str, str] | None:
@@ -81,7 +92,10 @@ class WhisperBackend:
     def transcribe(self, audio: Path, language: str | None, timeout_s: float) -> list[Segment]:
         segs, _ = self._load().transcribe(str(audio), language=language,
                                           beam_size=self.params["beam_size"], vad_filter=True)
-        return [Segment(t_start=max(0.0, s.start), t_end=max(s.start, s.end), text=s.text.strip())
+        return [Segment(t_start=max(0.0, s.start), t_end=max(s.start, s.end), text=s.text.strip(),
+                        confidence=_unit(math.exp(s.avg_logprob)) if _num(s, "avg_logprob")
+                        else None,
+                        no_speech=_unit(s.no_speech_prob) if _num(s, "no_speech_prob") else None)
                 for s in segs]   # el generador transcribe al recorrerlo
 
     def unload(self) -> None:

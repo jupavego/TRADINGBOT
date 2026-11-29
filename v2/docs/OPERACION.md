@@ -577,6 +577,32 @@ audio (`--audio-dir`) llevan `manifest.json` con `file`, `lang` y `ref` (transcr
 mano de los primeros 3 min). Cada colaborador lo corre en su equipo; la lista se escribe para el
 mínimo.
 
+**Transcripción de video (T65, `python -m eim.video transcribe|transcribe-queue|find|transcript`).**
+Subtítulos humanos → automáticos → ASR local (faster-whisper de T63) sobre el audio, troceado en
+tramos de 5 min que hacen de checkpoint (un reintento no repite tramos). El texto completo queda
+solo en `data/video/transcripts.duckdb` (fuera de git, de las copias y de la mezcla T61); el audio
+temporal va a `data/video/tmp/<video>/` y se borra al terminar, bien o mal (`audio_deleted` en la
+corrida). Es pesado: por la cola, con el Python de `EIM_LOCALAI_DIR` y la configuración del motor
+en la propia orden (la cola no conserva el entorno de quien envía; `--set` solo admite
+`EIM_LOCALAI_*`):
+
+```
+python -m eim.operation.jobs submit --name t65-asr --min-ram-mb 3700 -- %EIM_LOCALAI_DIR%\venv\Scripts\python -m eim.video --data-dir <v2>\data transcribe --file <video aportado> --lang es --set EIM_LOCALAI_ASR=faster-whisper --set EIM_LOCALAI_ASR_MODEL=small --set EIM_LOCALAI_DIR=%EIM_LOCALAI_DIR% --set EIM_LOCALAI_DB=<v2>\data\localai\localai.duckdb
+```
+
+- `--file` = material que aporta el usuario: se lee en su sitio (no se copia ni se borra); sin
+  `--video-id` el id es `local-<sha12>` y los segmentos no llevan enlace. Con `--video-id <id de
+  YouTube>` cada segmento enlaza a `https://youtu.be/<id>?t=<s>`. `--subs F.vtt --subs-kind auto`
+  añade subtítulos aportados; `--reference REF.txt` mide el WER contra una transcripción corregida
+  a mano.
+- `--video-id` sin `--file` solo acepta videos del catálogo de canales de la lista de T64 y
+  necesita `youtube-transcript-api` y `yt-dlp` **2026.10.26** (`EIM_YTDLP` o PATH) en ese entorno;
+  `transcribe-queue` procesa los `pendiente` de la cola (ritmo 60 s entre videos, 3 intentos con
+  retroceso de 30 min que se duplica, luego `fallido` con motivo). Si YouTube bloquea, la pasada
+  se frena y avisa (`data/video/logs/` + aviso de Windows); no se reintenta ese día.
+- `find "consulta"` busca (BM25) en las transcripciones vigentes `ok` (`--degraded` incluye las
+  que no pasaron la calidad); `transcript <id>` muestra corridas, calidad medida y segmentos.
+
 ## 8. Plataforma multiactivo: salud, trazas y despliegue gradual (T102)
 
 Todo en modo **Análisis**: el escáner global (T93–T95) no envía órdenes ni las prepara, y nada de esta sección lo cambia. Lo que añade es poder decir en cualquier momento **qué mercados se vigilan, con qué datos y qué no se puede ver**, seguir una candidata desde su dato hasta su decisión y un **protocolo escrito** para que una clase o un agente pase de «alerta» a «simulación» y a «papel».

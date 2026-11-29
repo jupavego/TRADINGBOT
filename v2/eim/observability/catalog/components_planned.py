@@ -21,10 +21,12 @@ PLANNED: tuple[Component, ...] = (
       "Vigila canales de YouTube elegidos (solo metadatos, Data API v3) y ordena los videos "
       "por relevancia con un tope diario. Opcional: solo corre con EIM_VIDEO=1.",
       cadence="cada hora", cadence_s=3600, produces=("video_queue",), switch="video"),
+    # T65: construido (a demanda o por la cola de trabajos: `python -m eim.video transcribe|
+    # transcribe-queue`; sin eventos del observatorio todavía, como T64 y T66)
     c("video.transcribe", "video", "datos", "service", "video", "T65", "Transcripción",
-      "Obtendrá el texto del video con marcas de tiempo, subtítulos primero y voz local si "
-      "faltan. Aún no existe.", consumes=(("video.watcher", "video_queue"),),
-      produces=("transcript",), **_P),
+      "Obtiene el texto del video con marcas de tiempo: subtítulos primero y voz local si "
+      "faltan o son malos, con la calidad medida. Se usa a demanda.",
+      consumes=(("video.watcher", "video_queue"),), produces=("transcript",)),
     # T66: construido (a demanda: `python -m eim.video.visual`; sin eventos del observatorio
     # todavía, como T64; solo con material permitido y la muestra ◆ pendiente)
     c("video.scenes", "video", "datos", "service", "video", "T66", "Escenas y gráficos",
