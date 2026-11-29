@@ -187,14 +187,16 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
   alguien reinstala el controlador Realtek, mirar primero `python -I v2/scripts/pool_etiquetas.py`. Falta
   verificarlo 24 h después. Nota `PLAN/notas/T226_pool_no_paginado.md`.
 
-- **La corrida de operación de T31 casi no decide (T209, 2026-11-23).** Desde el 19-oct, 59 de sus 70
-  decisiones con plan se vetaron por «datos: N agentes degradados» y operó 2 veces en cuatro semanas.
-  `literature` sale `degraded` en 1h siempre (una ficha pide 673 velas y el ciclo carga 500) y `vwap` del
-  día ~21 a fin de mes, así que el único margen de la regla se gasta antes de que falle ningún dato. El libro
-  de los cuatro perfiles (la cifra oficial, T144) no pasa por esa regla y siguió operando. Opciones y
-  ◆ del usuario 2026-11-23: opción A (estado, no señal), implementada en `claude/t209-veto-datos` y sin
-  desplegar: entra tras el encendido del 2026-11-28. Ojo: `vwap` pesa 1 en la síntesis, así que a fin de
-  mes la síntesis (también la del libro de los perfiles) lo contará entero en vez de a la mitad o fuera.
+- **La corrida de operación vuelve a decidir en 1h; ahora la frena 4h (T209 ☑, 2026-11-29).** En la
+  ventana de T31 se vetaron por «datos: N agentes degradados» 74 de sus 76 decisiones con plan, 68 con
+  `literature` (una ficha pide 673 velas y el ciclo carga 500) o `vwap` (mensual parcial del día ~21).
+  Opción A (◆ del usuario): esas dos limitaciones avisan pero ya no degradan; sesgo y confianza no
+  cambian. En la API desde el 2026-11-27 19:24:49 UTC, al fusionar el usuario el #349 (antes del encendido
+  del 28-nov; el corte oficial de T31, 14:38 UTC, no lo incluye). Desde entonces ningún veto los cita y la
+  corrida aprobó y ejecutó un plan (29-nov 04:01 UTC, el primero desde el 10-nov). `vwap` pesa 1 en la
+  síntesis: a fin de mes la síntesis (también la del libro de los perfiles) lo cuenta entero. Lo que veta
+  ahora es 4h, por `liquidations` y `microstructure` (BACKLOG). El cambio sale en el informe semanal como
+  distorsión conocida (`eim/operation/distortions.py`).
 
 - **`yfinance` es dependencia de producción y no tiene licencia de datos (T88, 2026-11-20).** Está en
   `dependencies` de `v2/pyproject.toml` (no en un extra), instalado (v1.6.0) y en uso en

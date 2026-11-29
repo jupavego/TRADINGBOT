@@ -41,3 +41,42 @@ La corrida de T31 no estaba midiendo la estrategia sino una regla de datos mal a
 se aprobó ninguna de 29 decisiones y en W47 ninguna de 8, y en las dos semanas el motivo común era
 `literature`. El arreglo devuelve a la corrida las decisiones que solo vetaba la ventana. Con lo que
 hay no se puede decir si esas operaciones habrían ganado.
+
+## Verificación en vivo (2026-11-29 ≈ 09:15 UTC, `juanpablo-cpu`)
+- **Despliegue:** el usuario fusionó el PR #349 el 2026-11-27 a las 19:21 UTC y `sincronizar_main.ps1`
+  relanzó la API a las **19:24:49 UTC** (registro del vigilante). Fue 4 h 35 min **antes** del
+  encendido de las 00:00 UTC del 28-nov que pedía esperar el freno, y dentro de las últimas 4 h 10 min
+  de las 4 semanas de T31 (que acababan a las 23:35 UTC). El universo oficial de T31 se cortó a las
+  14:38 UTC y no lo incluye; el «periodo completo» de `T31_cierre.md` §6 sí incluye ese tramo. En él
+  la estrategia `agente_vwap` abrió 3 operaciones a las 20:00 UTC (Moderado 2, Agresivo 1; +10,34 USDT
+  entre las tres). No se puede saber si habrían salido igual sin T209: `agente_vwap` ya operaba con
+  `vwap` degradado (23-nov), y lo único que cambió fue el estado, no el sesgo.
+- **Estados:** el primer informe `ok` de `literature` y de `vwap` en 1h es el de las 20:00 UTC del
+  27-nov. Hoy (día 29, cuando antes `vwap` estaría degradado) los dos salen `ok`, con los avisos
+  «fuera de alcance con 500 velas de 1h: murphy_weekly_rule (pide 673)» y «VWAP mensual parcial … no
+  fallo de datos», y `metrics.rules_out_of_window` / `metrics.partial_periods`. En 1h no hay ningún
+  agente `degraded`; los `no_data` (`context`, `seasonality`, `smart_money`, `vol_surface`) no
+  cuentan para la regla.
+- **Regla de datos sobre los informes vivos** (`check_data` con `risk_v2`, sin llamar a `GET /v2/risk`,
+  que registra la decisión): 1h → pasa, «degradados: 0»; 4h → veta, «2 agentes degradados:
+  liquidations, microstructure».
+- **Decisiones con plan desde el despliegue** (`op-*.jsonl`, sin repetir plan y minuto): **7, todas de
+  4h**; 1 aprobada y ejecutada (29-nov 04:01 UTC, la primera aprobada desde el 10-nov 01:01 UTC) y 6
+  vetadas por `liquidations` + `microstructure` (una además por «operaciones abiertas»). **Ninguna
+  cita `literature` ni `vwap`.** El último veto con ellos fue el 25-nov 12:02 UTC.
+- **Plan de 1h:** no ha salido ninguno desde el 25-nov 12:02 UTC (el agente `plan` responde «sin plan
+  vigente»). Es lo normal en esta corrida: hubo tramos de varios días sin plan de 1h (10→18 y 18→22
+  de noviembre). Lo que el criterio pedía ver en ese plan ya se ve en sus entradas: con los informes
+  de 1h de hoy, la regla de datos no vetaría.
+- **Alerta `agentes_degradados`:** la última con `literature` o `vwap` es del 27-nov 17:00 UTC. Desde
+  el despliegue saltó 2 veces (28-nov: `plan`; `arbitrage` + `plan`) y ninguna el 29-nov.
+- **Ventana de T31 completa** (2026-10-30 23:35 → 2026-11-27 23:35 UTC): 76 decisiones con plan, 2
+  aprobadas y 74 vetadas por datos, **68 de ellas con `literature` o `vwap`**.
+
+## Lo que queda: 4h
+Ahora que 1h no se veta por la ventana, el que veta es 4h: `microstructure` cuenta las velas con
+huecos de secuencia en **toda** la parte de la ventana que cubre la recolección (198 velas de 4h,
+unos 33 días, que llegan a los huecos del 2 al 10 de noviembre) y sale 61 % frente al 30 % que
+permite; en 1h la misma ventana cubre 20 días y sale 19 %. `liquidations` sale 79 % de cobertura
+frente al 80 % que pide (95,8 % en 1h). Si eso es un fallo de datos de hoy o el mismo problema de
+T209 en otro marco queda por diagnosticar: `PLAN/BACKLOG.md`.

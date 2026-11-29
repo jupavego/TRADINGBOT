@@ -39,6 +39,21 @@ KNOWN: tuple[Distortion, ...] = (
                 "2026-11-06 a las 22:02 UTC y su pérdida (−93,75 USDT) quedó fuera del capital "
                 "hasta reconciliarla, a las 02:33 UTC del día siguiente."),
         ref="PLAN/notas/T142_posiciones_fantasma.md"),
+    Distortion(
+        machine="juanpablo-cpu",
+        t0=1_792_402_770_000,        # 2026-10-19 09:39:30 UTC, el primer veto con `literature`
+        t1=1_795_807_489_000,        # 2026-11-27 19:24:49 UTC, la API relanzada con T209 (#349)
+        title="La corrida de operación vetaba por la ventana de datos (T209)",
+        detail=("Cambio de reglas de la corrida, no del libro oficial. `literature` salía "
+                "`degraded` en 1h siempre (una ficha pide 673 velas y el ciclo carga 500) y "
+                "`vwap` del día ~21 a fin de mes (VWAP mensual parcial), así que la regla de "
+                "datos del riesgo (más de 1 agente degradado) vetaba casi todo: en la ventana "
+                "de T31, 74 de 76 decisiones con plan, 68 de ellas con `literature` o `vwap`. "
+                "Desde el despliegue esas dos limitaciones avisan pero no degradan; sesgo y "
+                "confianza no cambian. En la síntesis, `vwap` vota entero también a fin de mes, "
+                "lo que alcanza al libro de los cuatro perfiles desde esa hora (dentro de las "
+                "últimas 4 h de T31; el corte oficial de las 14:38 UTC no lo incluye)."),
+        ref="PLAN/notas/T209_vetos_datos.md"),
 )
 
 
