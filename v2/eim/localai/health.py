@@ -56,11 +56,11 @@ class HealthLog:
         return self.path.with_name("localai_calls.pending.jsonl") if self.path else None
 
     def _connect(self):
-        import duckdb
+        from eim.data.duck import connect_compat
 
         assert self.path is not None
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        con = duckdb.connect(str(self.path))
+        con = connect_compat(str(self.path))   # la escribe el entorno de motores (DuckDB 2)
         con.execute(DDL)
         return con
 

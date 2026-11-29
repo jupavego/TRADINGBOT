@@ -17,10 +17,8 @@ import os
 import threading
 from pathlib import Path
 
-import duckdb
-
 from eim.core.video import TranscriptSegment
-from eim.data.duck import tune
+from eim.data.duck import connect_compat, tune
 
 _RUN = ("run_id, video_id, source, origin, status, duration_s, lang, engine, model, "
         "weights_sha, metrics, reasons, compute_s, audio_deleted, params_version, recorded_at")
@@ -60,7 +58,7 @@ class TranscriptStore:
         self._path = str(path)
         if self._path != ":memory:":
             Path(self._path).parent.mkdir(parents=True, exist_ok=True)
-        self._con = duckdb.connect(self._path)
+        self._con = connect_compat(self._path)   # la escribe el entorno de motores
         tune(self._con)
         self._con.execute(_DDL)
         self._lock = threading.Lock()

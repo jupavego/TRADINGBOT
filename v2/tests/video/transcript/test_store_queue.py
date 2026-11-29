@@ -145,3 +145,16 @@ def test_video_a_medias_tras_un_corte_vuelve_a_la_cola(tmp_path):
     r = process_queue(cat, st, tr, allowed_channels={CH}, clock=lambda: T0 / 1000,
                       sleep=lambda s: None)
     assert r.done == ["vid00000000"] and cat.queue_get("vid00000000")["state"] == "hecho"
+
+
+def test_base_nueva_legible_por_duckdb_15(tmp_path, monkeypatch):
+    """La escribe el entorno de motores (DuckDB 2.x) y la lee el principal (1.5)."""
+    import duckdb
+
+    from eim.data import duck
+
+    seen = {}
+    real = duckdb.connect
+    monkeypatch.setattr(duckdb, "connect", lambda p, **kw: seen.update(kw) or real(p, **kw))
+    TranscriptStore(tmp_path / "t.duckdb").close()
+    assert seen["config"] == {"storage_compatibility_version": duck.STORAGE_COMPAT}
