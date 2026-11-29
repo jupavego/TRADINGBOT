@@ -48,8 +48,8 @@ La primera fila reproduce el 61 % que publica el agente en vivo.
    (≈ 22 días, hacia el 2026-12-21), y una semana mala lo devuelve arriba.
 3. **El umbral cuenta velas, no tiempo.** Huecos de la captura HFT en la última semana: 12 episodios.
    Nueve duran de 1 a 47 s, y tres son largos: el 28-nov de 00:19 a 00:32 (13 min) y el 29-nov de
-   04:35 a 05:00 (25 min), los dos con `getaddrinfo failed` en las tres bolsas a la vez (el equipo se
-   quedó sin red), y el 28-nov de 14:59 a 15:14 (15 min, `sin_libro`). Sumados son ≈ 0,5 % del tiempo de la
+   04:35 a 05:00 (25 min), los dos con `getaddrinfo failed` en las tres bolsas a la vez (el 28-nov
+   el equipo se quedó sin red; el 29-nov fue el apagado de un reinicio, arranque a las 04:55), y el 28-nov de 14:59 a 15:14 (15 min, `sin_libro`). Sumados son ≈ 0,5 % del tiempo de la
    semana, pero dejan incompletas el **24–26 % de las velas de 4h** frente al 8 % de las de 1h: una
    vela de 4h tiene cuatro veces más exposición. Con esta captura, 4h vive al borde del 30 % aunque
    no falle nada más.
@@ -61,7 +61,8 @@ uno. Desde el 15-nov hubo 52 episodios de reconexión:
 - Unas 2–4 al día de **una sola bolsa**, de segundos (sobre todo OKX, «no close frame received or
   sent»; Bybit; Binance con «keepalive ping timeout»).
 - Tres **cortes de red del equipo**, con `getaddrinfo failed` en las tres bolsas: el 20-nov de 06:16 a
-  06:17 y de 07:15 a 07:19, el 28-nov de 00:19 a 00:30 y el 29-nov de 04:35 a 04:55 UTC.
+  06:17 y de 07:15 a 07:19, el 28-nov de 00:19 a 00:30 y el 29-nov de 04:35 a 04:55 UTC. El del 29-nov acaba con un
+  reinicio del equipo (arranque a las 04:55 UTC): fue el apagado, no la red.
 
 En 4h, con 2–4 reconexiones al día repartidas, caen 5–15 de las 24 velas: cobertura 0,38–0,83. En
 1h, con 24 velas de un día, ≈ 0,96. Lo que se pierde en cada reconexión de una bolsa son segundos de
@@ -74,7 +75,7 @@ captura. Es la clase de problema de T209 en otro marco: la unidad de medida (la 
 el marco, y la regla de riesgo veta con dos degradaciones. Hay además un paso pendiente y olvidado:
 encender el arreglo de T150 al cerrar T31.
 
-Sí son fallos reales, y conviene que se sigan viendo: los cortes de red del equipo (minutos) y los
+Sí son fallos reales, y conviene que se sigan viendo: los cortes de red y los reinicios del equipo (minutos) y los
 tramos `secuencia`/`sin_libro` de la captura. Son de segundos a minutos al día, no del 25–60 % del
 tiempo.
 
