@@ -179,6 +179,12 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
 
 ## 3. Problemas conocidos sin resolver
 
+- **El catálogo de video de T64 no descubre nada (visto en T65, 2026-11-29).** Las 4 consultas `channels`
+  de `watchlist_v2` devuelven HTTP 400 `badRequest` (latido `caido` en `v2/data/video/heartbeat.json`) y la cola
+  está vacía, así que T65 solo se ha probado con un archivo aportado. Además, el entorno de motores
+  (`C:\eim-localai\venv`) trae DuckDB 2.0 y el principal 1.5.6: toda base que cree el primero debe ir por
+  `eim.data.duck.connect_compat` o el segundo no la abre (falta `data/video/visual.duckdb` de T66, BACKLOG T65 (9)).
+
 - **~4 GB de RAM de `juanpablo-cpu` los retenía el servicio `ICEsoundService` (T226 ◐, 2026-11-28).** El
   pool no paginado del núcleo marcaba 4 143 MB con 9 días encendido (normal 200–500): `ICEsoundService64.exe`
   (ICEpower 2018, vino con el Realtek HD Audio) abría 2,86 identificadores de audio por segundo sin cerrar
