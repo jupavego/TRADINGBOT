@@ -166,6 +166,12 @@ class MarketSnapshot(Frozen):
     # Cadena de opciones (T214, aditivo): última toma de Deribit con `taken_ms <= asof` de la
     # moneda base del símbolo (hoy solo BTC); None si no hay tomas recientes en este equipo.
     option_chain: OptionChain | None = None
+    # Huecos de datos como TRAMOS de tiempo (T228, aditivo), ms `[inicio, fin)` de la ventana
+    # reciente: "micro" = los del flujo de órdenes (`eim/data/micro._read_gaps`; un instante sin
+    # duración va como (t, t)) y "liq:<bolsa>" = cada bolsa del recolector de liquidaciones sin
+    # conexión. Con ellos `microstructure` y `liquidations` miden en tiempo, no en velas tocadas;
+    # None = no se leyeron (los agentes usan su regla de siempre).
+    data_gaps: dict[str, list[tuple[int, int]]] | None = None
     asof: int
     sources: dict[str, str] = {}
     coverage: dict[str, tuple[int, int]] = {}

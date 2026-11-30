@@ -6,6 +6,9 @@ publica la última liquidación de cada segundo (cota inferior) y las bolsas pes
 - cascada AGOTADA (hubo pico y la vela actual ya está en calma): sesgo contrario, más débil.
 - sin cascada: sesgo 0. La confianza baja con huecos de captura y sube si las bolsas coinciden.
 Los pesos (`momentum_gain`, `reversal_gain`) son hipótesis: la puerta T49 decide su aporte.
+La cobertura (T228) es la fracción del TIEMPO de las últimas `coverage_hours` horas con cada bolsa
+conectada, media de las bolsas (`snapshot.data_gaps["liq:<bolsa>"]`); sin esos tramos, la de antes
+(velas sin ninguna reconexión entre las últimas 24, que en 4 h son 4 días).
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from __future__ import annotations
 import math
 import statistics as st
 
+from eim.agents import data_time as dt
 from eim.agents.base import no_data_report
 from eim.agents.liquidations.params import LiquidationsParams
 from eim.core import AgentReport, LiqBar, MarketSnapshot
@@ -42,6 +46,26 @@ def _active_venues(bars: list[LiqBar], p: LiquidationsParams) -> int:
     return sum(usd >= p.min_venue_usd for usd in tot.values())
 
 
+def time_coverage(snapshot: MarketSnapshot, p: LiquidationsParams) -> float | None:
+    """T228: 1 − la fracción media por bolsa del tiempo de las últimas `coverage_hours` horas
+    (desde la primera vela con el recolector vivo) en que esa bolsa no estaba conectada. Una vela
+    sin ninguna marca del recolector cuenta entera para todas. None sin los tramos por bolsa."""
+    gaps = snapshot.data_gaps or {}
+    venues = {k: v for k, v in gaps.items() if k.startswith("liq:")}
+    bars = snapshot.liq_flow or []
+    step = dt.bar_step([b.t for b in bars[-50:]])
+    if not venues or not bars or step is None:
+        return None
+    end = bars[-1].t + step
+    start = max(end - int(p.coverage_hours * dt.HOUR_MS), bars[0].t)
+    grid = list(range(bars[-1].t, start - 1, -step))
+    empty = dt.empty_slots([t for t in grid if t >= start], {b.t for b in bars}, step)
+    lost = [dt.missing_fraction(s, empty, start, end, p.gap_instant_ms) for s in venues.values()]
+    if any(x is None for x in lost):
+        return None
+    return 1.0 - sum(x for x in lost if x is not None) / len(lost)
+
+
 def flow_report(agent_id: str, version: str, snapshot: MarketSnapshot,
                 p: LiquidationsParams) -> AgentReport:
     bars = snapshot.liq_flow or []
@@ -54,7 +78,9 @@ def flow_report(agent_id: str, version: str, snapshot: MarketSnapshot,
     base = bars[:-p.recent_bars][-p.baseline_bars:]
     last_t = bars[-1].t
     window = [b for b in bars if b.t > last_t - 24 * (bars[-1].t - bars[-2].t)] or bars
-    coverage = sum(b.complete for b in window) / len(window)
+    coverage_bars = sum(b.complete for b in window) / len(window)
+    time_cov = time_coverage(snapshot, p)
+    coverage = coverage_bars if time_cov is None else time_cov
     tot = lambda bs: [b.long_usd + b.short_usd for b in bs]  # noqa: E731
     z = _z(tot(recent), tot(base))
     usd = sum(tot(recent))
@@ -64,12 +90,16 @@ def flow_report(agent_id: str, version: str, snapshot: MarketSnapshot,
                "recent_usd": usd, "long_usd": sum(b.long_usd for b in recent),
                "short_usd": sum(b.short_usd for b in recent), "venues": venues,
                "flow_bars": len(bars), "coverage": round(coverage, 3),
+               "coverage_bars": round(coverage_bars, 3),
+               "coverage_rule": "velas" if time_cov is None else "tiempo",
                "source": snapshot.sources.get("liq_flow", "liq_flow")}
     warnings = [LOWER_BOUND, UNCALIBRATED]
     if coverage < p.min_coverage:
+        what = ("cobertura" if time_cov is None
+                else f"cobertura en tiempo de las últimas {p.coverage_hours:.0f} h")
         return AgentReport(agent_id=agent_id, version=version, asof=asof, bias=0, confidence=0,
                            horizon_bars=0, status="degraded", metrics=metrics,
-                           warnings=[f"captura con huecos (cobertura {coverage:.0%} < "
+                           warnings=[f"captura con huecos ({what} {coverage:.0%} < "
                                      f"{p.min_coverage:.0%}): sin sesgo", *warnings])
     bias = conf = 0.0
     evidence = [f"Últimas {len(recent)} velas: {usd:,.0f} USD liquidados "

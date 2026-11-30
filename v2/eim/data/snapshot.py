@@ -7,6 +7,7 @@ import time
 from eim.core import MarketSnapshot
 from eim.data.arb_store import ArbStore, arb_sources
 from eim.data.calendar import read_calendar
+from eim.data.data_gaps import read_data_gaps
 from eim.data.extras import read_headlines, read_liquidations
 from eim.data.intermarket import read_intermarket
 from eim.data.leader_board import BoardStore, snapshot_inputs
@@ -56,6 +57,8 @@ def build_snapshot(
     se sincronizó.
     `option_chain` (T214): última toma de opciones de Deribit con `taken_ms <= asof` (≤ 26 h) de
     la moneda base del símbolo; None si este equipo no tiene tomas (el colector es de la portátil).
+    `data_gaps` (T228): tramos de hueco recientes de la microestructura y de cada bolsa del flujo
+    de liquidaciones (`eim/data/data_gaps`), para que sus agentes midan en tiempo; None sin ellas.
     `timeframe` admite los marcos de sesión `1d` y `1w` (T90). `closed_end` (T90, opcional) es
     la cota exclusiva de `t` de las velas cerradas cuando el instrumento tiene sesión
     (`eim/data/session_bars.closed_before`); sin él, la regla de siempre: `t + marco <= asof`.
@@ -67,7 +70,7 @@ def build_snapshot(
     sources: dict[str, str] = {}
     coverage: dict[str, tuple[int, int]] = {}
     funding = oi = ls = basis = candles_tf = None
-    micro = book = liq_flow = None
+    micro = book = liq_flow = data_gaps = None
     if candles:
         lo, hi = candles[0].t, candles[-1].t
         sources["candles"] = store.source("candles", symbol, timeframe) or "desconocida"
@@ -91,6 +94,8 @@ def build_snapshot(
             coverage["liq_flow"] = (flow[0].t, flow[-1].t)
         if book is not None:
             sources["orderbook"] = book.source
+        data_gaps = read_data_gaps(store.root, symbol, hi + step, with_micro=micro is not None,
+                                   with_liq=liq_flow is not None)
         candles_tf = _neighbor_candles(store, symbol, timeframe, n, asof, sources, coverage)
     events = None
     cal = read_calendar(store.root, asof)
@@ -147,6 +152,7 @@ def build_snapshot(
         leader_weights=weights,
         intermarket=intermarket,
         option_chain=option_chain,
+        data_gaps=data_gaps,
         asof=asof,
         sources=sources,
         coverage=coverage,

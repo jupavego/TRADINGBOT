@@ -97,3 +97,30 @@ de 500 velas y `max_incomplete` para `microstructure`; últimas 24 velas y `min_
 `liquidations`, contando como vista toda vela posterior al arranque del recolector. Son recuentos
 descriptivos de calidad de datos, sin afirmar ninguna señal. Los scripts fueron de un solo uso: se
 rehacen con estas dos funciones.
+
+## 7. Lo implementado (◆ del usuario 2026-11-30: opción A)
+- **Medida en tiempo** (`eim/agents/data_time.py`, puro): fracción de una ventana reciente fija sin
+  datos o en hueco. Los tramos se unen (lo que cae a la vez en dos fuentes cuenta una vez), un hueco
+  anotado sin duración cuenta 1 s y una vela sin ningún dato cuenta entera.
+  - `microstructure`: ventana de 7 días (desde la primera vela con recolección); degradado si más del
+    30 % (`max_incomplete`) está sin datos o en hueco. Métricas `missing_time_fraction`,
+    `missing_time_hours` y `degraded_rule`; `incomplete_fraction` se publica igual y ya no decide.
+    Degradado sigue partiendo por la mitad la confianza: es la señal de que faltan datos **ahora**.
+  - `liquidations`: ventana de 24 h; cobertura = 1 − la fracción media por bolsa del tiempo sin
+    conexión; degradado bajo 0,8 (`min_coverage`). `coverage_bars` es la cifra vieja.
+- **Los tramos** (`eim/data/data_gaps.py`, en `MarketSnapshot.data_gaps`): los de `micro._read_gaps`
+  (los mismos que marcan velas incompletas, con el interruptor de T150) y, por bolsa, del fallo
+  apuntado (`liq:<bolsa>` en `micro/gaps`) a la siguiente marca `alive:<bolsa>` (cada 30 s), más los
+  silencios de marcas de más de 90 s (el proceso entero parado no apunta fallos).
+- **Qué cambia en la semana medida:** los segundos de reconexión pesan segundos. El corte de red del
+  28-nov (13 min) y el reinicio del 29-nov (25 min) siguen viéndose (con el resto, ≈ 0,5 % de 7 días;
+  ≈ 1–2 % de un día en `liquidations`), pero no degradan: para eso hace falta perder horas. Las pruebas
+  (`v2/tests/agents/test_t228_gap_time.py`, `test_t228_risk.py`) fijan las dos cosas.
+- **El interruptor** `EIM_MICRO_IGNORE_LIQ_GAPS=1` se enciende en `juanpablo-cpu` con
+  `v2/scripts/t228_interruptor.ps1` (variables del usuario y reinicio de la operación en papel).
+
+## 8. Recuento retro (pendiente de correr en `juanpablo-cpu`)
+`v2/scripts/t228_recuento.py` repite el método del §6 con los agentes tal cual: para cada cierre de
+1h y 4h de los últimos 30 días construye el snapshot de 500 velas de ese instante y cuenta cuántos
+dejan a los dos agentes degradados a la vez, en cuatro variantes (regla vieja y nueva, con y sin el
+interruptor). Lo corre `t228_interruptor.ps1` por la cola; el resultado se anota aquí.
