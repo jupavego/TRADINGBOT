@@ -183,6 +183,8 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
   29-nov el catálogo no descubrió nada: una variable de usuario `EIM_YOUTUBE_API_KEY` con un marcador tapaba
   la clave buena de `~/.eim/youtube_api_key.txt`. La variable está borrada y el código ya elige la candidata con
   forma de clave. La cola usa `watchlist_v3` (postura del 20-nov) y tiene 37 pendientes. El hueco está relleno.
+  Desde el 30-nov T65 está ☑: el entorno de motores ya tiene `youtube-transcript-api` y `yt-dlp`, pero
+  `transcribe-queue` no se lanza sola (BACKLOG T230 (1)).
   Nada relanza el servicio de video si se cae, salvo `servicio_continuo.ps1` al encender. Además, el entorno de motores
   (`C:\eim-localai\venv`) trae DuckDB 2.0 y el principal 1.5.6: toda base que cree el primero debe ir por
   `eim.data.duck.connect_compat` o el segundo no la abre (falta `data/video/visual.duckdb` de T66, BACKLOG T65 (9)).

@@ -18,10 +18,11 @@ class FakeSubs:
     name = "simulada"
 
     def __init__(self, **tracks: str | Exception | None) -> None:
-        self.tracks, self.calls = tracks, []
+        self.tracks, self.calls, self.langs = tracks, [], []
 
     def fetch(self, video_id: str, langs: Sequence[str], kind: str) -> SubtitleTrack | None:
         self.calls.append(kind)
+        self.langs.append(list(langs))
         t = self.tracks.get(kind)
         if isinstance(t, Exception):
             raise t
