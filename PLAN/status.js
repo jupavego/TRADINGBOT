@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-30T14:11:34",
+ "generated": "2026-11-30T17:57:04",
  "phases": [
   {
    "n": 0,
@@ -3555,30 +3555,11 @@ window.EIM_STATUS = {
     "T150",
     "T209"
    ],
-   "state": "progress",
-   "notes": "**◆ del usuario 2026-11-30: opción A. Código, pruebas y gate hechos (pytest: 4868 pasadas, 37 omitidas, 0 fallos); falta encender el interruptor en `juanpablo-cpu` y verificar en vivo.** `microstructure` y `liquidations` miden ya el **tiempo** reciente sin datos o en hueco, igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo (`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas conectadas (`metrics.coverage`, media de las tres; la vieja queda en `coverage_bars`). Los umbrales y la regla de riesgo no cambian; degradado sigue partiendo por la mitad la confianza de `microstructure` (declarado). Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo; `eim/data/data_gaps.py`: los de `micro._read_gaps` y, por bolsa, del fallo a la marca de vida siguiente o silencios de marcas > 90 s); sin ellos decide la regla de siempre (`degraded_rule`/`coverage_rule` = `velas`). Medida pura en `eim/agents/data_time.py`; pruebas de invariancia `v2/tests/agents/test_t228_gap_time.py` (segundos y un corte de 15 min: mismo estado en 1h y 4h; un corte de 36 % de 7 días o de 8 h de 24 degrada en los dos) y `test_t228_risk.py` (dos degradaciones reales siguen vetando). Distorsión conocida en `distortions.py` (desde el despliegue de T209, sin cerrar), `docs/RUNBOOK.md` §7, `docs/OPERACION.md` §2 y catálogo al día. **Falta (en `juanpablo-cpu`):** `v2\\scripts\\t228_interruptor.ps1` (enciende `EIM_MICRO_IGNORE_LIQ_GAPS=1`, reinicia la operación en papel, estado antes/después y recuento retro de 30 días con `scripts/t228_recuento.py`), luego `-SoloComprobar` tras el siguiente cierre de 4h; con eso se anota el recuento en `PLAN/notas/T228_veto_4h.md` §8, se pone `t1` a la distorsión y se cierra. Ver `PLAN/T228.md`.",
+   "state": "done",
+   "notes": "**HECHA 2026-11-30: verificada en vivo en `juanpablo-cpu`.** Interruptor `EIM_MICRO_IGNORE_LIQ_GAPS=1` encendido: ya llegaba a los servicios desde el arranque del 29-nov 19:14 UTC (puesto sin registro tras el diagnóstico), y se repitieron a mano los pasos de `t228_interruptor.ps1` (15:57:50 UTC). La medida en tiempo está en la API desde las 15:44:29 UTC (#402). En el cierre de 4h de las 16:00 los dos agentes salen `ok` con la regla «tiempo» (micro: 0,17 % de 7 días sin datos, `incomplete_fraction` 0,340; `liquidations`: cobertura 0,933), y el plan de 4h no se vetó por datos, ni a las 16:00 ni a las 20:00 (sí por R:R y por la operación abierta; `/v2/risk/decisions`). Recuento retro de 30 días (nota §8): pasan el filtro de datos 178 de 180 cierres de 4h (11 con la regla vieja) y 703 de 720 de 1h (575). Lo que sigue degradado son caídas reales de los recolectores (1–2, 3, 10 y 18-nov). Distorsión cerrada en `distortions.py` (`t1` = 15:44:29 UTC). Dos límites a BACKLOG T228: la micro no ve las caídas sin tramo, y `liquidations` no ve una caída mientras dura. Gate: GATE_T228. — Historia: **◆ del usuario 2026-11-30: opción A. Código, pruebas y gate hechos (pytest: 4868 pasadas, 37 omitidas, 0 fallos).** `microstructure` y `liquidations` miden ya el **tiempo** reciente sin datos o en hueco, igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo (`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas conectadas (`metrics.coverage`, media de las tres; la vieja queda en `coverage_bars`). Los umbrales y la regla de riesgo no cambian; degradado sigue partiendo por la mitad la confianza de `microstructure` (declarado). Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo; `eim/data/data_gaps.py`: los de `micro._read_gaps` y, por bolsa, del fallo a la marca de vida siguiente o silencios de marcas > 90 s); sin ellos decide la regla de siempre (`degraded_rule`/`coverage_rule` = `velas`). Medida pura en `eim/agents/data_time.py`; pruebas de invariancia `v2/tests/agents/test_t228_gap_time.py` (segundos y un corte de 15 min: mismo estado en 1h y 4h; un corte de 36 % de 7 días o de 8 h de 24 degrada en los dos) y `test_t228_risk.py` (dos degradaciones reales siguen vetando). Distorsión conocida en `distortions.py` (desde el despliegue de T209, sin cerrar), `docs/RUNBOOK.md` §7, `docs/OPERACION.md` §2 y catálogo al día. Ver `PLAN/T228.md` y `PLAN/notas/T228_veto_4h.md` §8–§9.",
    "effort": "medio",
    "phase": 7,
-   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que",
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Traer main y correr v2\\scripts\\t228_interruptor.ps1: enciende EIM_MICRO_IGNORE_LIQ_GAPS=1 (pide tu sí), reinicia la operación en papel, muestra el estado antes y después y hace el recuento retro de 30 días. Tras el siguiente cierre de 4h, -SoloComprobar. Pasar _t228_cpu.txt y _t228_comprobar.txt a Claude para cerrar T228",
-     "when": "ya"
-    }
-   ],
-   "track": {
-    "start": "2026-11-30T15:00Z",
-    "end": null,
-    "milestone": "interruptor encendido y primer plan de 4h sin veto por datos",
-    "progress": "◆ «A» (2026-11-30) · código, pruebas y gate hechos · interruptor sin encender",
-    "requires": [
-     "PC encendido",
-     "API en marcha"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Correr v2\\scripts\\t228_interruptor.ps1 y, tras el siguiente cierre de 4h, -SoloComprobar"
-   }
+   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que"
   },
   {
    "id": "T229",
