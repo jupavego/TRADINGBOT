@@ -185,13 +185,15 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
   (`C:\eim-localai\venv`) trae DuckDB 2.0 y el principal 1.5.6: toda base que cree el primero debe ir por
   `eim.data.duck.connect_compat` o el segundo no la abre (falta `data/video/visual.duckdb` de T66, BACKLOG T65 (9)).
 
-- **~4 GB de RAM de `juanpablo-cpu` los retenía el servicio `ICEsoundService` (T226 ◐, 2026-11-28).** El
-  pool no paginado del núcleo marcaba 4 143 MB con 9 días encendido (normal 200–500): `ICEsoundService64.exe`
-  (ICEpower 2018, vino con el Realtek HD Audio) abría 2,86 identificadores de audio por segundo sin cerrar
-  ninguno (2,3 millones), ≈ 400 MB/día de pool que no se ve en ningún proceso. **◆ del usuario: desactivado**
-  el 2026-11-28 a las 19:45 UTC (inicio `Disabled`); el pool bajó a ~2 GB al momento. Si vuelve a subir, o si
-  alguien reinstala el controlador Realtek, mirar primero `python -I v2/scripts/pool_etiquetas.py`. Falta
-  verificarlo 24 h después. Nota `PLAN/notas/T226_pool_no_paginado.md`.
+- **El pool no paginado de `juanpablo-cpu` lo llenaba el servicio `ICEsoundService` (T226 ☑, 2026-11-30).**
+  Con 9 días encendido marcaba 4 143 MB (normal 200–500): `ICEsoundService64.exe` (ICEpower 2018, vino con
+  el Realtek HD Audio) abre 2,86 identificadores de audio por segundo sin cerrar ninguno, ≈ 400 MB/día de
+  pool que no se ve en ningún proceso. **◆ del usuario:** desactivado el 2026-11-28 y **reactivado el
+  2026-11-29** (cortes en el sonido analógico) con una tarea de Windows que lo reinicia cada día a las 04:00
+  hora local: la fuga sigue, pero se vacía cada noche y el pool se queda en 0,3–0,6 GB (verificado el 30-nov).
+  Si vuelve a subir, o si alguien cambia el controlador Realtek, mirar primero
+  `python -I v2/scripts/pool_etiquetas.py`; el arreglo de fondo (driver sin ICEsound) está en BACKLOG T226.
+  Nota `PLAN/notas/T226_pool_no_paginado.md` §10.
 
 - **La corrida de operación vuelve a decidir en 1h; ahora la frena 4h (T209 ☑, 2026-11-29).** En la
   ventana de T31 se vetaron por «datos: N agentes degradados» 74 de sus 76 decisiones con plan, 68 con
