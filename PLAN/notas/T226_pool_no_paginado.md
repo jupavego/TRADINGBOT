@@ -174,3 +174,55 @@ asignaciones nuevas, pero no las devuelve a los procesos. La verificación de la
 bajan solas. Si no bajan, solo las devuelve reiniciar el equipo (§6.3).
 Después del arreglo, el contador se quedó en 1 964–1 973 MB entre las 19:45:37 y las 19:55:45 UTC
 (21 muestras cada 30 s): ni sube ni vuelve a bajar.
+
+## 10. Verificación (2026-11-30 14:15–14:19 UTC)
+
+**Lo que cambió antes de medir.** El 2026-11-29 el usuario reactivó `ICEsoundService` (BACKLOG
+T226 de ese día). Había notado cortes en el sonido analógico, aunque no se probó que la causa fuera
+esa. Ahora una tarea de Windows lo reinicia cada día a las 04:00 hora local (09:00 UTC). La fuga
+sigue, pero se corta cada noche, así que lo que se verifica es que quede acotada. El registro de
+sucesos del sistema muestra además dos reinicios del equipo el 29-nov:
+- 04:55 UTC, pedido por el usuario desde el menú de inicio (suceso 1074);
+- 17:35 UTC, un apagado inesperado (suceso 6008), con arranque a las 19:11 UTC.
+
+**Serie de `data/usage`.** Hay 3 766 muestras cada 30 s desde el 29-nov 04:59:58 UTC, cuando el
+servicio `usage` arrancó con el código de T226.
+
+| Tramo (UTC) | Pool no paginado | Identificadores del equipo |
+|---|---:|---:|
+| 29-nov 05:00–17:35 | 289–538 MB | 113 000 → 445 000 |
+| 29-nov 19:11 → 30-nov 09:00 | 234–633 MB | 121 000 → 246 000, con un pico de 4,46 M (abajo) |
+| 30-nov 09:00–14:15 | 471–620 MB | 104 000 → 169 000 |
+
+**El reinicio nocturno funciona.** A las 09:00:20 UTC del 30-nov, los identificadores del equipo
+bajaron de 245 848 a 103 575 y el pool no paginado, de 517 a 478 MB.
+
+**Lecturas puntuales (§7).**
+- `kernel_pools()`: 510 MB no paginado, 759 MB paginado y 168 806 identificadores.
+- `pool_etiquetas.py`: 357 MB etiquetados. Encabezan `NVRM` (52 MB), `smNp` (37 MB) y `File`
+  (28 MB).
+- Las cuatro etiquetas de audio (`KSoh` 8,4 MB, `PcCr` 6,8, `KsoO` 2,5 y `PcIc` 1,7) llevan
+  ~55 250 asignaciones vivas cada una, y `ICEsoundService64` tiene 55 359 identificadores. Son
+  5,4 h de fuga desde el reinicio de las 04:00, al ritmo de siempre (2,86/s).
+- Antes de cada reinicio nocturno el servicio llegará a ~250 000 identificadores, es decir,
+  ~0,2–0,4 GB de pool según cuánto fragmente.
+
+**El hueco de fragmentación ya no está.** Hoy son 510 MB de contador frente a 357 etiquetados,
+cuando el 28-nov eran ~1,5 GB de diferencia. Se fue con los reinicios del 29-nov, así que no se
+supo si habría bajado solo. No hace falta la ventana de reinicio del §6.3.
+
+**Veredicto.** El pool no paginado se queda por debajo de ~1 GB:
+- en los ~33 h de serie, contando el corte del apagado;
+- en las 19 h seguidas desde el último arranque.
+
+El criterio de «ningún proceso por encima de 100 000 identificadores» del §7 no aplica con el
+servicio activo. El arreglo de fondo sigue siendo la alternativa A del §6: cambiar el driver
+Realtek 6.0.1.8531 por uno sin ICEsound, en una ventana de reinicio.
+
+**Aparte: un `find.exe` de toda la noche (no es la fuga de T226).** Estuvo al 24 % de CPU, un
+núcleo de cuatro, en las muestras de 02:33 a 08:26 UTC del 30-nov. Con él, los identificadores
+del equipo subieron hasta 4,46 millones y el pool **paginado** hasta 3,1 GB. Hubo bajadas parciales
+a las 04:29 y a las 06:33. Cuando terminó, entre las 08:26:47 y las 08:27:17 UTC, todo volvió a
+240 000 identificadores y 0,9 GB. El pool no paginado no se movió de 0,5–0,6 GB. `data/usage` no
+guarda la orden ni los identificadores por proceso, así que no se sabe quién lo lanzó. Va al
+BACKLOG.

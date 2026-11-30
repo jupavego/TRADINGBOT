@@ -4814,6 +4814,14 @@ pm run build.
 - **En curso:** nada.
 - **Siguiente paso:** fusionar el PR de T221 con el sí del usuario (de noche no se fusiona).
 
+## 2026-11-30 · T226 ☑ — el pool no paginado queda por debajo de 1 GB
+
+- **Hecho:** verificación de T226 (nota §10). `ICEsoundService` sigue activo desde el 29-nov (◆ del usuario, BACKLOG T226 de ese día) con un reinicio diario a las 04:00 hora local, así que se verificó que la fuga quede acotada: en 3 766 muestras de `data/usage` desde el 29-nov 04:59 UTC el pool no paginado nunca pasó de 633 MB; a las 14:19 UTC daba 510 MB, con 357 etiquetados, y las cuatro etiquetas de audio con ~55 250 asignaciones vivas, tantas como identificadores tiene el servicio (55 359, 5,4 h desde el reinicio). El reinicio nocturno funciona (09:00:20 UTC: 245 848 → 103 575 identificadores). El hueco de fragmentación (~1,5 GB el 28-nov) se fue con los reinicios del equipo del 29-nov (04:55 UTC, pedido por el usuario; 19:11 UTC, tras un apagón a las 17:35): la ventana de reinicio no hizo falta. El criterio de 100 000 identificadores por proceso ya no aplica con el servicio activo; queda escrito en la ficha.
+- **Archivos:** `PLAN/{T226,STATUS,CONDICIONANTES,ESTADO_PROYECTO,BACKLOG,BITACORA}.md`, `PLAN/notas/T226_pool_no_paginado.md` §10, `PLAN/status.js`. Fuera del repo: la regla de T226 sale del Vigía del móvil (`~/.claude/eim-vigia/estado_tareas.py`).
+- **Pruebas:** solo cambian documentos. `ruff` limpio; gate completo por la cola (`gate-t226-cierre`): **4 871 pasan, 13 saltadas, 0 fallos**, en 2 036 s con una pausa de 130 s (RAM libre 731 MB), estado `hecho` y rc 0, sobre `main` @ `83c4fb1`.
+- **Abierto:** BACKLOG T226: el driver sin ICEsound (arreglo de fondo), la alerta del pool, un `find.exe` que la noche del 30-nov subió el pool paginado a 3,1 GB (02:33–08:26 UTC, origen desconocido) y el apagón del 29-nov 17:35 UTC sin revisar.
+- **En curso:** nada.
+- **Siguiente paso:** fusionar el PR de cierre con el sí del usuario.
 ## 2026-11-30 · T228 — en 4h la completitud de los datos se mide en tiempo, no en velas
 
 - **Hecho:** ◆ del usuario: opción A. `microstructure` y `liquidations` miden el **tiempo** reciente sin datos o en hueco en una ventana fija igual en todos los marcos (7 días y 24 h), con los mismos umbrales (30 % y 80 %): un segundo de reconexión ya no marca la vela de 4h entera. Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo): los de `micro._read_gaps` y, por bolsa de liquidaciones, del fallo a la siguiente marca de vida (o silencios de marcas > 90 s). Sin tramos, la regla de antes. `microstructure` degradado sigue partiendo por la mitad su confianza (declarado: sigue al estado nuevo). Distorsión conocida en el informe semanal desde el despliegue de T209, sin cerrar hasta verificar.
