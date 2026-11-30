@@ -23,6 +23,7 @@ tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o 
 | T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 |
 | T97 | laptop | En pausa por tu decisión del 2026-11-26 (sin proveedor de acciones aprobado, ◆2 de T88): se decide con el informe de la revisión de T96 de ese día (`TRADINGBOT/_revision_t96.md`). Si dice «ARRANCAR T96», se te pregunta el proveedor y T97 arranca; si no, sigue en pausa con T96 (`PLAN/notas/T97_pausa.md`) | 2026-12-29 |
 | T226 | juanpablo-cpu | Verificar el pool no paginado 24 h después de desactivar `ICEsoundService` (desactivado el 2026-11-28 19:45 UTC; `PLAN/notas/T226_pool_no_paginado.md` §7); el sonido ya está confirmado | 2026-11-29 |
+| T228 | juanpablo-cpu | Traer `main` y correr `v2\scripts\t228_interruptor.ps1`: enciende `EIM_MICRO_IGNORE_LIQ_GAPS=1` (pide tu sí), reinicia la operación en papel, muestra el estado antes y después y hace el recuento retro de 30 días. Tras el siguiente cierre de 4h, `-SoloComprobar`. Pasar `_t228_cpu.txt` y `_t228_comprobar.txt` a Claude para cerrar T228 | ya |
 
 ## Seguimiento de las tareas en curso
 
@@ -46,3 +47,4 @@ una tarea (☑), se borra su fila.
 | T206 | 2026-11-20T15:00Z | — | — | Arreglo fusionado y gate de confirmación verde el 2026-11-26 (5 032 pasadas, 0 fallos) | PC encendido, API en marcha | juanpablo-cpu | Mirar en vivo si la memoria de la API deja de crecer y cerrar los dos criterios que quedan (candado por serie y `/v2/health` que marque una ruta colgada). Lo demás está en BACKLOG |
 | T226 | 2026-11-28T19:45Z | 2026-11-29T19:45Z | verificación a las 24 h | ◆ «Desactivarlo» aplicada el 28-nov 19:45 UTC: el pool bajó de 4,1 a ~2 GB al momento | PC encendido | juanpablo-cpu | Nada hasta el 29-nov 19:45 UTC; luego, pídeme medir el pool (¿baja el resto o hace falta reiniciar el equipo?) |
 | T210 | 2026-11-23T00:00Z | — | — | Diagnóstico hecho; criterios 1–4 sin empezar | — | cualquiera | Empezar los criterios de `PLAN/T210.md` (diagnóstico en `PLAN/notas/T210_utilidad_perfiles.md`) |
+| T228 | 2026-11-30T15:00Z | — | interruptor encendido y primer plan de 4h sin veto por datos | ◆ «A» (2026-11-30) · código, pruebas y gate hechos · interruptor sin encender | PC encendido, API en marcha | juanpablo-cpu | Correr `v2\scripts\t228_interruptor.ps1` y, tras el siguiente cierre de 4h, `-SoloComprobar` |
