@@ -91,7 +91,7 @@ def run_isolated(cmd: list[str], workdir: Path, timeout_s: float, max_bytes: int
 def which(name: str, env_var: str) -> str | None:
     """`env_var`, luego el del propio entorno de Python y luego el `PATH`. La cola de trabajos
     no activa el entorno de motores, así que su `Scripts\\` no está en el `PATH` del trabajo."""
-    own = shutil.which(name, path=str(Path(sys.executable).parent))
+    own = shutil.which(name, path=str(Path(sys.executable).parent)) if sys.executable else None
     return os.environ.get(env_var) or own or shutil.which(name)
 
 
