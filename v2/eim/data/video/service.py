@@ -51,7 +51,9 @@ def one_pass(data_dir: Path, wl: Watchlist, now: int) -> dict:
             "channels_ok": ok, "channels": len(res["channels"]),
             "errors": [c["error"] for c in res["channels"] if c["error"]][:5],
             "queue": res["queue"], "deleted": res["deleted"],
-            "quota_used_today": res["quota_used_today"], "quota_limit": res["quota_limit"]}
+            "quota_used_today": res["quota_used_today"], "quota_limit": res["quota_limit"],
+            "key_source": api.key_source if api else None,   # de dónde, nunca la clave (T229)
+            "key_warning": api.key_warning if api else None}
 
 
 def serve(data_dir: Path, wl: Watchlist, *, every_s: float, once: bool = False,

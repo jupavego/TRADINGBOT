@@ -14,7 +14,12 @@ class MicrostructureParams(BaseModel):
     vol_window: int = 48  # velas para volatilidad realizada
     vol_long_window: int = 200  # referencia para detectar expansión de volatilidad
     vol_expansion: float = 1.5  # razón corta/larga que se advierte
-    max_incomplete: float = 0.3  # fracción de velas con huecos que degrada el reporte
+    # Fracción que degrada el reporte. T228: con los tramos de hueco en el snapshot
+    # (`data_gaps["micro"]`) es la del TIEMPO de los últimos `gap_window_days` sin datos o en
+    # hueco, igual en todos los marcos; sin ellos, la de siempre (velas con algún hueco).
+    max_incomplete: float = 0.3
+    gap_window_days: float = 7.0  # ventana reciente fija de la medida en tiempo (T228)
+    gap_instant_ms: int = 1000  # un hueco anotado sin duración cuenta 1 s (T228)
     w_ofi: float = 0.4
     w_delta: float = 0.3
     w_depth: float = 0.15

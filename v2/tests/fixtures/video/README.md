@@ -7,6 +7,11 @@ nada. Estas respuestas se escribieron a mano siguiendo la forma documentada de l
 canal. Ids, títulos y canal son inventados (`UCtest…`). Cuando haya clave, sustituirlas por
 respuestas grabadas (BACKLOG T64).
 
+**Excepción grabada (T229, 2026-11-29):** `api_key_invalid.json` es el cuerpo real que devuelve
+`channels.list` con una clave que no es clave: HTTP 400, `errors[0].reason = "badRequest"` y el
+motivo concreto en `details[0].reason = "API_KEY_INVALID"`. Se grabó con la clave redactada y no
+contiene ninguna.
+
 ## `transcript/` (T65)
 Subtítulos sintéticos escritos a mano para las pruebas de T65 (no son de ningún video real):
 `human.vtt` (limpio, con una línea que «ordena» algo: se guarda como dato), `auto.vtt` (el

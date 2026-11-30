@@ -54,6 +54,22 @@ KNOWN: tuple[Distortion, ...] = (
                 "lo que alcanza al libro de los cuatro perfiles desde esa hora (dentro de las "
                 "últimas 4 h de T31; el corte oficial de las 14:38 UTC no lo incluye)."),
         ref="PLAN/notas/T209_vetos_datos.md"),
+    Distortion(
+        machine="juanpablo-cpu",
+        t0=1_795_807_489_000,        # 2026-11-27 19:24:49 UTC: tras T209, 4h sigue vetado por esto
+        t1=None,                     # se pone al verificar en vivo el despliegue de T228
+        title="La corrida vetaba casi todo 4h por la granularidad de los datos (T228)",
+        detail=("Cambio de reglas de la corrida, no del libro oficial. `microstructure` y "
+                "`liquidations` salían `degraded` en casi todos los cierres de 4h (57 y 56 de 57 "
+                "la semana medida; en 1h, 0 y 7 de 178) porque contaban velas tocadas por un "
+                "hueco, no el tiempo perdido: un segundo de reconexión marcaba la vela de 4h "
+                "entera, y la ventana de `liquidations` eran 4 días en 4h y uno en 1h. Desde T209, "
+                "6 de las 7 decisiones con plan (todas de 4h) se vetaron por eso. Con T228 los dos "
+                "miden el tiempo reciente sin datos o en hueco (7 días y 24 h, iguales en todos "
+                "los marcos) con los mismos umbrales (30 % y 80 %), y `EIM_MICRO_IGNORE_LIQ_GAPS` "
+                "(T150) queda encendido. En la síntesis de 4h vuelve el voto de `microstructure`, "
+                "lo que alcanza al libro de los cuatro perfiles desde el despliegue."),
+        ref="PLAN/notas/T228_veto_4h.md"),
 )
 
 

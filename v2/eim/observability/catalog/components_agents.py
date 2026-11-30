@@ -41,7 +41,9 @@ AGENTS: tuple[Component, ...] = (
        "Recibe velas; entrega un sesgo suave.", "T07"),
     _a("liquidations", "2.0.0", "Liquidaciones forzadas",
        "Mide las liquidaciones forzadas en vivo (Binance, Bybit, OKX): detecta cascadas y si ya se "
-       "agotaron. Recibe el flujo por vela del snapshot; entrega sesgo y confianza.", "T07"),
+       "agotaron. Recibe el flujo por vela del snapshot; entrega sesgo y confianza. Se degrada si "
+       "en las últimas 24 h las bolsas estuvieron desconectadas más del 20 % del tiempo (T228).",
+       "T07"),
     _a("levels", "1.0.0", "Niveles y canales",
        "Marca zonas donde el precio rebotó antes y el canal o rango actual. Recibe velas; entrega "
        "soportes, resistencias y la posición del precio.", "T12"),
@@ -50,7 +52,9 @@ AGENTS: tuple[Component, ...] = (
        "Avisa si el mercado está muy apalancado hacia un lado.", "T21"),
     _a("microstructure", "1.0.0", "Flujo de órdenes",
        "Mira quién compra y vende a mercado y cómo se mueve el libro de órdenes en el muy corto "
-       "plazo. Recibe el flujo del recolector; entrega un sesgo de corto plazo.", "T23"),
+       "plazo. Recibe el flujo del recolector; entrega un sesgo de corto plazo. Se degrada si "
+       "faltan datos más del 30 % del tiempo de los últimos 7 días, igual en 1 h que en 4 h (T228).",
+       "T23"),
     _a("regime", "1.0.0", "Régimen de mercado",
        "Detecta cambios de comportamiento: tendencia, rango o volatilidad alta. Recibe velas; "
        "entrega la etiqueta del régimen y la probabilidad de que acabe de cambiar.", "T22"),

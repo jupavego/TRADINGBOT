@@ -127,6 +127,15 @@ limitación de la ventana: desde T209 una ficha de `literature` que no cabe en l
 un VWAP parcial de `vwap` solo avisan. Si «datos: N agentes degradados» se repite semana tras
 semana con los mismos agentes, mirar si es eso antes de culpar a la fuente
 (`PLAN/notas/T209_vetos_datos.md`).
+Desde T228, `microstructure` y `liquidations` se degradan por **tiempo** sin datos o en hueco en una
+ventana reciente igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo de órdenes
+(`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas de
+liquidaciones conectadas (`metrics.coverage`, media de las tres; `coverage_bars` es la cifra vieja,
+solo informativa). Antes contaban velas tocadas y 4 h salía degradado casi siempre
+(`PLAN/notas/T228_veto_4h.md`). Si ahora salen degradados, es un corte real de horas: mirar el
+equipo de la captura (red, reinicios, `micro_hft/gaps`) y el recolector de liquidaciones (§19).
+`metrics.degraded_rule`/`coverage_rule` = `velas` dice que el snapshot llegó sin los tramos de hueco
+(`MarketSnapshot.data_gaps`) y decidió la regla vieja.
 
 ## 8. Copia diaria fallida o incompleta
 Alerta `copia_seguridad` con el error (disco lleno, ruta inexistente, permisos). Corregir y esperar

@@ -119,8 +119,9 @@ python -m pytest -q
 Desde T116 la suite no depende de tu equipo (`tests/conftest.py`): retira todas tus variables
 `EIM_*` (alias, LLM local, carpetas…), fija DuckDB en 1 GB y 2 hilos, apaga los avisos de escritorio
 y **corta la red** (solo el bucle local). Tus variables, tu conexión y los servicios en marcha no
-cambian el resultado; solo el tiempo: ~11 min con los servicios en marcha, ~20 min con la CPU
-a medias (`PLAN/notas/T116_gate.md`). Las únicas variables que
+cambian el resultado, solo el tiempo. En `juanpablo-cpu`, con unas 4 950 pruebas y por la cola en
+IDLE (2026-11-30), tarda ~23–24 min con el equipo descargado y ~27–34 min con los servicios en
+marcha (`PLAN/notas/T116_gate.md`). Las únicas variables que
 cuentan son las que activan pruebas opcionales a propósito (`tests/opt_in.py`: motores reales de
 Freqtrade/Passivbot y `EIM_LEGACY_DIR`).
 

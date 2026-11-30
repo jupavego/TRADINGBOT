@@ -63,6 +63,14 @@ def test_low_score_and_no_permission_are_reasons():
     assert low.reasons == ("bajo_umbral",)
 
 
+def test_list_channels_can_be_transcribed():
+    """T230: `lista` (postura del 20-nov) entra a la cola; `ninguno` sigue fuera."""
+    m = meta(published_at=NOW - 30 * 24 * H, title="ETH", description="")
+    s = score(m, test_watchlist(permission="lista"), NOW)
+    assert "sin_permiso" not in s.reasons
+    assert s.breakdown["filtros"]["permission"] == "lista"
+
+
 def test_historical_mode_does_not_penalise_age_and_infers_language():
     wl = test_watchlist()
     s = score(meta(published_at=NOW - 400 * 24 * H, language=None), wl, NOW, "historico")

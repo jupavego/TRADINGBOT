@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-30T14:10:59",
+ "generated": "2026-11-30T14:11:34",
  "phases": [
   {
    "n": 0,
@@ -169,7 +169,9 @@ window.EIM_STATUS = {
     "T68",
     "T69",
     "T70",
-    "T71"
+    "T71",
+    "T229",
+    "T230"
    ]
   },
   {
@@ -1944,30 +1946,11 @@ window.EIM_STATUS = {
     "T72",
     "T73"
    ],
-   "state": "progress",
-   "notes": "`tests/conftest.py` retira toda `EIM_*` del equipo (las opcionales, en `tests/opt_in.py`), fija DuckDB/avisos y **corta la red** (`tests/offline.py`): el ciclo de operación descargaba 30 días de liquidaciones por prueba (~20 s c/u, la causa de los > 25 min). `tests/perf.py` mide con calentamiento y ≥ 100 muestras (mismo umbral, mismo índice); 10 pruebas `perf` siguen en el gate; `test_leaders` aísla `EIM_MACHINE`. Gate 25 min 29 s con 1 fallo → **6 corridas verdes seguidas**: 3 con servicios + CPU a medias + `EIM_*` hostiles (~19–20 min) y 3 con solo los servicios (~11 min); ninguna prueba > 60 s sin carga. Cierre en `PLAN/notas/T116_gate.md`. **Pendiente:** 3 corridas con el equipo descargado y 3 con Ollama real en el equipo de referencia (aquí no hay Ollama y parar los servicios rompe T31/T78). **2026-10-31, `juanpablo-cpu` (Ollama `qwen3:4b` generando sin parar, servicios en marcha):** 3 corridas seguidas del gate el 2026-10-31, de 00:32 a 03:38 UTC, con 324 generaciones de Ollama (~35 s cada una) en paralelo: `ruff` limpio en las 3; `pytest` **no verde**: 2 fallos en 63,8 min, 1 en 36,2 min y 10 en 85,8 min (2 415 pasadas). Fallan `test_emit::test_cycle_overhead_within_budget_even_if_disk_fails` (las 3), `test_obs_api::test_queries_over_100k_events_stay_within_the_threshold` (1.ª y 3.ª) y, solo en la 3.ª, `test_emit::test_two_processes_do_not_corrupt_lines[True]`, `test_hft_risk::test_decision_cost_p99_fits_the_latency_budget_fraction`, 3 de `test_service_heartbeats` (escáner y ejecutor de arbitraje, sincronización de experiencia) y 3 de `test_paper_api` (resumen, backtest, señales en vivo). Los 11 casos pasan aislados en 63 s con los servicios en marcha: son sensibles a la carga, no reproducen sin ella. Falta: decidir si el gate debe aguantar Ollama generando (margen de las pruebas con plazo) y 3 corridas con el equipo descargado (servicios parados; ◆ permiso, rompe la captura de T78). **2026-11-02 (gate en IDLE por la cola de T127):** las pruebas `perf` miden en prioridad NORMAL (por debajo de la captura) y con la mediana de 3 rondas, y las que esperaban plazos fijos cortos esperan hasta que se cumple. Con carga sintética, `main` falla `test_obs_api` y la rama pasa 3/3; mismos umbrales, ninguna prueba saltada (`PLAN/notas/T116_gate.md`). Tres gates por la cola: 2 verdes y 1 fallo por una pausa de la cola (un plazo de reloj caducó con el gate congelado) → `jobs submit --retry-paused 1` en el gate. Faltan las 3 corridas con el equipo descargado (tras T78). **◆ resuelta (usuario, 2026-11-20): Ollama generando no es condición de verde**; sus corridas quedan como medición aparte en `PLAN/notas/T116_gate.md` (los 11 casos que fallaron el 31-oct pasan aislados en 63 s con los servicios en marcha: son plazos de reloj con el equipo al límite, no lógica). Se exige verde **con los servicios en marcha**, ya cumplido 6 veces. **Queda solo** lo del entregable 6 en su otra mitad: 3 corridas seguidas con el equipo descargado, **el 2026-11-28** (◆ del usuario: no antes, porque parar los servicios corta el bróker simulado de T31 —cierra el 27-nov— y T143, reinicia el servicio de líderes en mitad de la semana de medición de T178 y deja sin medir una hora a T187, T188 y T189; hay que quitar antes la tarea del vigilante, que relanza lo parado más de 10 min).",
+   "state": "done",
+   "notes": "**HECHA 2026-11-30 en `juanpablo-cpu`: 3 gates seguidos verdes con el equipo descargado.** Servicios parados de 16:03 a 17:37 UTC, con permiso del usuario; por la cola en IDLE: 4 899–4 933 pasan, 0 fallos, 23–24 min cada uno, sin pausas. Con las 6 verdes con los servicios en marcha del 2026-10-24, cumplen el entregable 6 (Ollama generando es medición aparte, ◆ 2026-11-20). Sin tocar umbrales ni saltar pruebas: `tests/conftest.py` aísla `EIM_*`, DuckDB y la red; `tests/perf.py` mide con calentamiento, ≥ 100 muestras y la mediana de 3 rondas en prioridad NORMAL; el gate va con `jobs submit --retry-paused 1`. Ninguna prueba pasa de 60 s; con los servicios, el gate tarda 27–34 min. Cierre y las 10 más lentas en `PLAN/notas/T116_gate.md`.",
    "effort": "medio",
    "phase": 20,
-   "goal": "Que `python -m ruff check eim tests && python -m pytest -q` dé el mismo resultado en el equipo del usuario, en el del colaborador y con el equipo cargado. Hoy no: la prueba de rendimiento del observatorio falla por milisegundos y la suite completa puede tardar más de 25 minutos con Ollama y los recolectores activos (`PLAN/notas/DIAGNOSTICO_ESTABILIDAD_2026-10-22.md` §B). Un gate que falla por el equipo enseña a ignorarlo.",
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "3 corridas del gate con los servicios parados: ya cerraron T31, T143 y la semana de T178; falta tu permiso para parar los servicios",
-     "when": "ya"
-    }
-   ],
-   "track": {
-    "start": null,
-    "end": null,
-    "milestone": "3 corridas con los servicios parados",
-    "progress": "Portátil: 6 corridas verdes · juanpablo-cpu: faltan 3 con los servicios parados",
-    "requires": [
-     "PC encendido",
-     "tu decisión ◆"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Ya cerraron T31, T143 y la semana de T178. Falta tu permiso para parar los servicios ≈ 1 h (antes hay que quitar la tarea del vigilante, que relanza lo parado): esa hora queda sin medir en T187, T188 y T189"
-   }
+   "goal": "Que `python -m ruff check eim tests && python -m pytest -q` dé el mismo resultado en el equipo del usuario, en el del colaborador y con el equipo cargado. Hoy no: la prueba de rendimiento del observatorio falla por milisegundos y la suite completa puede tardar más de 25 minutos con Ollama y los recolectores activos (`PLAN/notas/DIAGNOSTICO_ESTABILIDAD_2026-10-22.md` §B). Un gate que falla por el equipo enseña a ignorarlo."
   },
   {
    "id": "T117",
@@ -3432,8 +3415,8 @@ window.EIM_STATUS = {
     "T175",
     "T212"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** §0 de la skill `eim-auditoria` resume 158 tareas en **12 decisiones vinculantes**, cada una con su cifra (0 de 520 versiones en T137, 87 variantes en T134, ECE 0,024 en T160, familia de Holm 841 en T49, −0,180 % en T212 §5) y **ninguna lleva el comando que la reproduce**; la de T212 §5 resultó ser un artefacto. Pide un inventario (`PLAN/CIFRAS.md` + `v2/reports/cifras/`) con valor, fecha, commit, comando y nulidad (T216), un `figures verify` que recalcule lo recalculable, que lo «sin fuente» **no pueda citarse para cerrar nada**, el saneamiento del caso T212 §5 y que cerrar una tarea con cifra que decida obligue a registrarla. Ficha `PLAN/T218.md`.",
+   "state": "done",
+   "notes": "**Hecha 2026-11-30: las cifras de §0 de la skill `eim-auditoria`, inventariadas y re-derivables.** **(1) Inventario** `v2/reports/cifras/inventario.json` (índice generado `PLAN/CIFRAS.md`, `python -m eim.analytics.figures render`): las **14** decisiones de §0 (eran 12; T215 y T216 añadieron dos) y **19** cifras con valor, unidad, fecha, commit, comando exacto, datos, equipo, nulidad de T216 y estado — 4 **re-derivables** (signo de las puertas de 15m y 1h y giros de las lentas, T215 §6, desde las velas del disco), 8 **con coste** (T134, T137, T139, T160, T27: rehacerlas exige su banco en `juanpablo-cpu`; `verify` comprueba su informe), 4 **vivas** (funding de 12 m, días de L2 propio, bruto del libro frente a su costo, muestra efectiva: las re-deriva cada auditoría), 3 **artefactos**; ninguna «sin fuente». 6 decisiones no tienen cifra (M8, `AUTO_ADAPT`, universo, cierre de T31, nulidad, foco): las sostiene la ◆ o la regla, y así lo dice §0. **(2) Re-derivación** `python -m eim.analytics.figures verify` (`eim/analytics/figures/`: `inventory`, `recipes`, `verify`, `render`): recalcula, comprueba registros y condiciones e informa de los desvíos en `v2/reports/cifras/verificacion_<fecha>.md`; ligero, sale 1 con un desvío. Primera, en la portátil: 4 coinciden · 3 no citables · 8 registro coincide · 3 condición se mantiene · 1 recalculada (las re-derivables: `t215_signo_puerta_15m` coinciden, `t215_signo_puerta_1h` coinciden, `t215_giros_1h` coinciden, `t215_giros_4h` coinciden); sin desvíos. **(3) Consecuencia:** columna «Cifra (T218)» en §0 de la skill con el estado de cada cifra; «sin fuente» o «artefacto» no se citan para cerrar ni mantener nada (la decisión sigue por la ◆); un desvío no reabre nada. **(4) T212 §5 saneado:** −0,180 %, +0,455 % y +0,234 % como **artefacto** (detectado 2026-11-26, enlaces a T215 §6 y T216), sustituidos por `t215_signo_puerta_15m`/`_1h` (nulidad `t215_signo_puerta`). **(5) Protocolo:** regla en `CLAUDE.md`, paso 5 de la skill y `v2/docs/MEDIDAS.md`; `python -m eim.continuity check` (área «cifras», `eim/continuity/figures_state.py`) avisa de toda cifra citable sin re-derivar en más de 92 días. **(6) Pruebas** `tests/analytics/test_t218_figures.py` y `test_t218_verify.py` (formato, §0 = inventario, índice al día, desvío detectado, «releer» ≠ «re-derivar», condición viva, datos perdidos, antigüedad, consola). Ventana de T215 §6: horas de inicio que reproducen las 8 cifras: 2026-08-20T12:00:00+00:00. **Gate:** pytest: 4908 pasadas, 37 omitidas, 1 fallo de tiempo ajeno a T218 (test_emit::test_cycle_overhead, 60,8 ms > 50 ms con el equipo cargado, como en T66), re-corrido aparte en verde (intento 1). Sin tocar `ExecParams.htf`, `vetoes.py`, `params_fingerprint`, el libro ni T31; T139 P1 y T145 D siguen. BACKLOG T218.",
    "effort": "medio",
    "phase": 33
   },
@@ -3572,11 +3555,54 @@ window.EIM_STATUS = {
     "T150",
     "T209"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-29 al cerrar T209; espera ◆ (A recomendada).** Desde T209, 6 de las 7 decisiones con plan (todas de 4h) se vetaron por «2 agentes degradados: liquidations, microstructure»; la única aprobada cayó en el único cierre de 4h de la semana con `liquidations` en `ok`. En 4h `microstructure` sale 61 % de velas incompletas: reconexiones de liquidaciones contadas como huecos (el arreglo de T150, `EIM_MICRO_IGNORE_LIQ_GAPS=1`, tocaba encenderlo al cerrar T31 y no está puesto: con él, 34 %), huecos viejos de octubre dentro de la ventana de 83 días, y ≈ 0,5 % de tiempo en huecos que marca el 24–26 % de las velas de 4h. `liquidations` mide la cobertura en las últimas 24 velas (4 días en 4h), y 2–4 reconexiones de segundos al día la dejan en 0,38–0,83. Opciones: A (interruptor + completitud en tiempo y en ventana fija), B (solo el interruptor), C (umbrales por marco, descartada). Ver `PLAN/T228.md` y `PLAN/notas/T228_veto_4h.md`.",
+   "state": "progress",
+   "notes": "**◆ del usuario 2026-11-30: opción A. Código, pruebas y gate hechos (pytest: 4868 pasadas, 37 omitidas, 0 fallos); falta encender el interruptor en `juanpablo-cpu` y verificar en vivo.** `microstructure` y `liquidations` miden ya el **tiempo** reciente sin datos o en hueco, igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo (`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas conectadas (`metrics.coverage`, media de las tres; la vieja queda en `coverage_bars`). Los umbrales y la regla de riesgo no cambian; degradado sigue partiendo por la mitad la confianza de `microstructure` (declarado). Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo; `eim/data/data_gaps.py`: los de `micro._read_gaps` y, por bolsa, del fallo a la marca de vida siguiente o silencios de marcas > 90 s); sin ellos decide la regla de siempre (`degraded_rule`/`coverage_rule` = `velas`). Medida pura en `eim/agents/data_time.py`; pruebas de invariancia `v2/tests/agents/test_t228_gap_time.py` (segundos y un corte de 15 min: mismo estado en 1h y 4h; un corte de 36 % de 7 días o de 8 h de 24 degrada en los dos) y `test_t228_risk.py` (dos degradaciones reales siguen vetando). Distorsión conocida en `distortions.py` (desde el despliegue de T209, sin cerrar), `docs/RUNBOOK.md` §7, `docs/OPERACION.md` §2 y catálogo al día. **Falta (en `juanpablo-cpu`):** `v2\\scripts\\t228_interruptor.ps1` (enciende `EIM_MICRO_IGNORE_LIQ_GAPS=1`, reinicia la operación en papel, estado antes/después y recuento retro de 30 días con `scripts/t228_recuento.py`), luego `-SoloComprobar` tras el siguiente cierre de 4h; con eso se anota el recuento en `PLAN/notas/T228_veto_4h.md` §8, se pone `t1` a la distorsión y se cierra. Ver `PLAN/T228.md`.",
    "effort": "medio",
    "phase": 7,
-   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que"
+   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que",
+   "where": [
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Traer main y correr v2\\scripts\\t228_interruptor.ps1: enciende EIM_MICRO_IGNORE_LIQ_GAPS=1 (pide tu sí), reinicia la operación en papel, muestra el estado antes y después y hace el recuento retro de 30 días. Tras el siguiente cierre de 4h, -SoloComprobar. Pasar _t228_cpu.txt y _t228_comprobar.txt a Claude para cerrar T228",
+     "when": "ya"
+    }
+   ],
+   "track": {
+    "start": "2026-11-30T15:00Z",
+    "end": null,
+    "milestone": "interruptor encendido y primer plan de 4h sin veto por datos",
+    "progress": "◆ «A» (2026-11-30) · código, pruebas y gate hechos · interruptor sin encender",
+    "requires": [
+     "PC encendido",
+     "API en marcha"
+    ],
+    "machine": "juanpablo-cpu",
+    "needs": "Correr v2\\scripts\\t228_interruptor.ps1 y, tras el siguiente cierre de 4h, -SoloComprobar"
+   }
+  },
+  {
+   "id": "T229",
+   "title": "El catálogo de video no descubre nada: la clave que llega a Google no es la clave",
+   "deps": [
+    "T64"
+   ],
+   "state": "done",
+   "notes": "**Hecha 2026-11-29 (pedida por la sesión de T65); entra al fusionar y reiniciar el servicio de video (◆ del usuario).** Causa: la variable de usuario `EIM_YOUTUBE_API_KEY` tiene un marcador, no una clave, y tapaba la del archivo (`API_KEY_INVALID` desde el 11-nov 18:09 UTC, 1 704 fallos). `eim/data/video/discover.py`: `find_key` elige la candidata con forma de clave y avisa sin mostrarla (`key_source`/`key_warning` en el latido y en `discover`); `KeyRejected` lee los `ErrorInfo` de `details[]` y para la pasada. `tests/video/test_key.py` con la respuesta grabada. Pasada real: 4/4 canales, +149 videos, sin duplicados; la cola sigue sin pendientes hasta una `watchlist_v3` (◆, BACKLOG T229).",
+   "effort": "bajo",
+   "phase": 14
+  },
+  {
+   "id": "T230",
+   "title": "La cola de video aplica la postura de YouTube del 20-nov: watchlist_v3",
+   "deps": [
+    "T64",
+    "T65",
+    "T229"
+   ],
+   "state": "done",
+   "notes": "**Hecha 2026-11-30 (◆ delegada por el usuario), en `main` desde el #400 y en vivo desde las 15:21 UTC.** Permiso `lista` y `eim/video/versions/watchlist_v3.json`, igual a v2 salvo ese permiso en los 4 canales. Servicio de video relanzado con el código nuevo y sin la variable de marcador: `ok`, 4/4 canales, v3, clave del archivo y **37 pendientes**, que llenan las 4 h de cómputo de hoy. Gate `gate-t230`: 4 878 pasan, 13 saltadas. Detalle en `PLAN/T230.md`.",
+   "effort": "bajo",
+   "phase": 14
   }
  ]
 };
