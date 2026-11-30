@@ -1,0 +1,723 @@
+{
+ "version": 1,
+ "task": "T218",
+ "about": "Cifras que sostienen las decisiones vinculantes de §0 de la skill `eim-auditoria`. Índice legible: PLAN/CIFRAS.md (`python -m eim.analytics.figures render`).",
+ "decisions": [
+  {
+   "id": "d_para_que",
+   "topic": "Para qué sirve el sistema",
+   "decision": "D, solo análisis (2026-11-10). Nada de operar con edge salvo que salte un disparador",
+   "task": "T145",
+   "held_by": "◆ del usuario (2026-11-10)",
+   "where": "T145, `reports/t145_clase_de_ventaja.md`"
+  },
+  {
+   "id": "d_entradas",
+   "topic": "Entradas direccionales",
+   "decision": "Cerrada con P1 (vinculante, fecha límite 2027-05-06). Reabrir exige una fuente con ≥ 1 año de historia propia",
+   "task": "T139",
+   "held_by": "◆ del usuario al cerrar T139 (P1)",
+   "where": "T139"
+  },
+  {
+   "id": "d_salidas",
+   "topic": "Salidas",
+   "decision": "Ninguna de 87 variantes se adopta; la escalera sigue",
+   "task": "T134",
+   "held_by": "◆ del usuario al cerrar T134",
+   "where": "T134"
+  },
+  {
+   "id": "d_stop_costo",
+   "topic": "Apartar el stop / filtrar por costo",
+   "decision": "Cerrada: 0 de 520 versiones",
+   "task": "T137",
+   "held_by": "◆ del usuario al cerrar T137",
+   "where": "T137"
+  },
+  {
+   "id": "d_m8",
+   "topic": "M8",
+   "decision": "Se mide en papel (A/B), no se adopta; veredicto ≥ 2026-12-06",
+   "task": "T135",
+   "held_by": "◆ del usuario (T135: medir, no adoptar)",
+   "where": "T135"
+  },
+  {
+   "id": "d_auto",
+   "topic": "Qué se adapta solo",
+   "decision": "Solo costo y riesgo, con umbral escrito en `AUTO_ADAPT` (`eim/paper/t143_config.py`) y en la corrida aparte `t143`",
+   "task": "T143",
+   "held_by": "◆ del usuario (automejora acotada); el umbral es configuración, no una cifra medida",
+   "where": "T143, memoria «automejora acotada»"
+  },
+  {
+   "id": "d_universo",
+   "topic": "Universo de resultados",
+   "decision": "Libro de los 4 perfiles, vivas, con peso, sin `retro` (`counts_as_result`)",
+   "task": "T144",
+   "held_by": "definición de T144 (`counts_as_result`)",
+   "where": "T144"
+  },
+  {
+   "id": "d_cierre_t31",
+   "topic": "Al cerrar T31 (2026-11-27)",
+   "decision": "Encender `risk_includes_costs` y el freno gradual; decidir si la variante t143 pasa a oficial",
+   "task": "T31",
+   "held_by": "plan de T31 y T136 (fecha, no cifra)",
+   "where": "`PLAN/T31.md`, T136"
+  },
+  {
+   "id": "d_dinero_real",
+   "topic": "Dinero real",
+   "decision": "Imposible: puerta T27 no pasa",
+   "task": "T27",
+   "held_by": "◆ del usuario (2026-10-13: acepta el NO PASA) y regla de `CLAUDE.md`",
+   "where": "T27, T31"
+  },
+  {
+   "id": "d_puerta_alternativa",
+   "topic": "Puerta alternativa",
+   "decision": "◆ cerrada por el usuario (2026-11-26): no se pre-registra, ni en sombra",
+   "task": "T215",
+   "held_by": "◆ del usuario (2026-11-26)",
+   "where": "T215, BACKLOG T159"
+  },
+  {
+   "id": "d_nulidad",
+   "topic": "Nulidad obligatoria",
+   "decision": "Una cifra sin nulidad pasada no sostiene una decisión ni cierra una tarea: se informa y nada más",
+   "task": "T216",
+   "held_by": "regla escrita (T216, `CLAUDE.md`); sus medidas se re-derivan con `python -m eim.analytics.nulls`",
+   "where": "T216, `v2/docs/MEDIDAS.md`"
+  },
+  {
+   "id": "d_multiplicidad",
+   "topic": "Multiplicidad",
+   "decision": "Todo intento cuenta en Holm (familia 841)",
+   "task": "T49",
+   "held_by": "regla de T49 (criterios `validation_v1`)",
+   "where": "T49, T139"
+  },
+  {
+   "id": "d_calibracion",
+   "topic": "Calibración",
+   "decision": "Recalibrar cerrado: M1 y M2 fallaron su pre-registro; el motor está casi calibrado en el banco (ECE 0,024) y los desvíos en vivo son de régimen",
+   "task": "T160",
+   "held_by": "pre-registro de T160 (§5: se cierra si nada pasa) y ◆ del usuario",
+   "where": "T160"
+  },
+  {
+   "id": "d_foco",
+   "topic": "Foco",
+   "decision": "Solo BTCUSDT",
+   "task": "T122",
+   "held_by": "◆ del usuario (T122, 2026-10-22)",
+   "where": "T122"
+  }
+ ],
+ "figures": [
+  {
+   "id": "t145_funding_btc_12m",
+   "decisions": [
+    "d_para_que"
+   ],
+   "task": "T145",
+   "label": "Funding realizado de BTCUSDT en 12 meses (disparador A de T145: ≥ 4 % reabre el carry)",
+   "value": 0.03477,
+   "unit": "tasa anual simple (3,477 %)",
+   "date": "2026-11-26",
+   "commit": "985bd8b",
+   "command": "python -m eim.analytics.audit",
+   "data": "REST público de Binance (funding), sin claves",
+   "machine": "cualquiera",
+   "null": {
+    "t216": null,
+    "how": "no aplica: es un dato de mercado contra un umbral fijado antes (T145 §1), no un contraste"
+   },
+   "status": "vivo",
+   "recipe": {
+    "kind": "audit",
+    "pointer": "funding_apr.BTCUSDT"
+   },
+   "condition": {
+    "op": "<",
+    "ref": 0.04,
+    "text": "D se mantiene mientras el funding de 12 m siga por debajo del 4 % anual"
+   },
+   "source": "skill `eim-auditoria` §1 (cuarta auditoría) · `reports/t145_clase_de_ventaja.md` §3",
+   "tolerance": 0
+  },
+  {
+   "id": "t145_l2_propio_dias",
+   "decisions": [
+    "d_para_que"
+   ],
+   "task": "T145",
+   "label": "Días de libro L2 propio auditado (disparador de T145: 1 año reabre microestructura)",
+   "value": 45.0,
+   "unit": "días",
+   "date": "2026-11-16",
+   "commit": "0addf4e",
+   "command": "python -m eim.analytics.audit",
+   "data": "`data/micro_hft/qc/symbol=BTCUSDT/summary.json` (captura HFT del equipo)",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "no aplica: es un recuento de días contra un umbral fijado antes"
+   },
+   "status": "vivo",
+   "recipe": {
+    "kind": "audit",
+    "pointer": "hft.l2_days"
+   },
+   "condition": {
+    "op": "<",
+    "ref": 365,
+    "text": "D se mantiene mientras no haya 1 año de L2 propio"
+   },
+   "source": "skill `eim-auditoria` §0 y §1 · `reports/audit/audit_2026-11-16.json`",
+   "tolerance": 0
+  },
+  {
+   "id": "t144_bruto_libro",
+   "decisions": [
+    "d_para_que"
+   ],
+   "task": "T144 · T175",
+   "label": "Bruto del libro oficial por operación (universo T144), frente a su costo",
+   "value": 0.051,
+   "unit": "R por operación (costo 0,125 R)",
+   "date": "2026-11-26",
+   "commit": "985bd8b",
+   "command": "python -m eim.analytics.audit",
+   "data": "libro del bróker simulado por la API (`/v2/paper/ledger.csv`)",
+   "machine": "cualquiera",
+   "null": {
+    "t216": null,
+    "how": "sin nulidad: el bruto del libro entero no está en el registro (el de cada estrategia sí: `t175_bruto_holm`)"
+   },
+   "status": "vivo",
+   "recipe": {
+    "kind": "audit",
+    "pointer": "book.all.gross_r",
+    "ref_pointer": "book.all.cost_r"
+   },
+   "condition": {
+    "op": "<",
+    "ref_pointer": "book.all.cost_r",
+    "text": "la lectura honesta («el costo se come el bruto: las palancas solo reducen la pérdida») se mantiene mientras el bruto quede por debajo del costo"
+   },
+   "source": "skill `eim-auditoria` §0 «Lectura honesta» y §1 (cuarta auditoría)",
+   "tolerance": 0
+  },
+  {
+   "id": "t139_recomendacion",
+   "decisions": [
+    "d_entradas"
+   ],
+   "task": "T139",
+   "label": "Recomendación de la lectura limpia de las 9 claves de entrada",
+   "value": "P1",
+   "unit": "código de la recomendación (parar la búsqueda)",
+   "date": "2026-11-06",
+   "commit": "0d04ab3",
+   "command": "python scripts/t139_entradas.py --data backups/t139_banco --stage limpia",
+   "data": "banco de T139 (`v2/backups/t139_banco`, 2020-01 → 2026-11)",
+   "machine": "juanpablo-cpu",
+   "needs": [
+    "backups/t139_banco"
+   ],
+   "null": {
+    "t216": null,
+    "how": "interna: V3 de T49 (lado aleatorio, 33 640 réplicas) con Holm en la familia de 841; no está en el registro de T216"
+   },
+   "status": "con_coste",
+   "cost": "rehacer el banco de T139 en juanpablo-cpu (≈ 13 min por la cola); pre-registro `prereg_t139_v1` (commit 3d396f7)",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/t139_entradas.json",
+    "pointer": "recommendation.code"
+   },
+   "source": "`reports/t139_entradas.md` §1",
+   "tolerance": 0
+  },
+  {
+   "id": "t139_familia_holm",
+   "decisions": [
+    "d_entradas",
+    "d_multiplicidad"
+   ],
+   "task": "T139 · T49",
+   "label": "Familia de Holm: intentos registrados al cerrar T139",
+   "value": 841,
+   "unit": "intentos",
+   "date": "2026-11-06",
+   "commit": "0d04ab3",
+   "command": "python scripts/t139_entradas.py --data backups/t139_banco --stage limpia",
+   "data": "registro de intentos de T49 (`data/paper.duckdb`, abierto por el servicio) tal como lo leyó T139",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "no aplica: es un recuento (el tamaño de la familia), no un contraste"
+   },
+   "status": "con_coste",
+   "cost": "recontar el registro de intentos de `data/paper.duckdb` exige el servicio parado o una ruta de la API que lo publique (BACKLOG T218); T95 amplió después la familia del escáner a 1 141",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/t139_entradas.json",
+    "pointer": "meta.family"
+   },
+   "source": "`reports/t139_entradas.md` (cabecera) · skill §0 «Multiplicidad»",
+   "tolerance": 0
+  },
+  {
+   "id": "t215_signo_puerta_15m",
+   "decisions": [
+    "d_entradas"
+   ],
+   "task": "T215",
+   "label": "Signo de la puerta rápida (15m → 1h EMA21/55), medido desde el giro: alcista − bajista a 24 h",
+   "value": 0.22,
+   "unit": "puntos % (mínimo detectable ±1,157; 20/20 giros) → no distingue dirección",
+   "date": "2026-11-26",
+   "commit": "555cf47",
+   "command": "python -m eim.analytics.figures verify --solo t215_signo_puerta_15m",
+   "data": "velas BTCUSDT 1h del disco, 2026-08-20 12:00 → 2026-11-26 05:00 UTC (las 98 días que tenía juanpablo-cpu); la primera vela de 1 h de juanpablo-cpu (2026-08-20 12:00 UTC) no quedó escrita en T215: se identificó el 2026-11-30 como la única hora de inicio, de 61 probadas, que reproduce a la vez las 8 cifras publicadas (`v2/reports/cifras/ventana_t215_2026-11-30.txt`)",
+   "machine": "cualquiera",
+   "null": {
+    "t216": "t215_signo_puerta",
+    "how": "ruido: 12 caminatas aleatorias (T216)"
+   },
+   "status": "rederivable",
+   "tolerance": 0.0005,
+   "recipe": {
+    "kind": "gate_sign",
+    "timeframe": "15m",
+    "htf": [
+     "1h",
+     21,
+     55
+    ],
+    "clock": "1h",
+    "symbol": "BTCUSDT",
+    "start": "2026-08-20T12:00:00Z",
+    "end": "2026-11-26T05:00:00Z",
+    "field": "diff_pct"
+   },
+   "source": "`PLAN/notas/T215_sesgo_direccional.md` §6 · skill §1"
+  },
+  {
+   "id": "t215_signo_puerta_1h",
+   "decisions": [
+    "d_entradas"
+   ],
+   "task": "T215",
+   "label": "Signo de la puerta de 1h (4h EMA21/55), medido desde el giro: alcista − bajista a 24 h",
+   "value": 1.973,
+   "unit": "puntos % (mínimo detectable ±6,206; 3/3 giros) → no distingue dirección",
+   "date": "2026-11-26",
+   "commit": "555cf47",
+   "command": "python -m eim.analytics.figures verify --solo t215_signo_puerta_1h",
+   "data": "velas BTCUSDT 1h del disco, 2026-08-20 12:00 → 2026-11-26 05:00 UTC (las 98 días que tenía juanpablo-cpu), y las últimas 3 000 de 4h hasta ese instante; la primera vela de 1 h de juanpablo-cpu (2026-08-20 12:00 UTC) no quedó escrita en T215: se identificó el 2026-11-30 como la única hora de inicio, de 61 probadas, que reproduce a la vez las 8 cifras publicadas (`v2/reports/cifras/ventana_t215_2026-11-30.txt`)",
+   "machine": "cualquiera",
+   "null": {
+    "t216": "t215_signo_puerta",
+    "how": "ruido: 12 caminatas aleatorias (T216)"
+   },
+   "status": "rederivable",
+   "tolerance": 0.0005,
+   "recipe": {
+    "kind": "gate_sign",
+    "timeframe": "1h",
+    "htf": [
+     "4h",
+     21,
+     55
+    ],
+    "clock": "1h",
+    "symbol": "BTCUSDT",
+    "start": "2026-08-20T12:00:00Z",
+    "end": "2026-11-26T05:00:00Z",
+    "field": "diff_pct",
+    "htf_bars": 3000
+   },
+   "source": "`PLAN/notas/T215_sesgo_direccional.md` §6"
+  },
+  {
+   "id": "t212_signo_rapida_tramos",
+   "decisions": [
+    "d_entradas"
+   ],
+   "task": "T212",
+   "label": "Signo de la puerta rápida promediando TODAS las velas de cada tramo (T212 §5)",
+   "value": -0.18,
+   "unit": "puntos % (−0,338 alcista frente a −0,158 bajista, 39 tramos)",
+   "date": "2026-11-23",
+   "commit": "8fb8d61",
+   "command": "",
+   "data": "velas BTCUSDT 1h de juanpablo-cpu, 2026-08-20 → 11-23 (cálculo a mano, sin script)",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "no la pasa: el mismo método da «señal» en 10 de 12 caminatas aleatorias puras"
+   },
+   "status": "artefacto",
+   "artifact": {
+    "detected": "2026-11-26",
+    "why": "La ventana de 24 h de las últimas velas de cada tramo cae al otro lado del giro, y un giro es por construcción una vuelta del precio: inventa signo. Vivió tres días en §1 de la skill como doctrina.",
+    "links": [
+     "`PLAN/notas/T215_sesgo_direccional.md` §6",
+     "`PLAN/T216.md`",
+     "`tests/analytics/test_t215_sides.py`"
+    ],
+    "superseded_by": "t215_signo_puerta_15m"
+   },
+   "source": "`PLAN/notas/T212_asimilar_el_giro.md` §5",
+   "tolerance": 0
+  },
+  {
+   "id": "t212_signo_lenta_1h_tramos",
+   "decisions": [
+    "d_entradas"
+   ],
+   "task": "T212",
+   "label": "Signo de la puerta de 1h (4h EMA21/55) promediando todas las velas de cada tramo: «las lentas sí distinguen»",
+   "value": 0.455,
+   "unit": "puntos % (15 tramos)",
+   "date": "2026-11-23",
+   "commit": "8fb8d61",
+   "command": "",
+   "data": "velas BTCUSDT 1h/4h de juanpablo-cpu, 2026-08-20 → 11-23 (cálculo a mano, sin script)",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "no la pasa: es el mismo artefacto con el signo a favor"
+   },
+   "status": "artefacto",
+   "artifact": {
+    "detected": "2026-11-26",
+    "why": "Mismo método que el −0,180 %: promediar todas las velas del tramo premia los tramos largos.",
+    "links": [
+     "`PLAN/notas/T215_sesgo_direccional.md` §6",
+     "`PLAN/T216.md`"
+    ],
+    "superseded_by": "t215_signo_puerta_1h"
+   },
+   "source": "`PLAN/notas/T212_asimilar_el_giro.md` §5",
+   "tolerance": 0
+  },
+  {
+   "id": "t212_signo_lenta_4h_tramos",
+   "decisions": [
+    "d_entradas"
+   ],
+   "task": "T212",
+   "label": "Signo de la puerta de 4h (4h EMA50/200) promediando todas las velas de cada tramo",
+   "value": 0.234,
+   "unit": "puntos % (7 tramos)",
+   "date": "2026-11-23",
+   "commit": "8fb8d61",
+   "command": "",
+   "data": "velas BTCUSDT 1h/4h de juanpablo-cpu, 2026-08-20 → 11-23 (cálculo a mano, sin script)",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "no la pasa: mismo artefacto"
+   },
+   "status": "artefacto",
+   "artifact": {
+    "detected": "2026-11-26",
+    "why": "Mismo método que el −0,180 %. Medida desde el giro, la puerta de 4h tiene 1 giro por lado en 98 días: sin muestra.",
+    "links": [
+     "`PLAN/notas/T215_sesgo_direccional.md` §6",
+     "`PLAN/T216.md`"
+    ],
+    "superseded_by": "t215_giros_4h"
+   },
+   "source": "`PLAN/notas/T212_asimilar_el_giro.md` §5",
+   "tolerance": 0
+  },
+  {
+   "id": "t134_rechazadas",
+   "decisions": [
+    "d_salidas"
+   ],
+   "task": "T134",
+   "label": "Variantes de salida rechazadas por los criterios del pre-registro",
+   "value": 87,
+   "unit": "RECHAZADA de 87 juzgadas (89 corridas, 107 intentos)",
+   "date": "2026-11-04",
+   "commit": "56b41f4",
+   "command": "python scripts/t134_exits_ab.py --data backups/t131_banco",
+   "data": "banco de T131 (`v2/backups/t131_banco`: 60 720 ideas, 2 019 972 velas de 1 min, 2023-01 → 2026-07)",
+   "machine": "juanpablo-cpu",
+   "needs": [
+    "backups/t131_banco"
+   ],
+   "null": {
+    "t216": null,
+    "how": "interna: control y PBO del pre-registro `prereg_t131_v3` (semilla 131); no está en el registro de T216"
+   },
+   "status": "con_coste",
+   "cost": "rehacer el banco de salidas en juanpablo-cpu (≈ 53 min por la cola)",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/exits_ab.json",
+    "count": {
+     "at": "verdicts",
+     "field": "status",
+     "equals": "RECHAZADA"
+    }
+   },
+   "source": "`reports/exits_ab.md` §1",
+   "tolerance": 0
+  },
+  {
+   "id": "t137_validadas",
+   "decisions": [
+    "d_stop_costo"
+   ],
+   "task": "T137",
+   "label": "Versiones validadas por la puerta de T49 (SL más amplio y tope de costo)",
+   "value": 0,
+   "unit": "de 520 versiones (484 EN OBSERVACIÓN, 36 RECHAZADA)",
+   "date": "2026-11-03",
+   "commit": "f569129",
+   "command": "python scripts/t137_entrada.py --data backups/t131_banco",
+   "data": "banco de T131 (`v2/backups/t131_banco`), datos hasta 2026-11-03 18:00 UTC",
+   "machine": "juanpablo-cpu",
+   "needs": [
+    "backups/t131_banco"
+   ],
+   "null": {
+    "t216": null,
+    "how": "interna: V3 de T49 (lado aleatorio, 33 280 réplicas) con Holm en la familia de 832; no está en el registro de T216"
+   },
+   "status": "con_coste",
+   "cost": "rehacer la puerta sobre el banco en juanpablo-cpu (≈ 5 min por la cola); pre-registro `prereg_t137_v1` (commit 213247f)",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/t137_entrada.json",
+    "pointer": "readings.oficial.summary.validated|len"
+   },
+   "source": "`reports/t137_entrada.md` §1",
+   "tolerance": 0
+  },
+  {
+   "id": "t137_intentos",
+   "decisions": [
+    "d_stop_costo"
+   ],
+   "task": "T137",
+   "label": "Versiones evaluadas (intentos nuevos de T137)",
+   "value": 520,
+   "unit": "versiones",
+   "date": "2026-11-03",
+   "commit": "f569129",
+   "command": "python scripts/t137_entrada.py --data backups/t131_banco",
+   "data": "banco de T131 (`v2/backups/t131_banco`)",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "no aplica: es un recuento"
+   },
+   "status": "con_coste",
+   "cost": "ídem `t137_validadas`",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/t137_entrada.json",
+    "pointer": "meta.attempts"
+   },
+   "source": "`reports/t137_entrada.md` (cabecera)",
+   "tolerance": 0
+  },
+  {
+   "id": "t27_c2_p_holm_btc",
+   "decisions": [
+    "d_dinero_real"
+   ],
+   "task": "T27",
+   "label": "Puerta de edge, C2 (contra entrada aleatoria) en BTCUSDT: p tras Holm",
+   "value": 1.0,
+   "unit": "p unilateral tras Holm (umbral < 0,05) → NO PASA",
+   "date": "2026-10-13",
+   "commit": "81512a9",
+   "command": "python -m eim.calibration.gate_cli --store data --null 500 --fc-origins 400",
+   "data": "velas BTCUSDT 1h 2023-01 → 2026-10 (instantáneas congeladas de T124 desde `backups/t131_banco`)",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "interna: C2 es en sí una nulidad (lado aleatorio, ≥ 500 réplicas) con Holm; no está en el registro de T216"
+   },
+   "status": "con_coste",
+   "cost": "la puerta completa con 500 réplicas; sus 7 ventanas de BTC se repitieron bit a bit con `python -m eim.repro repetir` (T124, 2026-11-09)",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/edge/edge_results.json",
+    "pointer": "p_holm.BTCUSDT:vs_random"
+   },
+   "source": "`reports/edge_gate.md` §4 y §6",
+   "tolerance": 0
+  },
+  {
+   "id": "t215_giros_1h",
+   "decisions": [
+    "d_puerta_alternativa"
+   ],
+   "task": "T215",
+   "label": "Giros al alza de la puerta de 1h (4h EMA21/55) en 98 días",
+   "value": 3,
+   "unit": "giros al alza (y 3 a la baja)",
+   "date": "2026-11-26",
+   "commit": "555cf47",
+   "command": "python -m eim.analytics.figures verify --solo t215_giros_1h",
+   "data": "velas BTCUSDT 1h del disco, 2026-08-20 12:00 → 2026-11-26 05:00 UTC (las 98 días que tenía juanpablo-cpu), y las últimas 3 000 de 4h hasta ese instante; la primera vela de 1 h de juanpablo-cpu (2026-08-20 12:00 UTC) no quedó escrita en T215: se identificó el 2026-11-30 como la única hora de inicio, de 61 probadas, que reproduce a la vez las 8 cifras publicadas (`v2/reports/cifras/ventana_t215_2026-11-30.txt`)",
+   "machine": "cualquiera",
+   "null": {
+    "t216": null,
+    "how": "no aplica: es un recuento de giros (la muestra con que se juzgaría una puerta)"
+   },
+   "status": "rederivable",
+   "recipe": {
+    "kind": "gate_sign",
+    "timeframe": "1h",
+    "htf": [
+     "4h",
+     21,
+     55
+    ],
+    "clock": "1h",
+    "symbol": "BTCUSDT",
+    "start": "2026-08-20T12:00:00Z",
+    "end": "2026-11-26T05:00:00Z",
+    "field": "up.stretches",
+    "htf_bars": 3000
+   },
+   "source": "`PLAN/notas/T215_sesgo_direccional.md` §6 · skill §0 «Puerta alternativa»",
+   "tolerance": 0
+  },
+  {
+   "id": "t215_giros_4h",
+   "decisions": [
+    "d_puerta_alternativa"
+   ],
+   "task": "T215",
+   "label": "Giros al alza de la puerta de 4h (4h EMA50/200) en 98 días",
+   "value": 1,
+   "unit": "giro al alza (y 1 a la baja)",
+   "date": "2026-11-26",
+   "commit": "555cf47",
+   "command": "python -m eim.analytics.figures verify --solo t215_giros_4h",
+   "data": "velas BTCUSDT 1h del disco, 2026-08-20 12:00 → 2026-11-26 05:00 UTC (las 98 días que tenía juanpablo-cpu), y las últimas 3 000 de 4h hasta ese instante; la primera vela de 1 h de juanpablo-cpu (2026-08-20 12:00 UTC) no quedó escrita en T215: se identificó el 2026-11-30 como la única hora de inicio, de 61 probadas, que reproduce a la vez las 8 cifras publicadas (`v2/reports/cifras/ventana_t215_2026-11-30.txt`)",
+   "machine": "cualquiera",
+   "null": {
+    "t216": null,
+    "how": "no aplica: es un recuento de giros"
+   },
+   "status": "rederivable",
+   "recipe": {
+    "kind": "gate_sign",
+    "timeframe": "4h",
+    "htf": [
+     "4h",
+     50,
+     200
+    ],
+    "clock": "1h",
+    "symbol": "BTCUSDT",
+    "start": "2026-08-20T12:00:00Z",
+    "end": "2026-11-26T05:00:00Z",
+    "field": "up.stretches",
+    "htf_bars": 3000
+   },
+   "source": "`PLAN/notas/T215_sesgo_direccional.md` §6 · skill §0 «Puerta alternativa»",
+   "tolerance": 0
+  },
+  {
+   "id": "t160_ece_banco",
+   "decisions": [
+    "d_calibracion"
+   ],
+   "task": "T160",
+   "label": "ECE de las probabilidades de escenario en el banco (sin recalibrar)",
+   "value": 0.0239,
+   "unit": "ECE (8 373 pronósticos walk-forward, 2023-01 → 2026-11)",
+   "date": "2026-11-11",
+   "commit": "ff57281",
+   "tolerance": 5e-05,
+   "command": "python scripts/t160_recalibracion.py",
+   "data": "banco de pronósticos de T160 (motor sobre el almacén de BTCUSDT 1h) y la copia `backups/eim_20261111-000001` para el tramo en vivo",
+   "machine": "juanpablo-cpu",
+   "needs": [
+    "backups/eim_20261111-000001"
+   ],
+   "null": {
+    "t216": null,
+    "how": "sin nulidad: el ECE del banco no está en el registro (el del vivo frente a su nulidad sí: `calib_ece`, T224)"
+   },
+   "status": "con_coste",
+   "cost": "rehacer el banco de T160 (≈ 135 s por la cola) con la copia `eim_20261111-000001`, que rota con las copias locales: si ya no existe, el tramo en vivo pasa a sin fuente",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/t160_recalibracion.json",
+    "pointer": "methods.M1_priors.bank.ece_raw"
+   },
+   "source": "`reports/t160_recalibracion.md`"
+  },
+  {
+   "id": "t160_metodo_adoptado",
+   "decisions": [
+    "d_calibracion"
+   ],
+   "task": "T160",
+   "label": "Método de recalibración adoptado (M1 y M2 fallan Holm en el banco y empeoran el vivo)",
+   "value": null,
+   "unit": "ninguno (null)",
+   "date": "2026-11-11",
+   "commit": "ff57281",
+   "command": "python scripts/t160_recalibracion.py",
+   "data": "ídem `t160_ece_banco`",
+   "machine": "juanpablo-cpu",
+   "null": {
+    "t216": null,
+    "how": "interna: Holm del pre-registro de T160 (commit 92f6e12); no está en el registro de T216"
+   },
+   "status": "con_coste",
+   "cost": "ídem `t160_ece_banco`",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/t160_recalibracion.json",
+    "pointer": "adopted"
+   },
+   "source": "`reports/t160_recalibracion.md` §Veredicto",
+   "tolerance": 0
+  },
+  {
+   "id": "calib_n_efectiva",
+   "decisions": [
+    "d_calibracion"
+   ],
+   "task": "T160 · T175",
+   "label": "Muestra efectiva de la calibración de BTCUSDT 1h en vivo (n / horizonte)",
+   "value": 29.5,
+   "unit": "pronósticos independientes",
+   "date": "2026-11-16",
+   "commit": "0addf4e",
+   "command": "python -m eim.analytics.audit",
+   "data": "pronósticos persistidos frente a velas, por la API (`/v2/calibration`)",
+   "machine": "cualquiera",
+   "null": {
+    "t216": null,
+    "how": "no aplica: es un tamaño de muestra (con él se juzgan `calib_ece` y `calib_brier_skill`)"
+   },
+   "status": "vivo",
+   "recipe": {
+    "kind": "audit",
+    "pointer": "calibration.n_effective"
+   },
+   "source": "skill `eim-auditoria` §1 (segunda auditoría y T224)",
+   "tolerance": 0
+  }
+ ]
+}
