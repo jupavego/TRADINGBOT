@@ -75,3 +75,29 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
    +0,13 pb. Lección general: **un llenado «al nivel» es el mejor posible para una orden de tipo
    stop**, no el conservador. El simulador honesto (`apertura_sim.ruptura_op`) declara el
    deslizamiento y pasa su nulidad (`t225_ruptura_honesta`).
+
+## Las cifras que cierran decisiones, re-derivables (T218)
+
+La nulidad dice si un **método** distingue señal de ruido; no dice si una **cifra concreta** se
+puede volver a sacar. Hasta T218, las cifras que sostienen las decisiones vinculantes de §0 de la
+skill `eim-auditoria` (0 de 520 versiones, 87 salidas rechazadas, familia de Holm 841, ECE 0,024…)
+estaban escritas en notas sin el comando que las produjo, y una de ellas (−0,180 % de T212 §5) era
+un artefacto que pasó tres días como doctrina.
+
+- **Inventario**: `v2/reports/cifras/inventario.json` (índice generado: `PLAN/CIFRAS.md`). Por
+  cada decisión, las cifras que la sostienen; por cada cifra, valor, unidad, fecha, commit,
+  comando exacto, datos, equipo donde viven, nulidad de T216 (o por qué no aplica) y estado:
+  **re-derivable** (`verify` la recalcula con el disco), **con coste** (banco o backtest: se
+  comprueba su informe y rehacerla se programa aparte), **viva** (libro, funding: la re-deriva
+  cada auditoría y se mira su condición), **sin fuente** o **artefacto** (no se citan).
+- **Re-derivar**: `python -m eim.analytics.figures verify` (ligero; con los servicios en marcha,
+  con `python -m eim.operation.priority run batch --`). Escribe
+  `reports/cifras/verificacion_<fecha>.{json,md}` y sale con 1 si hay un desvío, un registro que no
+  cuadra, una condición que ya no se mantiene o datos perdidos en su propio equipo.
+- **Consecuencia**: una cifra «sin fuente» o «artefacto» no se cita para cerrar nada ni para
+  mantener una decisión cerrada; la decisión sigue vigente por la ◆ del usuario. Un desvío **no
+  reabre** nada: se lleva al usuario como dato (y en entradas o en la puerta reabriría T139 y
+  contaría en Holm).
+- **Protocolo**: cerrar una tarea que produzca una cifra que sostenga una decisión obliga a
+  añadirla al inventario (`figures check` y `render`); `python -m eim.continuity check` avisa de
+  cada cifra citable que lleve más de un trimestre sin re-derivarse.

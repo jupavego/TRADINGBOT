@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from eim.continuity import datastate, gitstate, offsite, tasks
+from eim.continuity import datastate, figures_state, gitstate, offsite, tasks
 from eim.data.local_api import DEFAULT_API
 from eim.operation.port_watch import listening
 
@@ -215,6 +215,15 @@ def _tasks(r: Report, plan: Path) -> None:
               + (f" → siguiente paso: {t.next_step}" if t.next_step else ""))
 
 
+def _figures(r: Report, v2: Path) -> None:
+    """T218: cifras de las decisiones vinculantes sin re-derivar en más de un trimestre."""
+    facts, found = figures_state.findings(v2)
+    if facts:
+        r.facts["figures"] = facts
+    for level, text, action in found:
+        r.add({"ok": OK, "warn": WARN}[level], "cifras", text, action)
+
+
 def _safety(r: Report, env: dict) -> None:
     mode = env.get("EIM_EXECUTION", "off")
     keys = sorted(k for k in env if k.startswith("EIM_") and k.endswith(("_KEY", "_SECRET")))
@@ -242,6 +251,7 @@ def run(v2: Path, data_dir: Path, backup_dir: Path, *, network: bool = True,
     else:
         r.add(WARN, "central", "comprobación sin red: no se consultó la fuente central")
     _tasks(r, v2.parent / "PLAN")
+    _figures(r, v2)
     _safety(r, env)
     return r
 
