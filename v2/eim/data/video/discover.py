@@ -8,16 +8,19 @@
 - **RSS de canal**: solo si la lista lo habilita (`rss_enabled`); en las pruebas de T62 respondió
   404 y no da duración ni idioma.
 
-Clave (del proyecto de Google del usuario): la variable `EIM_YOUTUBE_API_KEY` o, si no existe, el
-archivo `EIM_YOUTUBE_API_KEY_FILE` (por defecto `~/.eim/youtube_api_key.txt`, **fuera del repo**:
-no puede acabar en git ni en la copia entre equipos). Nunca se registra: los errores se redactan
-sin URL ni parámetros. Reintentos con espera creciente ante 429/5xx/red, ritmo mínimo
-entre llamadas, y cada canal falla por su cuenta.
+Clave (del proyecto de Google del usuario): la variable `EIM_YOUTUBE_API_KEY` y el archivo
+`EIM_YOUTUBE_API_KEY_FILE` (por defecto `~/.eim/youtube_api_key.txt`, **fuera del repo**: no puede
+acabar en git ni en la copia entre equipos) son candidatas. Gana la primera con forma de clave de
+Google (T229: una variable con un marcador tapó 18 días la clave buena del archivo). Nunca se
+registra: los errores se redactan sin URL ni parámetros. Reintentos con espera creciente ante
+429/5xx/red, ritmo mínimo entre llamadas, y cada canal falla por su cuenta, salvo la cuota o una
+clave rechazada, que paran la pasada.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -33,21 +36,51 @@ RSS = "https://www.youtube.com/feeds/videos.xml"
 KEY_ENV = "EIM_YOUTUBE_API_KEY"
 KEY_FILE_ENV = "EIM_YOUTUBE_API_KEY_FILE"
 DEFAULT_KEY_FILE = Path.home() / ".eim" / "youtube_api_key.txt"
+KEY_SHAPE = re.compile(r"AIza[0-9A-Za-z_-]{35}")
 QUOTA_REASONS = {"quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded"}
+KEY_REASONS = {   # `ErrorInfo.reason` de googleapis.com y sus equivalentes de `errors[].reason`
+    "API_KEY_INVALID", "API_KEY_EXPIRED", "API_KEY_SERVICE_BLOCKED",
+    "API_KEY_HTTP_REFERRER_BLOCKED", "API_KEY_IP_ADDRESS_BLOCKED", "SERVICE_DISABLED",
+    "keyInvalid", "keyExpired", "accessNotConfigured"}
+
+
+@dataclass(frozen=True)
+class KeyChoice:
+    """La clave elegida, de dónde sale y el aviso si se saltó una candidata (sin la clave)."""
+
+    key: str | None = field(repr=False)
+    source: str
+    warning: str | None = None
+
+
+def find_key(env: Mapping[str, str] | None = None) -> KeyChoice:
+    """Variable y archivo, en ese orden: gana la primera con forma de clave de la Data API
+    (`AIza` + 35). Si ninguna la tiene, la primera que haya, y decide Google."""
+    env = os.environ if env is None else env
+    cands = []
+    if key := env.get(KEY_ENV, "").strip():
+        cands.append((key, f"variable {KEY_ENV}"))
+    path = Path(env.get(KEY_FILE_ENV) or DEFAULT_KEY_FILE)
+    try:
+        if key := path.read_text(encoding="utf-8-sig").strip():
+            cands.append((key, f"archivo {path.name}"))
+    except OSError:
+        pass
+    if not cands:
+        return KeyChoice(None, "ninguna")
+    good = [c for c in cands if KEY_SHAPE.fullmatch(c[0])]
+    key, source = (good or cands)[0]
+    bad = [s for k, s in cands if not KEY_SHAPE.fullmatch(k)]
+    warning = None
+    if bad:
+        warning = (f"{' y '.join(bad)} sin forma de clave de la Data API (39 caracteres que "
+                   f"empiezan por AIza)" + (f": se usa {source}" if good else ""))
+    return KeyChoice(key, source, warning)
 
 
 def load_key(env: Mapping[str, str] | None = None) -> str | None:
-    """Clave de la variable o, si falta, del archivo; None si no hay ninguna (o es ilegible)."""
-    env = os.environ if env is None else env
-    key = env.get(KEY_ENV, "").strip()
-    if key:
-        return key
-    path = Path(env.get(KEY_FILE_ENV) or DEFAULT_KEY_FILE)
-    try:
-        key = path.read_text(encoding="utf-8-sig").strip()
-    except OSError:
-        return None
-    return key or None
+    """La clave de `find_key`; None si no hay ninguna (o es ilegible)."""
+    return find_key(env).key
 
 
 class QuotaExhausted(Exception):
@@ -56,6 +89,11 @@ class QuotaExhausted(Exception):
 
 class SourceError(Exception):
     """Error de la fuente ya redactado (sin clave ni URL)."""
+
+
+class KeyRejected(SourceError):
+    """Google rechaza la clave (inválida, caducada, restringida o API sin activar): igual en
+    todos los canales, así que la pasada se para."""
 
 
 @dataclass
@@ -77,16 +115,20 @@ class QuotaGuard:
 class YouTubeApi:
     def __init__(self, key: str, quota: QuotaGuard, client: httpx.Client | None = None, *,
                  min_interval_s: float = 0.2, retries: int = 3,
-                 sleep: Callable[[float], None] = time.sleep) -> None:
+                 sleep: Callable[[float], None] = time.sleep, key_source: str = "clave dada",
+                 key_warning: str | None = None) -> None:
         self._key, self.quota = key, quota
+        self.key_source, self.key_warning = key_source, key_warning
         self._client = client or httpx.Client(timeout=20.0)
         self._min, self._retries, self._sleep = min_interval_s, retries, sleep
         self._last = 0.0
 
     @classmethod
-    def from_env(cls, quota: QuotaGuard, **kw) -> YouTubeApi | None:
-        key = load_key()
-        return cls(key, quota, **kw) if key else None
+    def from_env(cls, quota: QuotaGuard, env: Mapping[str, str] | None = None,
+                 **kw) -> YouTubeApi | None:
+        c = find_key(env)
+        return cls(c.key, quota, key_source=c.source, key_warning=c.warning,
+                   **kw) if c.key else None
 
     def _get(self, endpoint: str, params: dict) -> dict:
         self.quota.spend(1)
@@ -102,9 +144,13 @@ class YouTubeApi:
             else:
                 if r.status_code == 200:
                     return r.json()
-                reason = _reason(r)
-                if r.status_code == 403 and reason in QUOTA_REASONS:
+                reasons = _reasons(r)
+                reason = reasons[0] if reasons else ""
+                if r.status_code == 403 and QUOTA_REASONS & set(reasons):
                     raise QuotaExhausted(f"{endpoint}: Google responde {reason}")
+                if KEY_REASONS & set(reasons):
+                    raise KeyRejected(f"{endpoint}: HTTP {r.status_code} {reason}: Google rechaza "
+                                      f"la clave ({self.key_source})")
                 err = SourceError(f"{endpoint}: HTTP {r.status_code} {reason}".strip())
                 if r.status_code not in (429, 500, 502, 503, 504):
                     raise err
@@ -154,12 +200,15 @@ class YouTubeApi:
         return out
 
 
-def _reason(r: httpx.Response) -> str:
+def _reasons(r: httpx.Response) -> list[str]:
+    """Motivos de Google, el más concreto primero: los `ErrorInfo` de `error.details[]` (p. ej.
+    `API_KEY_INVALID`) y luego `error.errors[].reason` (que entonces solo dice `badRequest`)."""
     try:
-        errs = (r.json().get("error") or {}).get("errors") or []
-        return str(errs[0].get("reason", "")) if errs else ""
-    except (ValueError, AttributeError):
-        return ""
+        err = r.json().get("error") or {}
+        rows = [*(err.get("details") or []), *(err.get("errors") or [])]
+        return [str(d["reason"]) for d in rows if isinstance(d, dict) and d.get("reason")]
+    except (ValueError, AttributeError, TypeError):
+        return []
 
 
 def rss_fetch(client: httpx.Client, channel_id: str) -> list[VideoMeta]:
@@ -185,13 +234,14 @@ class ChannelResult:
 
 def discover(channel_ids: list[str], api: YouTubeApi | None, rss: httpx.Client | None, *,
              max_pages: int, since_ms: int | None = None) -> list[ChannelResult]:
-    """Un resultado por canal; un fallo (o la cuota agotada) nunca tumba a los demás."""
+    """Un resultado por canal; un fallo nunca tumba a los demás. La cuota agotada o una clave
+    rechazada valen para todos: los canales que faltan quedan con ese motivo, sin llamadas."""
     out: list[ChannelResult] = []
-    exhausted: str | None = None
+    stop: str | None = None
     for ch in channel_ids:
         if api is not None:
-            if exhausted:
-                out.append(ChannelResult(ch, "youtube_api", False, error=exhausted))
+            if stop:
+                out.append(ChannelResult(ch, "youtube_api", False, error=stop))
                 continue
             before = api.quota.spent
             try:
@@ -201,10 +251,10 @@ def discover(channel_ids: list[str], api: YouTubeApi | None, rss: httpx.Client |
                     metas = [m for m in metas if m.published_at >= since_ms]
                 out.append(ChannelResult(ch, "youtube_api", True, metas, title,
                                          api.quota.spent - before))
-            except QuotaExhausted as exc:
-                exhausted = f"cuota agotada: {exc}"
+            except (QuotaExhausted, KeyRejected) as exc:
+                stop = f"cuota agotada: {exc}" if isinstance(exc, QuotaExhausted) else str(exc)
                 out.append(ChannelResult(ch, "youtube_api", False, units=api.quota.spent - before,
-                                         error=exhausted))
+                                         error=stop))
             except SourceError as exc:
                 out.append(ChannelResult(ch, "youtube_api", False, units=api.quota.spent - before,
                                          error=str(exc)))

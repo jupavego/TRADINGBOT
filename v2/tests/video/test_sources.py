@@ -86,7 +86,7 @@ def test_service_without_key_degrades_and_beats(tmp_path, monkeypatch):
     assert serve(tmp_path, test_watchlist(), every_s=60, once=True) == 1
     beat = json.loads((tmp_path / "video" / "heartbeat.json").read_text(encoding="utf-8"))
     assert beat["state"] == "sin_fuente" and "EIM_YOUTUBE_API_KEY" in beat["error"]
-    assert beat["watchlist"] == "v2"
+    assert beat["watchlist"] == test_watchlist().version   # la vigente (T230: v3)
 
 
 def test_key_comes_from_env_first_then_from_a_file_outside_the_repo(tmp_path):

@@ -14,11 +14,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 VERSIONS = Path(__file__).resolve().parent / "versions"
-DEFAULT = "watchlist_v2"
+DEFAULT = "watchlist_v3"
 
-Permission = Literal["ninguno", "propio", "escrito"]
+Permission = Literal["ninguno", "lista", "propio", "escrito"]
 """Permiso para transcribir (T62): `propio` = canal del usuario (captions.download de la API
-oficial) · `escrito` = permiso escrito del autor · `ninguno` = solo metadatos, nunca a la cola."""
+oficial) · `escrito` = permiso escrito del autor · `lista` = canal elegido por el usuario en la
+lista, con la postura de YouTube del 2026-11-20 (T230; límites en `docs/SEGURIDAD.md`) ·
+`ninguno` = solo metadatos, nunca a la cola."""
 
 
 class _Frozen(BaseModel):
