@@ -33,8 +33,10 @@ PUBLISHED = {
         "b7659f79ce4a6f031b564834ba09bf73dcd06c7d07127770bfcae82faff094a1",
     "video/versions/watchlist_v1.json":  # T64: canales, temas y presupuesto del catálogo
         "9fca832a728b60e1a37bbbde519508c52dcda9098886187c9277dc740082e838",
-    "video/versions/watchlist_v2.json":  # T64: los mismos canales, ids comprobados (vigente)
+    "video/versions/watchlist_v2.json":  # T64: los mismos canales, ids comprobados
         "d72cbfb232eb74fcd7ed1d52fbaecc3573e99ce566154dcb75b3da1943ae6641",
+    "video/versions/watchlist_v3.json":  # T230: permiso «lista», postura del 20-nov (vigente)
+        "6af062b4f070b749f08879e5a7d035adc96652ac22054dd16a2bbaa3d479bb49",
 }
 
 

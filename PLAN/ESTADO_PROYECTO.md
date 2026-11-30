@@ -179,9 +179,12 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
 
 ## 3. Problemas conocidos sin resolver
 
-- **El catálogo de video de T64 no descubre nada (visto en T65, 2026-11-29).** Las 4 consultas `channels`
-  de `watchlist_v2` devuelven HTTP 400 `badRequest` (latido `caido` en `v2/data/video/heartbeat.json`) y la cola
-  está vacía, así que T65 solo se ha probado con un archivo aportado. Además, el entorno de motores
+- **Video: catálogo y cola arreglados en el PR #400 (T229 y T230), pendientes de fusionar.** Desde el
+  11-nov el catálogo no descubría nada: la variable de usuario `EIM_YOUTUBE_API_KEY` tiene un marcador que
+  tapaba la clave buena de `~/.eim/youtube_api_key.txt` (T229). Y la cola descartaba los 4 canales como
+  `sin_permiso` por la postura del 7-nov (T230: `watchlist_v3`, postura del 20-nov). El hueco del 11 al 29-nov
+  ya está relleno en el catálogo vivo (2026-11-30). Lo demás entra al fusionar y **reiniciar el servicio de
+  video**, que hasta entonces sigue `caido` (◆ del usuario); conviene borrar esa variable. Además, el entorno de motores
   (`C:\eim-localai\venv`) trae DuckDB 2.0 y el principal 1.5.6: toda base que cree el primero debe ir por
   `eim.data.duck.connect_compat` o el segundo no la abre (falta `data/video/visual.duckdb` de T66, BACKLOG T65 (9)).
 

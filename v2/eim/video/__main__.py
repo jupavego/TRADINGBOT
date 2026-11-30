@@ -67,6 +67,9 @@ def cmd_discover(cat: VideoCatalog, wl: W.Watchlist, a) -> int:
     api, rss = sources(cat, wl, now)
     since = _ms(a.since) if getattr(a, "since", None) else None
     kind = "backfill" if a.cmd == "backfill" else "discover"
+    if api is not None:   # de dónde sale la clave, nunca la clave (T229)
+        print(f"clave: {api.key_source}" + (f" · aviso: {api.key_warning}"
+                                            if api.key_warning else ""))
     res = run_discover(cat, wl, now, api, rss, channels=a.channel or None, since_ms=since,
                        kind=kind, mode="historico" if kind == "backfill" else "vivo")
     for c in res["channels"]:

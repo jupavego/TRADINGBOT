@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-30T10:32:46",
+ "generated": "2026-11-30T10:42:14",
  "phases": [
   {
    "n": 0,
@@ -169,7 +169,9 @@ window.EIM_STATUS = {
     "T68",
     "T69",
     "T70",
-    "T71"
+    "T71",
+    "T229",
+    "T230"
    ]
   },
   {
@@ -3614,6 +3616,30 @@ window.EIM_STATUS = {
     "machine": "juanpablo-cpu",
     "needs": "Correr v2\\scripts\\t228_interruptor.ps1 y, tras el siguiente cierre de 4h, -SoloComprobar"
    }
+  },
+  {
+   "id": "T229",
+   "title": "El catálogo de video no descubre nada: la clave que llega a Google no es la clave",
+   "deps": [
+    "T64"
+   ],
+   "state": "done",
+   "notes": "**Hecha 2026-11-29 (pedida por la sesión de T65); entra al fusionar y reiniciar el servicio de video (◆ del usuario).** Causa: la variable de usuario `EIM_YOUTUBE_API_KEY` tiene un marcador, no una clave, y tapaba la del archivo (`API_KEY_INVALID` desde el 11-nov 18:09 UTC, 1 704 fallos). `eim/data/video/discover.py`: `find_key` elige la candidata con forma de clave y avisa sin mostrarla (`key_source`/`key_warning` en el latido y en `discover`); `KeyRejected` lee los `ErrorInfo` de `details[]` y para la pasada. `tests/video/test_key.py` con la respuesta grabada. Pasada real: 4/4 canales, +149 videos, sin duplicados; la cola sigue sin pendientes hasta una `watchlist_v3` (◆, BACKLOG T229).",
+   "effort": "bajo",
+   "phase": 14
+  },
+  {
+   "id": "T230",
+   "title": "La cola de video aplica la postura de YouTube del 20-nov: watchlist_v3",
+   "deps": [
+    "T64",
+    "T65",
+    "T229"
+   ],
+   "state": "progress",
+   "notes": "**Abierta 2026-11-30 (◆ delegada por el usuario).** Detalle en `PLAN/T230.md`.",
+   "effort": "bajo",
+   "phase": 14
   }
  ]
 };

@@ -2,7 +2,7 @@
 (`eim.video.relevance`).
 
 Descargar NO es parte de esto: la cola solo dice qué procesar y en qué orden, y T65 solo puede
-tomar videos con permiso de transcripción (T62).
+tomar videos con permiso de transcripción (T62): desde T230, los canales de la lista vigente.
 """
 
 from __future__ import annotations
