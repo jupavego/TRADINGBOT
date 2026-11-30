@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-30T10:42:14",
+ "generated": "2026-11-30T10:54:30",
  "phases": [
   {
    "n": 0,
@@ -3636,8 +3636,8 @@ window.EIM_STATUS = {
     "T65",
     "T229"
    ],
-   "state": "progress",
-   "notes": "**Abierta 2026-11-30 (◆ delegada por el usuario).** Detalle en `PLAN/T230.md`.",
+   "state": "done",
+   "notes": "**Hecha 2026-11-30 (◆ delegada por el usuario), en `main` desde el #400 y en vivo desde las 15:21 UTC.** Permiso `lista` y `eim/video/versions/watchlist_v3.json`, igual a v2 salvo ese permiso en los 4 canales. Servicio de video relanzado con el código nuevo y sin la variable de marcador: `ok`, 4/4 canales, v3, clave del archivo y **37 pendientes**, que llenan las 4 h de cómputo de hoy. Gate `gate-t230`: 4 878 pasan, 13 saltadas. Detalle en `PLAN/T230.md`.",
    "effort": "bajo",
    "phase": 14
   }
