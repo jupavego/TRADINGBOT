@@ -26,6 +26,7 @@ Contrato central: `Agent.run(MarketSnapshot) -> AgentReport` (sesgo −1..+1, co
 - Tests sin red (fixtures en `tests/fixtures/`). Tests de regresión contra el legado al migrar.
 - Nunca presentar datos asumidos como reales: toda cifra expone su `source` y su cobertura real.
 - Toda cifra que sostenga una decisión pasa antes por datos sin señal: se declara en el registro de nulidades (`eim/analytics/nulls/registry.py`) y, sin nulidad pasada, sale «sin nulidad» y no decide ni cierra una tarea (T216, `v2/docs/MEDIDAS.md`).
+- Toda cifra que sostenga una decisión vinculante entra en el inventario `v2/reports/cifras/inventario.json` al cerrar la tarea que la produce (valor, fecha, commit, comando exacto, datos, nulidad; `python -m eim.analytics.figures check` y `render` → `PLAN/CIFRAS.md`). Una cifra «sin fuente» o «artefacto» no se cita para cerrar nada ni para mantener una decisión cerrada: la decisión sigue por la ◆ del usuario (T218). Re-derivar: `python -m eim.analytics.figures verify`.
 - La proyección de precio es SIEMPRE probabilística (3 escenarios con probabilidad + bandas); jamás una línea única sin incertidumbre. Las velas proyectadas se etiquetan "simuladas".
 - Los LLM solo informan (`agents/context`). Riesgo y ejecución son código determinista con poder de veto.
 - Toda vista de plan/operación muestra el modo: Análisis, Simulado o Testnet. Sin dinero real hasta superar la puerta de edge (T27) y semanas de paper trading (T31).
