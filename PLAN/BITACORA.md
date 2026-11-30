@@ -4849,3 +4849,13 @@ pm run build.
 - **Abierto:** BACKLOG T230 (1): `transcribe-queue` no se programa sola. Nada relanza el servicio de video si se cae: solo `servicio_continuo.ps1`, al encender el equipo.
 - **En curso:** nada.
 - **Siguiente paso:** fusionar este PR de cierre (◆ del usuario). La sesión de T65 ya puede tomar videos reales de la cola.
+
+## 2026-11-30 · T65 cierre — los videos de YouTube de la aceptación (☑)
+
+- **Hecho:** T65 ☑. En el entorno de motores se instalaron con hash `yt-dlp` 2026.10.26 (+ `yt-dlp-ejs` 0.8.0) y `youtube-transcript-api` 1.2.4: tres ruedas de Python puro, sin dependencias nuevas, y `pip check` y `pip-audit` limpios para las tres. El único aviso es `soupsieve` 3.0.4, que trae `yfinance` y tiene una CVE (BACKLOG). Los videos se eligieron por las pistas que publican, con consultas que solo listan (una por video, 15 s entre ellas, 8 videos): `X7pEDGPmH2Y` (Coin Bureau, humanos en inglés) y `mPDwkBYWJo8` (Benjamin Cowen, solo automáticos). Los dos salen `ok` desde los subtítulos: 88 y 299 segmentos, cobertura 99,4 % y 99,5 %, 0 s de cómputo. Tiempos comprobados contra el audio real, bajado con `yt-dlp` aislado (9,3 y 10,8 MB, ya borrados): lo oído está en su segundo el 95–100 % y el 80–100 %, frente al 0–21 % a +60 s.
+- **Visto en la corrida:** (1) La cola no activa el entorno de motores, así que el `yt-dlp` instalado ahí no estaba en el `PATH` del trabajo; `isolated.which` lo busca ahora también junto al Python que corre. (2) 8 videos de Benjamin Cowen tienen `en-US` en el catálogo, y YouTube etiqueta la pista `en`. Con `[en-US, es, en]` se habría tomado la traducción automática al español, que YouTube publica como pista «automática». Ahora, con el idioma conocido, se piden solo ese y su base, y el ASR recibe la base (whisper no admite `en-US`). (3) Abrir el catálogo de T64 con DuckDB 2.0 no cambia su formato: comprobado en una copia, que 1.5 siguió abriendo con todas sus filas.
+- **Archivos:** `v2/eim/data/video/{isolated,transcribe}.py`, `v2/tests/video/transcript/{helpers,test_isolated,test_transcribe}.py`, `v2/docs/OPERACION.md` (§2 y §7), `PLAN/{STATUS,BACKLOG,ESTADO_PROYECTO,BITACORA}.md`.
+- **Pruebas:** las de transcripción (45) con `priority run batch`; gate completo por la cola (`gate-t65-cierre`): GATE_PENDIENTE.
+- **Abierto:** BACKLOG T65, puntos (2)–(9) del 29-nov y (2)–(5) del 30-nov. `transcribe-queue` no se programa sola (BACKLOG T230 (1)).
+- **En curso:** nada.
+- **Siguiente paso:** fusionar el PR de cierre (◆ del usuario).
