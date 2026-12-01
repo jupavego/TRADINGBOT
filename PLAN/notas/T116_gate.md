@@ -166,3 +166,60 @@ reiniciar nada.
 
 Al pararlos hay que quitar antes la tarea del vigilante: relanza solo lo que lleve más de 10 min
 parado (`docs/RUNBOOK.md` §parada; `scripts/detener_servicio.ps1 -Todo`).
+
+## 2026-11-30 · `juanpablo-cpu` · tres gates seguidos con el equipo descargado: cierre
+
+Con el permiso del usuario, los servicios estuvieron parados de **16:03 a 17:37 UTC**. La parada
+empezó justo después de la decisión de 4 h de las 16:00 y acabó antes de la de las 20:00. Antes se
+desactivó la tarea `EIM - vigilante del conjunto` (`Disable-ScheduledTask`) y se reactivó al
+terminar, tal como estaba. `detener_servicio.ps1 -Todo` dejó dos servicios en pie, la interfaz
+(Vite) y el servicio de video (`eim.video run`), que se pararon a mano: `PLAN/BACKLOG.md`
+T116 (2026-11-30). Los gates fueron por la cola (IDLE, `--retry-paused 1`, `--min-ram-mb 1500`),
+con el Python del venv y `--durations=10`. Esperaron detrás de tres trabajos de otras sesiones, que
+también terminaron con los servicios parados.
+
+| Gate | Trabajo | Commit | Resultado | Duración | Pausas | Pico RAM |
+|---|---|---|---|---|---|---|
+| 1 | `20261130-160408-gate-t116-descargado-1-b47c` | `beecfa0` → `53415f9`¹ | verde: 4 899 pasan, 13 omitidas | 1 451 s (24 min 11 s) | 0 | 560 MB |
+| 2 | `20261130-160411-gate-t116-descargado-2-d92a` | `53415f9` | verde: 4 933 pasan, 13 omitidas | 1 376 s (22 min 56 s) | 0 | 628 MB |
+| 3 | `20261130-160414-gate-t116-descargado-3-011d` | `53415f9` | verde: 4 933 pasan, 13 omitidas | 1 421 s (23 min 41 s) | 0 | 579 MB |
+
+`ruff check eim tests`, limpio al empezar (`beecfa0`) y al acabar (`53415f9`). El equipo durante
+los tres, con una muestra por minuto: CPU al 45 % de media (el propio gate), RAM libre entre 6,3 y
+7,2 GB y ningún otro trabajo pesado, porque la cola corre uno a la vez.
+
+¹ El icono de la bandeja trajo a `main` el #406 (T218) a las 16:49, cuando el gate 1 llevaba 23 min.
+Sus pruebas ya estaban recogidas e importadas, así que corrió el código de `beecfa0` salvo lo que se
+lanza en subprocesos. Para los gates 2 y 3 se paró el icono, que se relanza con los servicios, y
+`main` no se movió: los dos son del mismo commit.
+
+**Con y sin servicios, hoy** (misma cola, IDLE). Con los servicios en marcha, el gate tardó 1 631 s
+(`gate-t230`, sin pausas), 2 001 s (`gate-t221`, sin pausas) y 2 036 s (`gate-t226-cierre`, una
+pausa de 130 s), o sea 27–34 min. Con el equipo descargado, 23–24 min. En octubre eran 11 min con
+los servicios, pero la suite ha pasado de 2 373 a 4 946 pruebas.
+
+Las 10 más lentas, en los gates 1 · 2 · 3 («—»: fuera de las 10 de esa corrida; en la 2 entran dos
+variantes más de `test_trail`, con 14,6 y 13,5 s):
+
+| Prueba | 1 | 2 | 3 |
+|---|---|---|---|
+| `api/test_obs_api::test_queries_over_100k_events_stay_within_the_threshold` | 55,2 s | 46,8 s | 52,1 s |
+| `backtest/test_backtest_e2e::test_full_pipeline_report_is_reproducible` | 45,1 s | 36,6 s | 42,4 s |
+| `backtest/test_vrm::test_metrics_match_legacy` (preparación) | 44,7 s | 34,2 s | 39,2 s |
+| `legacy/test_golden::test_matches_golden[frm_brm_irm]` | 36,6 s | 32,6 s | 36,2 s |
+| `legacy/test_golden::test_frm_reproduces_csv_historical_columns` | 36,2 s | 32,2 s | 34,1 s |
+| `analytics/test_t216_nulls::test_cada_medida_da_frente_a_su_nulidad_lo_que_declara[t221_pesos_regimen]` | 33,0 s | 24,5 s | 28,4 s |
+| `bots/test_jesse_examples::test_no_lookahead_truncating_future_candles_keeps_the_stance` | 18,4 s | 16,3 s | 18,2 s |
+| `agents/calendar/test_event_study::test_report_cli` | 14,1 s | — | 15,0 s |
+| `operation/test_proc_access::test_the_stop_script_stops_watchdogs_first_and_only_what_was_asked` | 13,1 s | — | 13,3 s |
+| `paper/exits/test_trail::test_on_a_random_walk_without_costs_the_expectancy_is_zero[M3-<lambda>-True]` | 12,2 s | 13,8 s | 12,3 s |
+
+**Más de un minuto:** ninguna. La más lenta, la del observatorio (47–55 s), hace a propósito 3
+rondas de ≥ 100 consultas (§2026-11-02).
+
+**Entregable 6 cumplido y T116 ☑.** Las dos condiciones tienen sus tres verdes seguidas: con los
+servicios en marcha, las del 2026-10-24 (más tres con carga añadida), que la ◆ del 2026-11-20 da por
+buenas; con el equipo descargado, las de hoy. No se ha cambiado ningún umbral de `thresholds.py` ni
+se ha borrado ni saltado ninguna prueba. En `juanpablo-cpu` los gates por la cola con los servicios
+en marcha salen verdes a diario (`gate-t221`, `gate-t226-cierre` y `gate-t230`, 29 y 30-nov), aunque
+son de ramas distintas. Ollama generando queda como medición aparte (◆ 2026-11-20).

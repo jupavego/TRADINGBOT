@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-11-30T11:27:41",
+ "generated": "2026-12-01T09:45:48",
  "phases": [
   {
    "n": 0,
@@ -1946,30 +1946,11 @@ window.EIM_STATUS = {
     "T72",
     "T73"
    ],
-   "state": "progress",
-   "notes": "`tests/conftest.py` retira toda `EIM_*` del equipo (las opcionales, en `tests/opt_in.py`), fija DuckDB/avisos y **corta la red** (`tests/offline.py`): el ciclo de operación descargaba 30 días de liquidaciones por prueba (~20 s c/u, la causa de los > 25 min). `tests/perf.py` mide con calentamiento y ≥ 100 muestras (mismo umbral, mismo índice); 10 pruebas `perf` siguen en el gate; `test_leaders` aísla `EIM_MACHINE`. Gate 25 min 29 s con 1 fallo → **6 corridas verdes seguidas**: 3 con servicios + CPU a medias + `EIM_*` hostiles (~19–20 min) y 3 con solo los servicios (~11 min); ninguna prueba > 60 s sin carga. Cierre en `PLAN/notas/T116_gate.md`. **Pendiente:** 3 corridas con el equipo descargado y 3 con Ollama real en el equipo de referencia (aquí no hay Ollama y parar los servicios rompe T31/T78). **2026-10-31, `juanpablo-cpu` (Ollama `qwen3:4b` generando sin parar, servicios en marcha):** 3 corridas seguidas del gate el 2026-10-31, de 00:32 a 03:38 UTC, con 324 generaciones de Ollama (~35 s cada una) en paralelo: `ruff` limpio en las 3; `pytest` **no verde**: 2 fallos en 63,8 min, 1 en 36,2 min y 10 en 85,8 min (2 415 pasadas). Fallan `test_emit::test_cycle_overhead_within_budget_even_if_disk_fails` (las 3), `test_obs_api::test_queries_over_100k_events_stay_within_the_threshold` (1.ª y 3.ª) y, solo en la 3.ª, `test_emit::test_two_processes_do_not_corrupt_lines[True]`, `test_hft_risk::test_decision_cost_p99_fits_the_latency_budget_fraction`, 3 de `test_service_heartbeats` (escáner y ejecutor de arbitraje, sincronización de experiencia) y 3 de `test_paper_api` (resumen, backtest, señales en vivo). Los 11 casos pasan aislados en 63 s con los servicios en marcha: son sensibles a la carga, no reproducen sin ella. Falta: decidir si el gate debe aguantar Ollama generando (margen de las pruebas con plazo) y 3 corridas con el equipo descargado (servicios parados; ◆ permiso, rompe la captura de T78). **2026-11-02 (gate en IDLE por la cola de T127):** las pruebas `perf` miden en prioridad NORMAL (por debajo de la captura) y con la mediana de 3 rondas, y las que esperaban plazos fijos cortos esperan hasta que se cumple. Con carga sintética, `main` falla `test_obs_api` y la rama pasa 3/3; mismos umbrales, ninguna prueba saltada (`PLAN/notas/T116_gate.md`). Tres gates por la cola: 2 verdes y 1 fallo por una pausa de la cola (un plazo de reloj caducó con el gate congelado) → `jobs submit --retry-paused 1` en el gate. Faltan las 3 corridas con el equipo descargado (tras T78). **◆ resuelta (usuario, 2026-11-20): Ollama generando no es condición de verde**; sus corridas quedan como medición aparte en `PLAN/notas/T116_gate.md` (los 11 casos que fallaron el 31-oct pasan aislados en 63 s con los servicios en marcha: son plazos de reloj con el equipo al límite, no lógica). Se exige verde **con los servicios en marcha**, ya cumplido 6 veces. **Queda solo** lo del entregable 6 en su otra mitad: 3 corridas seguidas con el equipo descargado, **el 2026-11-28** (◆ del usuario: no antes, porque parar los servicios corta el bróker simulado de T31 —cierra el 27-nov— y T143, reinicia el servicio de líderes en mitad de la semana de medición de T178 y deja sin medir una hora a T187, T188 y T189; hay que quitar antes la tarea del vigilante, que relanza lo parado más de 10 min).",
+   "state": "done",
+   "notes": "**HECHA 2026-11-30 en `juanpablo-cpu`: 3 gates seguidos verdes con el equipo descargado.** Servicios parados de 16:03 a 17:37 UTC, con permiso del usuario; por la cola en IDLE: 4 899–4 933 pasan, 0 fallos, 23–24 min cada uno, sin pausas. Con las 6 verdes con los servicios en marcha del 2026-10-24, cumplen el entregable 6 (Ollama generando es medición aparte, ◆ 2026-11-20). Sin tocar umbrales ni saltar pruebas: `tests/conftest.py` aísla `EIM_*`, DuckDB y la red; `tests/perf.py` mide con calentamiento, ≥ 100 muestras y la mediana de 3 rondas en prioridad NORMAL; el gate va con `jobs submit --retry-paused 1`. Ninguna prueba pasa de 60 s; con los servicios, el gate tarda 27–34 min. Cierre y las 10 más lentas en `PLAN/notas/T116_gate.md`.",
    "effort": "medio",
    "phase": 20,
-   "goal": "Que `python -m ruff check eim tests && python -m pytest -q` dé el mismo resultado en el equipo del usuario, en el del colaborador y con el equipo cargado. Hoy no: la prueba de rendimiento del observatorio falla por milisegundos y la suite completa puede tardar más de 25 minutos con Ollama y los recolectores activos (`PLAN/notas/DIAGNOSTICO_ESTABILIDAD_2026-10-22.md` §B). Un gate que falla por el equipo enseña a ignorarlo.",
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "3 corridas del gate con los servicios parados: ya cerraron T31, T143 y la semana de T178; falta tu permiso para parar los servicios",
-     "when": "ya"
-    }
-   ],
-   "track": {
-    "start": null,
-    "end": null,
-    "milestone": "3 corridas con los servicios parados",
-    "progress": "Portátil: 6 corridas verdes · juanpablo-cpu: faltan 3 con los servicios parados",
-    "requires": [
-     "PC encendido",
-     "tu decisión ◆"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Ya cerraron T31, T143 y la semana de T178. Falta tu permiso para parar los servicios ≈ 1 h (antes hay que quitar la tarea del vigilante, que relanza lo parado): esa hora queda sin medir en T187, T188 y T189"
-   }
+   "goal": "Que `python -m ruff check eim tests && python -m pytest -q` dé el mismo resultado en el equipo del usuario, en el del colaborador y con el equipo cargado. Hoy no: la prueba de rendimiento del observatorio falla por milisegundos y la suite completa puede tardar más de 25 minutos con Ollama y los recolectores activos (`PLAN/notas/DIAGNOSTICO_ESTABILIDAD_2026-10-22.md` §B). Un gate que falla por el equipo enseña a ignorarlo."
   },
   {
    "id": "T117",
@@ -3434,8 +3415,8 @@ window.EIM_STATUS = {
     "T175",
     "T212"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** §0 de la skill `eim-auditoria` resume 158 tareas en **12 decisiones vinculantes**, cada una con su cifra (0 de 520 versiones en T137, 87 variantes en T134, ECE 0,024 en T160, familia de Holm 841 en T49, −0,180 % en T212 §5) y **ninguna lleva el comando que la reproduce**; la de T212 §5 resultó ser un artefacto. Pide un inventario (`PLAN/CIFRAS.md` + `v2/reports/cifras/`) con valor, fecha, commit, comando y nulidad (T216), un `figures verify` que recalcule lo recalculable, que lo «sin fuente» **no pueda citarse para cerrar nada**, el saneamiento del caso T212 §5 y que cerrar una tarea con cifra que decida obligue a registrarla. Ficha `PLAN/T218.md`.",
+   "state": "done",
+   "notes": "**Hecha 2026-11-30: las cifras de §0 de la skill `eim-auditoria`, inventariadas y re-derivables.** **(1) Inventario** `v2/reports/cifras/inventario.json` (índice generado `PLAN/CIFRAS.md`, `python -m eim.analytics.figures render`): las **14** decisiones de §0 (eran 12; T215 y T216 añadieron dos) y **19** cifras con valor, unidad, fecha, commit, comando exacto, datos, equipo, nulidad de T216 y estado — 4 **re-derivables** (signo de las puertas de 15m y 1h y giros de las lentas, T215 §6, desde las velas del disco), 8 **con coste** (T134, T137, T139, T160, T27: rehacerlas exige su banco en `juanpablo-cpu`; `verify` comprueba su informe), 4 **vivas** (funding de 12 m, días de L2 propio, bruto del libro frente a su costo, muestra efectiva: las re-deriva cada auditoría), 3 **artefactos**; ninguna «sin fuente». 6 decisiones no tienen cifra (M8, `AUTO_ADAPT`, universo, cierre de T31, nulidad, foco): las sostiene la ◆ o la regla, y así lo dice §0. **(2) Re-derivación** `python -m eim.analytics.figures verify` (`eim/analytics/figures/`: `inventory`, `recipes`, `verify`, `render`): recalcula, comprueba registros y condiciones e informa de los desvíos en `v2/reports/cifras/verificacion_<fecha>.md`; ligero, sale 1 con un desvío. Primera, en la portátil: 4 coinciden · 3 no citables · 8 registro coincide · 3 condición se mantiene · 1 recalculada (las re-derivables: `t215_signo_puerta_15m` coinciden, `t215_signo_puerta_1h` coinciden, `t215_giros_1h` coinciden, `t215_giros_4h` coinciden); sin desvíos. **(3) Consecuencia:** columna «Cifra (T218)» en §0 de la skill con el estado de cada cifra; «sin fuente» o «artefacto» no se citan para cerrar ni mantener nada (la decisión sigue por la ◆); un desvío no reabre nada. **(4) T212 §5 saneado:** −0,180 %, +0,455 % y +0,234 % como **artefacto** (detectado 2026-11-26, enlaces a T215 §6 y T216), sustituidos por `t215_signo_puerta_15m`/`_1h` (nulidad `t215_signo_puerta`). **(5) Protocolo:** regla en `CLAUDE.md`, paso 5 de la skill y `v2/docs/MEDIDAS.md`; `python -m eim.continuity check` (área «cifras», `eim/continuity/figures_state.py`) avisa de toda cifra citable sin re-derivar en más de 92 días. **(6) Pruebas** `tests/analytics/test_t218_figures.py` y `test_t218_verify.py` (formato, §0 = inventario, índice al día, desvío detectado, «releer» ≠ «re-derivar», condición viva, datos perdidos, antigüedad, consola). Ventana de T215 §6: horas de inicio que reproducen las 8 cifras: 2026-08-20T12:00:00+00:00. **Gate:** pytest: 4908 pasadas, 37 omitidas, 1 fallo de tiempo ajeno a T218 (test_emit::test_cycle_overhead, 60,8 ms > 50 ms con el equipo cargado, como en T66), re-corrido aparte en verde (intento 1). Sin tocar `ExecParams.htf`, `vetoes.py`, `params_fingerprint`, el libro ni T31; T139 P1 y T145 D siguen. BACKLOG T218.",
    "effort": "medio",
    "phase": 33
   },
@@ -3560,28 +3541,10 @@ window.EIM_STATUS = {
     "T127",
     "T141"
    ],
-   "state": "progress",
-   "notes": "**Abierta, diagnosticada y con la ◆ aplicada el 2026-11-28; falta verificar 24 h.** El pool no paginado marcaba **4 143 MB** con 9 días encendido (normal 200–500): RAM que no se pagina ni sale en ningún proceso. Culpable: el servicio `ICEsoundService` (`ICEsoundService64.exe`, ICEpower 1.0.0.35 de 2018, vino con el Realtek HD Audio 6.0.1.8531), con **2,30 millones de identificadores abiertos** que crecen a **2,86/s** constantes desde el arranque. Cada uno retiene ~770 B en `KSoh` (`ks.sys`) y `PcCr`/`KsoO`/`PcIc` (`portcls.sys`), más el objeto de archivo: ≈ 400 MB/día de pool. Los controladores no fallan, y NVIDIA (`NVRM` 52 MB) y la red (24 MB) quedan descartados. Medido sin descargar nada (`NtQuerySystemInformation`, la consulta de `poolmon`). `data/usage` guarda ahora `pool_nonpaged_mb`, `pool_paged_mb` y `handles` (`usage_win.kernel_pools`, cuando el servicio `usage` se reinicie), y `v2/scripts/pool_etiquetas.py` repite la lectura. **◆ RESUELTA por el usuario: «Desactivarlo».** Desde las 19:45:07 UTC el servicio está parado y con inicio `Disabled` (PowerShell elevado; el usuario aceptó el UAC). En 10 s, los identificadores del equipo bajaron de 2,46 millones a 158 000, el pool etiquetado de 2 124 a 444 MB, el contador del pool no paginado de 4 129 a ~1 970 MB (≈ 3,6 GB menos de comprometida por cuenta; la RAM libre no sirve como medida porque la API se reinició sola un minuto antes, tras el #394). **Siguiente:** verificarlo desde el 2026-11-29 19:45 UTC (¿baja el resto o hace falta reiniciar el equipo?). El sonido sigue funcionando sin el servicio (lo confirmaste el mismo día). Gate por la cola (`gate-t226`): 4 812 pasan, 13 saltadas, 0 fallos. Ficha `PLAN/T226.md`, nota `PLAN/notas/T226_pool_no_paginado.md`",
+   "state": "done",
+   "notes": "**HECHA 2026-11-30: el pool no paginado queda por debajo de 1 GB.** Culpable: el servicio `ICEsoundService` (`ICEsoundService64.exe`, ICEpower 1.0.0.35 de 2018, del Realtek HD Audio 6.0.1.8531), que abre 2,86 identificadores/s sin cerrarlos (~770 B de pool cada uno en `KSoh`/`PcCr`/`KsoO`/`PcIc`, ≈ 400 MB/día): con 9 días encendido el pool marcaba 4 143 MB (normal 200–500). ◆ del usuario: desactivado el 28-nov (bajó a ~2 GB al momento) y reactivado el 29-nov, por cortes en el sonido analógico, con un reinicio diario a las 04:00 hora local. Verificado el 30-nov: en 3 766 muestras de `data/usage` desde el 29-nov 04:59 UTC el pool nunca pasó de 633 MB (hoy 510, con 357 etiquetados), el reinicio nocturno vacía la fuga (09:00 UTC: 245 848 → 103 575 identificadores) y el hueco de fragmentación se fue con los reinicios del 29-nov, así que la ventana de reinicio no hizo falta. `data/usage` guarda `pool_nonpaged_mb`, `pool_paged_mb` y `handles` (`usage_win.kernel_pools`) y `v2/scripts/pool_etiquetas.py` repite la lectura de `poolmon`. En BACKLOG: el driver sin ICEsound (arreglo de fondo), la alerta del pool, un `find.exe` que la noche del 30-nov subió el pool paginado a 3,1 GB y el apagón del 29-nov. Gate por la cola (`gate-t226-cierre`): 4 871 pasan, 13 saltadas, 0 fallos (34 min, una pausa de 130 s por RAM). Ficha `PLAN/T226.md`, nota `PLAN/notas/T226_pool_no_paginado.md` §10",
    "effort": "bajo",
-   "phase": 21,
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Verificar el pool no paginado 24 h después de desactivar ICEsoundService (desactivado el 2026-11-28 19:45 UTC; PLAN/notas/T226_pool_no_paginado.md §7); el sonido ya está confirmado",
-     "when": "2026-11-29"
-    }
-   ],
-   "track": {
-    "start": "2026-11-28T19:45Z",
-    "end": "2026-11-29T19:45Z",
-    "milestone": "verificación a las 24 h",
-    "progress": "◆ «Desactivarlo» aplicada el 28-nov 19:45 UTC: el pool bajó de 4,1 a ~2 GB al momento",
-    "requires": [
-     "PC encendido"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Nada hasta el 29-nov 19:45 UTC; luego, pídeme medir el pool (¿baja el resto o hace falta reiniciar el equipo?)"
-   }
+   "phase": 21
   },
   {
    "id": "T228",

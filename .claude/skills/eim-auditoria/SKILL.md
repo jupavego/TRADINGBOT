@@ -13,22 +13,32 @@ en un cambio directo.
 
 Esto resume 158 tareas. Si un hallazgo choca con una línea de esta tabla, se informa como dato y no se propone.
 
-| Tema | Decisión vigente | Dónde |
-|---|---|---|
-| Para qué sirve el sistema | **D, solo análisis** (2026-11-10). Nada de operar con edge salvo que salte un disparador | T145, `reports/t145_clase_de_ventaja.md` |
-| Entradas direccionales | Cerrada con **P1** (vinculante, fecha límite 2027-05-06). Reabrir exige una fuente con ≥ 1 año de historia propia | T139 |
-| Salidas | Ninguna de 87 variantes se adopta; la escalera sigue | T134 |
-| Apartar el stop / filtrar por costo | Cerrada: 0 de 520 versiones | T137 |
-| M8 | Se **mide** en papel (A/B), no se adopta; veredicto ≥ 2026-12-06 | T135 |
-| Qué se adapta solo | **Solo costo y riesgo**, con umbral escrito en `AUTO_ADAPT` (`eim/paper/t143_config.py`) y en la corrida aparte `t143` | T143, memoria «automejora acotada» |
-| Universo de resultados | Libro de los 4 perfiles, vivas, con peso, **sin `retro`** (`counts_as_result`) | T144 |
-| Al cerrar T31 (2026-11-27) | Encender `risk_includes_costs` y el freno gradual; decidir si la variante t143 pasa a oficial | `PLAN/T31.md`, T136 |
-| Dinero real | Imposible: puerta T27 no pasa | T27, T31 |
-| Puerta alternativa | ◆ **cerrada por el usuario** (2026-11-26): no se pre-registra, ni en sombra. Las puertas lentas giran 3 y 1 vez en 98 d: nada medible | T215, BACKLOG T159 |
-| Nulidad obligatoria | Una cifra **sin nulidad pasada** (columna «Nulidad (T216)» y §7 del informe) no sostiene una decisión ni cierra una tarea: se informa y nada más | T216, `v2/docs/MEDIDAS.md` |
-| Multiplicidad | Todo intento cuenta en Holm (familia 841) | T49, T139 |
-| Calibración | Recalibrar cerrado: M1 y M2 fallaron su pre-registro; el motor está casi calibrado en el banco (ECE 0,024) y los desvíos en vivo son de régimen | T160 |
-| Foco | Solo BTCUSDT | T122 |
+**Sus cifras, re-derivables (T218).** Cada decisión y cada cifra que la sostiene están en
+`v2/reports/cifras/inventario.json` (índice legible: `PLAN/CIFRAS.md`) con su valor, fecha, commit,
+el comando exacto que la reproduce, sus datos y su nulidad; `python -m eim.analytics.figures verify`
+recalcula las que se pueden recalcular con el disco e informa de los desvíos
+(`reports/cifras/verificacion_<fecha>.md`). **Una cifra «sin fuente» o «artefacto» no se cita para
+cerrar nada ni para mantener una decisión cerrada**: estas decisiones siguen vigentes por la ◆ del
+usuario, no por la cifra, y un desvío de la re-derivación se informa como dato, nunca reabre nada
+(en entradas o en la puerta reabriría T139 y contaría en Holm). De estas cifras, solo el signo de la
+puerta tiene nulidad registrada (`t215_signo_puerta`); por la regla de T216 ninguna otra decide sola.
+
+| Tema | Decisión vigente | Dónde | Cifra (T218) |
+|---|---|---|---|
+| Para qué sirve el sistema | **D, solo análisis** (2026-11-10). Nada de operar con edge salvo que salte un disparador | T145, `reports/t145_clase_de_ventaja.md` | `t145_funding_btc_12m` viva (se re-deriva en cada auditoría) · `t145_l2_propio_dias` viva (se re-deriva en cada auditoría) · `t144_bruto_libro` viva (se re-deriva en cada auditoría) |
+| Entradas direccionales | Cerrada con **P1** (vinculante, fecha límite 2027-05-06). Reabrir exige una fuente con ≥ 1 año de historia propia | T139 | `t139_recomendacion` re-derivable con coste · `t139_familia_holm` re-derivable con coste · `t215_signo_puerta_15m` re-derivable · `t215_signo_puerta_1h` re-derivable · `t212_signo_rapida_tramos` **artefacto** · `t212_signo_lenta_1h_tramos` **artefacto** · `t212_signo_lenta_4h_tramos` **artefacto** |
+| Salidas | Ninguna de 87 variantes se adopta; la escalera sigue | T134 | `t134_rechazadas` re-derivable con coste |
+| Apartar el stop / filtrar por costo | Cerrada: 0 de 520 versiones | T137 | `t137_validadas` re-derivable con coste · `t137_intentos` re-derivable con coste |
+| M8 | Se **mide** en papel (A/B), no se adopta; veredicto ≥ 2026-12-06 | T135 | sin cifra: la sostiene ◆ del usuario (T135: medir, no adoptar) |
+| Qué se adapta solo | **Solo costo y riesgo**, con umbral escrito en `AUTO_ADAPT` (`eim/paper/t143_config.py`) y en la corrida aparte `t143` | T143, memoria «automejora acotada» | sin cifra: la sostiene ◆ del usuario (automejora acotada); el umbral es configuración, no una cifra medida |
+| Universo de resultados | Libro de los 4 perfiles, vivas, con peso, **sin `retro`** (`counts_as_result`) | T144 | sin cifra: la sostiene definición de T144 (`counts_as_result`) |
+| Al cerrar T31 (2026-11-27) | Encender `risk_includes_costs` y el freno gradual; decidir si la variante t143 pasa a oficial | `PLAN/T31.md`, T136 | sin cifra: la sostiene plan de T31 y T136 (fecha, no cifra) |
+| Dinero real | Imposible: puerta T27 no pasa | T27, T31 | `t27_c2_p_holm_btc` re-derivable con coste |
+| Puerta alternativa | ◆ **cerrada por el usuario** (2026-11-26): no se pre-registra, ni en sombra. Las puertas lentas giran 3 y 1 vez en 98 d: nada medible | T215, BACKLOG T159 | `t215_giros_1h` re-derivable · `t215_giros_4h` re-derivable |
+| Nulidad obligatoria | Una cifra **sin nulidad pasada** (columna «Nulidad (T216)» y §7 del informe) no sostiene una decisión ni cierra una tarea: se informa y nada más | T216, `v2/docs/MEDIDAS.md` | sin cifra: la sostiene regla escrita (T216, `CLAUDE.md`); sus medidas se re-derivan con `python -m eim.analytics.nulls` |
+| Multiplicidad | Todo intento cuenta en Holm (familia 841) | T49, T139 | `t139_familia_holm` re-derivable con coste |
+| Calibración | Recalibrar cerrado: M1 y M2 fallaron su pre-registro; el motor está casi calibrado en el banco (ECE 0,024) y los desvíos en vivo son de régimen | T160 | `t160_ece_banco` re-derivable con coste · `t160_metodo_adoptado` re-derivable con coste · `calib_n_efectiva` viva (se re-deriva en cada auditoría) |
+| Foco | Solo BTCUSDT | T122 | sin cifra: la sostiene ◆ del usuario (T122, 2026-10-22) |
 
 **Lectura honesta de «rentabilidad»:** el bruto del libro es ≈ 0 R. Las palancas de costo y riesgo
 solo **reducen la pérdida**; no crean ventaja. Lo que podría cambiar el signo son los **disparadores
@@ -68,8 +78,9 @@ lo fija `ProfileParams.htf` (15m → 1h EMA21/55, 1h → 4h EMA21/55, 4h → 4h 
 **758 y 718 h**; las aperturas posteriores al mínimo son 49, 45 cortas, **−731,7 USDT**. Antes de
 proponer acelerarla: en los 95 días de velas de 1 h del disco la puerta rápida cambia **39 veces** y **no
 distingue dirección** (retorno a 24 h: −0,338 % alcista frente a −0,158 % bajista), mientras las lentas sí
-(+0,455 % y +0,234 %) — **ese «sí» de las lentas no se sostiene: T215 corrige el método, más
-abajo**. Acortar las EMAs cambia sesgo por ruido, y tocar la puerta **reabre T139 P1**: es
+(+0,455 % y +0,234 %) — **las tres cifras son un artefacto del método** (inventario T218:
+`t212_signo_rapida_tramos`, `t212_signo_lenta_1h_tramos`, `t212_signo_lenta_4h_tramos`, detectado el
+2026-11-26) **y no se citan: T215 corrige el método, más abajo**. Acortar las EMAs cambia sesgo por ruido, y tocar la puerta **reabre T139 P1**: es
 ◆ del usuario, nunca una propuesta de la auditoría. Detalle: el universo oficial incluye 38 operaciones
 de ETHUSDT (+255,1 USDT) del 10-21 al 10-28, anteriores al foco T122.
 
@@ -96,7 +107,8 @@ línea «PUERTAS: …» y en la §6 del informe.
 promediando todas las velas de sus tramos (la ventana de las últimas cae al otro lado del giro, y
 así 10 de 12 caminatas aleatorias puras aparentan señal). Medido **desde el giro**, en los 98 días
 de velas del disco **ninguna** de las tres puertas distingue dirección: 15m +0,220 % con mínimo
-detectable ±1,157 % (40 giros), 1h +1,973 % ± 6,206 % (3 giros) y 4h sin muestra (1 giro). Ya no
+detectable ±1,157 % (40 giros), 1h +1,973 % ± 6,206 % (3 giros) y 4h sin muestra (1 giro)
+(re-derivables: `t215_signo_puerta_15m`, `t215_signo_puerta_1h`, `t215_giros_1h`, `t215_giros_4h`). Ya no
 vale decir «las lentas sí distinguen»: era el mismo artefacto con el signo a favor, y la falta de
 giros es justo lo que haría inmedible cualquier puerta alternativa (T139 P1).
 
@@ -181,7 +193,12 @@ con cuidado un «sí» justo.
    - una entrada corta al final de `PLAN/BITACORA.md` (fecha, 3 cifras clave con su Δ, hallazgos, ◆);
    - cada hallazgo accionable → una tarea `PLAN/Txx.md` de la fase 25 o una línea en `PLAN/BACKLOG.md`
      bajo T159 (regla del usuario: los diagnósticos acaban en el plan, no en una lista suelta);
-   - si algo cambió en §0 o §1 de esta skill, actualízala en el mismo PR.
+   - si algo cambió en §0 o §1 de esta skill, actualízala en el mismo PR;
+   - si la tarea produjo una cifra que **sostiene una decisión vinculante**, entra en el inventario
+     (`v2/reports/cifras/inventario.json`: valor, unidad, fecha, commit, comando exacto, datos,
+     equipo, nulidad) antes de cerrarla, y se corren `python -m eim.analytics.figures check` y
+     `render` (→ `PLAN/CIFRAS.md`); la columna «Cifra (T218)» de §0 la cita (T218). Una cifra que no
+     se pueda re-derivar entra como «sin fuente», y así sale en §0.
 
 ## 3. Presupuesto de tokens
 
@@ -198,4 +215,6 @@ Las reglas viven en `eim/analytics/audit/levers.py` (umbrales arriba del archivo
 Si la palanca nueva **decide** algo con un estadístico, entra además en el registro de nulidades
 (`eim/analytics/nulls/registry.py`, con su caso y los ids de oportunidad que sostiene) y se corre
 `python -m eim.analytics.nulls --solo <id>` (por la cola o con `priority run batch`); sin eso el
-informe la saca «sin nulidad». Detalle: `v2/docs/MEDIDAS.md`.
+informe la saca «sin nulidad». Detalle: `v2/docs/MEDIDAS.md`. Si además sostiene una decisión de
+§0, va al inventario de cifras con su receta (`eim/analytics/figures/recipes.py`), y la prueba
+`tests/analytics/test_t218_figures.py` comprueba que §0 y el inventario dicen lo mismo.
