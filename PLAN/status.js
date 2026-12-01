@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-01T09:41:54",
+ "generated": "2026-12-01T10:23:41",
  "phases": [
   {
    "n": 0,
@@ -3432,7 +3432,7 @@ window.EIM_STATUS = {
     "T145"
    ],
    "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** T215 hizo que **el lado** se mida solo; falta el resto de la composición, que hoy puede apartarse del diseño durante semanas sin aviso: 652 de 726 cortas (89,8 %) con **15 días sin una sola larga** (lo detectó el usuario), conservador **plano desde el 2026-11-01** (7 operaciones, 5 568 rechazos), las fichas del panel en otra contabilidad que el libro oficial (**−5 057,1 frente a −2 584,7 USDT**) y cuatro perfiles que son **una apuesta con cuatro tamaños** (T210). Pide perfil de composición y concentración por lado, marco, perfil, estrategia, apalancamiento y régimen; avisos con umbral en el código; comparación entre contabilidades publicada; e independencia efectiva. Describe, no corrige (T145 D). Ficha `PLAN/T219.md`.",
+   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** T215 hizo que **el lado** se mida solo; falta el resto de la composición, que hoy puede apartarse del diseño durante semanas sin aviso: 652 de 726 cortas (89,8 %) con **15 días sin una sola larga** (lo detectó el usuario), conservador **plano desde el 2026-11-01** (7 operaciones, 5 568 rechazos), las fichas del panel en otra contabilidad que el libro oficial (**−5 057,1 frente a −2 584,7 USDT**) y cuatro perfiles que son **una apuesta con cuatro tamaños** (T210). Pide perfil de composición y concentración por lado, marco, perfil, estrategia, apalancamiento y régimen; avisos con umbral en el código; comparación entre contabilidades publicada; e independencia efectiva. Describe, no corrige (T145 D). Ficha `PLAN/T219.md`. **Criterio 6 añadido el 2026-12-01 tras otra observación del usuario («los días de cambio brusco al alza son los de más pérdida»): la premisa es correcta —correlación diaria del R con el retorno de BTC −0,474 (t −3,28), los tres giros bruscos al alza son el 26 % de la pérdida con el 12 % de las operaciones y los 144 cortos de los cinco días de ≥ +1,5 % perdieron −2 271,2 USDT (57 % de la pérdida, 17 % de las operaciones)— pero no es habilidad por lado: largo −0,089 ± 0,101 R/op frente a corto −0,045 ± 0,025, y en los días fuertes al alza los 8 largos ganaron (+0,027) y los 98 cortos perdieron (−0,198). Es exposición (91,9 % del libro en corto por la puerta de T212) más el retraso de la puerta: las dos únicas tandas grandes de largos (10-21 y 11-23) se abrieron tras subir ya 2,4 % y 3,95 % en tres días. Diagnóstico `PLAN/notas/T219_giros_al_alza.md`, medición `v2/scripts/t219_giros.py` → `v2/reports/t219_giros.json`; sin nulidad de T216, no cierra ni abre nada.**",
    "effort": "bajo",
    "phase": 33
   },
