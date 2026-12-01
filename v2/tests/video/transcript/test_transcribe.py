@@ -32,6 +32,20 @@ def test_sin_subtitulos_cae_al_asr(tmp_path):
     assert run["engine"] == "fake" and run["weights_sha"] and run["metrics"]["mean_conf"] > 0.8
 
 
+def test_idioma_conocido_no_toma_traducciones(tmp_path):
+    """Visto el 2026-11-30: el catálogo dice `en-US`, YouTube etiqueta la pista `en` y publica
+    traducciones automáticas (`es`, `uk`…) como pistas «automáticas». Con `[en-US, es, en]` se
+    tomaba la traducción al español antes que la pista original en inglés."""
+    subs, audio = FakeSubs(), FakeAudio()
+    tr, _, asr = make(tmp_path, subs=subs, audio=audio, chunks=1)
+    tr.transcribe(VID, duration_s=100.0, lang="en-US")
+    assert subs.langs == [["en-US", "en"], ["en-US", "en"]]
+    assert asr.calls and all(c["language"] == "en" for c in asr.calls)
+    subs2 = FakeSubs()
+    make(tmp_path / "b", subs=subs2, audio=FakeAudio(), chunks=1)[0].transcribe(VID)
+    assert subs2.langs[0] == ["es", "en"]   # sin idioma: los de la lista, en su orden
+
+
 def test_automaticos_malos_caen_al_asr(tmp_path):
     subs = FakeSubs(auto="bad.srt")
     tr, store, _ = make(tmp_path, subs=subs, audio=FakeAudio())

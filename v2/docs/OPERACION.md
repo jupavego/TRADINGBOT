@@ -90,7 +90,7 @@ que no esté aquí. Al añadir una variable, añade su fila con el nombre comple
 | `EIM_FRED_API_KEY` | — | Opcional (gratuita): valores real/anterior/revisado de IPC, NFP, PCE, PIB, IPP desde FRED. Sin ella los eventos salen sin valores |
 | `EIM_YOUTUBE_API_KEY`, `EIM_YOUTUBE_API_KEY_FILE` | —, `~/.eim/youtube_api_key.txt` | Opcional (T64): clave de la YouTube Data API v3 del proyecto de Google del usuario. La variable y el archivo `EIM_YOUTUBE_API_KEY_FILE` (por defecto `~/.eim/youtube_api_key.txt`, fuera del repo; así está en `juanpablo-cpu` desde el 2026-11-10) son candidatas, y gana la primera con forma de clave de Google (39 caracteres que empiezan por `AIza`; T229). Si se salta una, el aviso sale en `discover` y en `key_warning` del latido, junto a `key_source`, que dice de dónde salió la clave sin mostrarla. Si Google rechaza la clave (`API_KEY_INVALID`, caducada o restringida), la pasada se para en la primera llamada con ese motivo. Solo metadatos (`python -m eim.video discover`); gasto acotado por `quota_units_per_day` de `eim/video/versions/watchlist_vN.json`. Nunca se registra ni entra a git |
 | `EIM_VIDEO` | — | `1` = `servicio_continuo.ps1` lanza el servicio de video (`python -m eim.video run`, una pasada por hora, latido en `data/video/heartbeat.json`). Sin clave de YouTube el latido dice `sin_fuente` |
-| `EIM_YTDLP`, `EIM_FFMPEG`, `EIM_FFPROBE` | el que esté en el `PATH` | Transcripción de video (T65, §7): ruta de `yt-dlp` (solo la versión fijada 2026.10.26; otra no se ejecuta), `ffmpeg` (extrae y trocea el audio) y `ffprobe` (duración). Corren en proceso aislado, sin claves en el entorno |
+| `EIM_YTDLP`, `EIM_FFMPEG`, `EIM_FFPROBE` | el del propio entorno de Python (su `Scripts\`), y si no hay, el del `PATH` | Transcripción de video (T65, §7): ruta de `yt-dlp` (solo la versión fijada 2026.10.26; otra no se ejecuta), `ffmpeg` (extrae y trocea el audio) y `ffprobe` (duración). Corren en proceso aislado, sin claves en el entorno |
 | `EIM_DUCKDB_STORAGE` | `v1.5.0` | Formato con que se CREAN las bases que escribe el entorno de motores (`EIM_LOCALAI_DIR`, DuckDB 2.x) para que las lea el entorno principal (DuckDB 1.5): `data/video/transcripts.duckdb` y `localai.duckdb`. Un archivo que ya existe conserva su formato |
 | `EIM_LOCALAI_DIR` | — (el banco usa `data/localai`) | Motores de IA locales (T62, §7): carpeta **fuera del repo y en disco local** (no en una unidad de red) con el entorno aparte (`venv`), los binarios y los pesos. En la portátil de referencia `E:\eim-localai` (C: tiene 6 GB libres) |
 | `EIM_LLAMACPP_SERVER`, `EIM_WHISPERCPP` | `EIM_LOCALAI_DIR\llama.cpp\llama-server.exe`, `…\whisper.cpp\whisper-cli.exe` | Binarios de llama.cpp y whisper.cpp para el banco de T62 (opcionales) |
@@ -598,12 +598,24 @@ python -m eim.operation.jobs submit --name t65-asr --min-ram-mb 3700 -- %EIM_LOC
   añade subtítulos aportados; `--reference REF.txt` mide el WER contra una transcripción corregida
   a mano.
 - `--video-id` sin `--file` solo acepta videos del catálogo de canales de la lista de T64 y
-  necesita `youtube-transcript-api` y `yt-dlp` **2026.10.26** (`EIM_YTDLP` o PATH) en ese entorno;
+  necesita `youtube-transcript-api` y `yt-dlp` **2026.10.26** en ese entorno. `yt-dlp` se busca en
+  `EIM_YTDLP`, luego junto al Python que corre (la cola no activa el entorno, así que su
+  `Scripts\` no está en el `PATH`) y luego en el `PATH`;
   `transcribe-queue` procesa los `pendiente` de la cola (ritmo 60 s entre videos, 3 intentos con
   retroceso de 30 min que se duplica, luego `fallido` con motivo). Si YouTube bloquea, la pasada
   se frena y avisa (`data/video/logs/` + aviso de Windows); no se reintenta ese día.
 - `find "consulta"` busca (BM25) en las transcripciones vigentes `ok` (`--degraded` incluye las
   que no pasaron la calidad); `transcript <id>` muestra corridas, calidad medida y segmentos.
+- **Instalación** (2026-11-30, `juanpablo-cpu`, versiones de la auditoría de T62 §2): tres ruedas
+  de Python puro, sin dependencias nuevas (`requests` y `defusedxml` ya estaban), con hash:
+  `%EIM_LOCALAI_DIR%\venv\Scripts\python -m pip install --only-binary :all: --no-deps
+  --require-hashes -r req.txt`, con `req.txt` =
+  `yt-dlp==2026.10.26 --hash=sha256:a05c5b5d8562f7e8a62f5334348b406af4930d56d3a65f8021d14af0e22339ae`,
+  `yt-dlp-ejs==0.8.0 --hash=sha256:79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4`
+  y `youtube-transcript-api==1.2.4 --hash=sha256:03878759356da5caf5edac77431780b91448fb3d8c21d4496015bdc8a7bc43ff`.
+  Después, `pip check` y `pip-audit`: los tres salen limpios. Sin runtime de JavaScript (deno), `yt-dlp`
+  bajó el audio (m4a) igualmente el 30-nov. Si YouTube llega a exigirlo, instalar deno es una
+  decisión aparte (auditoría T62 §3.1), no un arreglo.
 
 ## 8. Plataforma multiactivo: salud, trazas y despliegue gradual (T102)
 

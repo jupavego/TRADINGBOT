@@ -106,6 +106,15 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def video_langs(lang: str | None, defaults: Sequence[str]) -> list[str]:
+    """Idiomas de pista a pedir. Si se sabe el del video, solo ese y su base (`en-US` → `en`,
+    que es como YouTube etiqueta la pista): una pista de otro idioma es una traducción, y YouTube
+    publica sus traducciones automáticas como pistas «automáticas». Si no, los de la lista."""
+    if not lang:
+        return list(defaults)
+    return list(dict.fromkeys([lang, lang.split("-")[0]]))
+
+
 class Transcriber:
     def __init__(self, store: TranscriptStore, *, subs: TranscriptSource | None = None,
                  audio: AudioSource | None = None, ai=None, tmp_root: Path,
@@ -124,7 +133,7 @@ class Transcriber:
                    lang: str | None = None, reference: str | None = None) -> Outcome:
         tried: list[str] = []
         best: Outcome | None = None
-        langs = [lang, *self.run.langs] if lang else list(self.run.langs)
+        langs = video_langs(lang, self.run.langs)
         for kind in ("human", "auto") if self.subs else ():
             name = SUB_SOURCE[kind]
             try:
@@ -143,7 +152,8 @@ class Transcriber:
                 return self._done(out, tried)
             best = best or out
         if self.audio is not None and self.ai is not None:
-            out = self._from_asr(video_id, duration_s, lang, reference)
+            base = lang.split("-")[0] if lang else None   # whisper no admite `en-US`
+            out = self._from_asr(video_id, duration_s, base, reference)
             tried.append(f"asr: {out.status} {' '.join(out.reasons)}".strip())
             if out.status == "ok" or best is None:   # si no, el mejor subtítulo (degraded)
                 return self._done(out, tried)
