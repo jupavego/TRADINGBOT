@@ -4896,10 +4896,11 @@ pm run build.
 - **Archivos:**
   - En el repositorio: `v2/eim/operation/distortions.py`, `v2/tests/operation/test_distortions.py`, `v2/docs/OPERACION.md`, `PLAN/{T228,STATUS,CONDICIONANTES,BACKLOG,ESTADO_PROYECTO,BITACORA}.md`, `PLAN/notas/T228_veto_4h.md` (§7 corregido, §8 y §9), `PLAN/status.js` y `PLAN/roadmap.html`.
   - Fuera del repositorio: la regla de T228 del Vigía del móvil (`~/.claude/eim-vigia/estado_tareas.py`).
-- **Pruebas:** ruff limpio y `tests/operation/test_distortions.py` 9 de 9. Gate completo por la cola: GATE_T228. Los dos primeros intentos fallaron en una prueba ajena a este cierre, distinta cada vez, que pasa sola:
+- **Pruebas:** ruff limpio y `tests/operation/test_distortions.py` 9 de 9. Gate completo por la cola, **verde al quinto intento** y ya sobre el árbol fusionado con `main` (`4b0ac84`): **5 000 pasadas, 13 omitidas, 0 fallos** (`20261201-144410-gate-t228-cierre-4-089a`, 5 259 s, 2 pausas y un reencolado por memoria). Los dos primeros intentos fallaron en una prueba ajena a este cierre, distinta cada vez, que pasa sola:
   - `tests/data/test_duck_compact.py` (`compact` devolvió `None`; 3 de 3 en solitario).
   - `tests/continuity/test_check.py::test_offline_with_data_warns_but_never_says_up_to_date` (BLOQUEO en vez de AVISO; 12 de 12 en solitario).
   - Causa probable de la segunda: la cola congela el árbol del trabajo en cada pausa (3 y 6 pausas, con Chrome en 4 GB y 1,4 GB libres), y el `git` de `gitstate` tiene un límite de 60 s que sigue corriendo mientras está congelado.
+  - Los intentos 3 y 4 (30-nov 22:52 y 1-dic 04:25) no fallaron ninguna prueba: murieron esperando margen (`rc=None`, 6 y 2 pausas) con el equipo por debajo de 1 GB libre. El desbloqueo fue relanzar el servicio de líderes (RUNBOOK §10, con permiso del usuario el 1-dic): retenía 2 151 MB frente al tope de 0,93 GB de `docs/OPERACION.md` §6, y al relanzarlo la RAM libre pasó de ~1 GB a 4 293 MB. En 50 min ya estaba de vuelta en 1 833 MB, así que el relanzamiento compra horas, no arregla el crecimiento.
 - **Visto de paso (gate):** las pausas de la cola pueden hacer fallar pruebas con tiempo límite (BACKLOG T228).
 - **Abierto:** BACKLOG T228 (los dos límites y la variable puesta sin registro).
 - **En curso:** nada.
