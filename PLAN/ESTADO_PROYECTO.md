@@ -197,18 +197,23 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
   `python -I v2/scripts/pool_etiquetas.py`; el arreglo de fondo (driver sin ICEsound) está en BACKLOG T226.
   Nota `PLAN/notas/T226_pool_no_paginado.md` §10.
 
-- **La corrida de operación vuelve a decidir en 1h; ahora la frena 4h (T209 ☑, 2026-11-29).** En la
+- **La corrida de operación vuelve a decidir en 1h y en 4h (T209 ☑ 2026-11-29, T228 ☑ 2026-11-30).** En la
   ventana de T31 se vetaron por «datos: N agentes degradados» 74 de sus 76 decisiones con plan, 68 con
   `literature` (una ficha pide 673 velas y el ciclo carga 500) o `vwap` (mensual parcial del día ~21).
   Opción A (◆ del usuario): esas dos limitaciones avisan pero ya no degradan; sesgo y confianza no
   cambian. En la API desde el 2026-11-27 19:24:49 UTC, al fusionar el usuario el #349 (antes del encendido
   del 28-nov; el corte oficial de T31, 14:38 UTC, no lo incluye). Desde entonces ningún veto los cita y la
   corrida aprobó y ejecutó un plan (29-nov 04:01 UTC, el primero desde el 10-nov). `vwap` pesa 1 en la
-  síntesis: a fin de mes la síntesis (también la del libro de los perfiles) lo cuenta entero. Lo que veta
-  ahora es 4h, por `liquidations` y `microstructure` (T228, abierta con ◆ pendiente): cuentan velas
-  tocadas por un hueco, no tiempo perdido, y el interruptor de T150 (`EIM_MICRO_IGNORE_LIQ_GAPS=1`), que
-  tocaba encender al cerrar T31, no está puesto. El cambio de T209 sale en el informe semanal como
-  distorsión conocida (`eim/operation/distortions.py`).
+  síntesis: a fin de mes la síntesis (también la del libro de los perfiles) lo cuenta entero. Lo que
+  vetaba después era 4h, por `liquidations` y `microstructure`, que contaban velas tocadas por un hueco
+  y no el tiempo perdido. Con T228 (◆ A, en la API desde el 2026-11-30 15:44:29 UTC) los dos miden el
+  tiempo reciente sin datos (7 días y 24 h, igual en todos los marcos), y el primer plan de 4h, el de
+  las 16:00, no se vetó por datos. El interruptor de T150 (`EIM_MICRO_IGNORE_LIQ_GAPS=1`) llega a los
+  servicios de `juanpablo-cpu` desde el arranque del 29-nov 19:14 UTC. Los dos cambios salen en el
+  informe semanal como distorsiones conocidas (`eim/operation/distortions.py`). Quedan abiertos dos
+  puntos (BACKLOG T228). La micro no ve las caídas de la captura que no dejan tramo (reinicios,
+  cuelgues). Y `liquidations` no ve una caída del recolector mientras dura: su ventana de 24 h termina
+  en la última vela de flujo, no en el `asof`.
 
 - **`yfinance` es dependencia de producción y no tiene licencia de datos (T88, 2026-11-20).** Está en
   `dependencies` de `v2/pyproject.toml` (no en un extra), instalado (v1.6.0) y en uso en

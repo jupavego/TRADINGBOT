@@ -57,7 +57,10 @@ KNOWN: tuple[Distortion, ...] = (
     Distortion(
         machine="juanpablo-cpu",
         t0=1_795_807_489_000,        # 2026-11-27 19:24:49 UTC: tras T209, 4h sigue vetado por esto
-        t1=None,                     # se pone al verificar en vivo el despliegue de T228
+        # 2026-11-30 15:44:29 UTC: la API relanzada con T228 (#402, `sincronizar_main`). El reinicio
+        # de la operación en papel de las 15:58:21 UTC no cambió nada: mismo código y mismo entorno
+        # (el interruptor ya llegaba a los servicios desde el arranque del 29-nov, 19:14 UTC).
+        t1=1_796_053_469_000,
         title="La corrida vetaba casi todo 4h por la granularidad de los datos (T228)",
         detail=("Cambio de reglas de la corrida, no del libro oficial. `microstructure` y "
                 "`liquidations` salían `degraded` en casi todos los cierres de 4h (57 y 56 de 57 "
@@ -66,9 +69,12 @@ KNOWN: tuple[Distortion, ...] = (
                 "entera, y la ventana de `liquidations` eran 4 días en 4h y uno en 1h. Desde T209, "
                 "6 de las 7 decisiones con plan (todas de 4h) se vetaron por eso. Con T228 los dos "
                 "miden el tiempo reciente sin datos o en hueco (7 días y 24 h, iguales en todos "
-                "los marcos) con los mismos umbrales (30 % y 80 %), y `EIM_MICRO_IGNORE_LIQ_GAPS` "
-                "(T150) queda encendido. En la síntesis de 4h vuelve el voto de `microstructure`, "
-                "lo que alcanza al libro de los cuatro perfiles desde el despliegue."),
+                "los marcos) con los mismos umbrales (30 % y 80 %). `EIM_MICRO_IGNORE_LIQ_GAPS` "
+                "(T150) llega a los servicios desde el arranque del 29-nov, 19:14 UTC: desde ahí "
+                "la micro de 4h bajó de 0,61 a 0,34 de velas incompletas (seguía degradada) y de "
+                "3 planes de 4h se vetó 1 por datos. En la síntesis de 4h vuelve el voto de "
+                "`microstructure`, lo que alcanza al libro de los cuatro perfiles desde el "
+                "despliegue."),
         ref="PLAN/notas/T228_veto_4h.md"),
 )
 
