@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-03T11:54:08",
+ "generated": "2026-12-03T15:45:08",
  "phases": [
   {
    "n": 0,
@@ -135,7 +135,9 @@ window.EIM_STATUS = {
     "T155",
     "T156",
     "T157",
-    "T158"
+    "T158",
+    "T231",
+    "T232"
    ]
   },
   {
@@ -3626,6 +3628,37 @@ window.EIM_STATUS = {
    "notes": "**Hecha 2026-11-30 (◆ delegada por el usuario), en `main` desde el #400 y en vivo desde las 15:21 UTC.** Permiso `lista` y `eim/video/versions/watchlist_v3.json`, igual a v2 salvo ese permiso en los 4 canales. Servicio de video relanzado con el código nuevo y sin la variable de marcador: `ok`, 4/4 canales, v3, clave del archivo y **37 pendientes**, que llenan las 4 h de cómputo de hoy. Gate `gate-t230`: 4 878 pasan, 13 saltadas. Detalle en `PLAN/T230.md`.",
    "effort": "bajo",
    "phase": 14
+  },
+  {
+   "id": "T231",
+   "title": "El mapa dice la verdad de la biblioteca: fuente fija, consulta pausada y flecha de origen",
+   "deps": [
+    "T52",
+    "T53",
+    "T55",
+    "T75",
+    "T174"
+   ],
+   "state": "pending",
+   "notes": "**Abierta 2026-12-03 (pedido del usuario).** «Consulta a la biblioteca» y «Biblioteca de trading» dicen «Último evento: nunca» y «En espera», por motivos distintos y ninguno es ese: la consulta (T55) está apagada (`EIM_LIBRARY_LLM`/`ANTHROPIC_API_KEY`) sin `switch` en el catálogo y `POST /v2/library/ask` no emite eventos; la biblioteca (T52) es un almacén fijo que nunca emite y el agente `literature` usa una copia en código de sus fichas (la flecha es de origen, no de flujo). Entregables: interruptor `library_llm`, evento por consulta, salud de los almacenes fijos y flecha de origen. Ficha `PLAN/T231.md`",
+   "effort": "bajo",
+   "phase": 11
+  },
+  {
+   "id": "T232",
+   "title": "La biblioteca aprende sola: trazas automáticas, re-medición periódica y más muestra",
+   "deps": [
+    "T54",
+    "T155",
+    "T205",
+    "T216",
+    "T218",
+    "T170"
+   ],
+   "state": "pending",
+   "notes": "**Abierta 2026-12-03 (pedido del usuario): que los libros y documentos nutran el análisis y la proyección.** Hoy no nutren porque se midió y no ganó (T54: 9 reglas en observación, ajuste de escenarios apagado; T155: respaldadas −0,110 R y ninguna contradicha) y porque el ciclo es manual (ninguna fila de la biblioteca en `orch_registry`; trazas solo por POST a mano). Entregables: pre-registro, trazas diarias, re-medición semanal, nulidades, aviso ◆ (nunca activación), investigación mensual de la biblioteca digital y estudio ◆ de llevar las reglas a la cantera para juntar muestra (familia `cantera_v1` fija, m = 50). Solo operaciones vividas, sin reconstruir backtest. Ficha `PLAN/T232.md`",
+   "effort": "alto",
+   "phase": 11
   }
  ]
 };
