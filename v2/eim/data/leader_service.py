@@ -51,8 +51,8 @@ from eim.leaders import params as P
 from eim.leaders.parse import is_perp
 from eim.observability import hooks_service
 from eim.operation.alerts import Alert
-from eim.operation.orch_journal import journal_run
 from eim.operation.notify import JsonLog, WindowsToast
+from eim.operation.orch_journal import journal_run
 from eim.operation.origin import stamp
 
 QUOTE_COINS_MAX = 60  # suscripciones `bbo` (el límite oficial por IP es 1000)

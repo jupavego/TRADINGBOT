@@ -22,7 +22,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from eim.operation import orch_journal as J
@@ -67,7 +67,7 @@ def _at(day: datetime, hhmm: str) -> datetime:
 
 def required_since(t: Trigger, now_ms: int) -> int | None:
     """Desde cuándo (ms) debe existir una pasada terminada; None = hoy no se le exige ninguna."""
-    now = datetime.fromtimestamp(now_ms / 1000, tz=timezone.utc)
+    now = datetime.fromtimestamp(now_ms / 1000, tz=UTC)
     grace = timedelta(seconds=t.grace_s)
     if t.kind == "interval":
         return now_ms - (t.every_s + t.grace_s) * 1000

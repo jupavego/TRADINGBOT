@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -19,14 +19,14 @@ V2 = Path(__file__).resolve().parents[2]
 
 
 def ms(s: str) -> int:
-    return int(datetime.fromisoformat(s).replace(tzinfo=timezone.utc).timestamp() * 1000)
+    return int(datetime.fromisoformat(s).replace(tzinfo=UTC).timestamp() * 1000)
 
 
 NOW = ms("2026-12-03T12:00:00")
 
 
 def iso(t_ms: int) -> str:
-    return datetime.fromtimestamp(t_ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.fromtimestamp(t_ms / 1000, tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def entry(id: str, *, log: str = "", effect: Probe | None = None, **kw) -> Entry:
