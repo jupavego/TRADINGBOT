@@ -4900,3 +4900,12 @@ pm run build.
 - **En curso:** nada nuevo.
 - **Siguiente paso:** T231 (bajo esfuerzo, solo observabilidad) y después T232, empezando por su pre-registro.
 
+## 2026-12-03 · T205 — cierre: simulacro en vivo, gate verde y dos ajustes por lo visto en los equipos
+
+- **Hecho:** T205 ☑. Icono de la bandeja reiniciado en los dos equipos; los dos publican su estado (rama `orquestador/<equipo>`) y la portátil ve el de `juanpablo-cpu`. Simulacro (`drill`) visto en vivo en la portátil: aviso de Windows, línea «Orquestador: 5 con aviso» del menú del icono y escritorio rojo en el mapa; la pasada siguiente lo quitó. Ajustes por lo visto: (1) lo que deja su propio registro se exige aunque se acabe de dar de alta (el escáner de la portátil, parado desde el 2026-11-30, salía «sin efecto» en vez de «no corrió»); (2) fuera del registro el seguimiento de apertura (T211), desactivado desde el 28-nov, que el primer estado de `juanpablo-cpu` marcó como aviso; (3) ruff en limpio (`datetime.UTC`, orden de imports).
+- **Avisos reales que ya da:** en la portátil, la copia externa diaria sin publicar desde el 2026-11-30 (la de hoy pausada en la cola por RAM) y el escáner diario sin correr desde el 2026-11-30.
+- **Archivos:** `v2/eim/operation/{orchestrator,orch_registry,orch_cli,orch_journal}.py`, `v2/eim/data/leader_service.py`, `v2/tests/operation/test_t205_orchestrator.py`, `PLAN/{T205,STATUS,CONDICIONANTES,BACKLOG,BITACORA}.md`, `status.js`, `roadmap.html`. Fuera del repo, en la portátil: `aplicar_t205.cmd`, `aplicar_t205b.cmd`, `simulacro_t205.cmd` y sus `_t205*_resultado.txt` (se pueden borrar).
+- **Pruebas:** portátil: ruff limpio y 243 pruebas que tocan T205 (catálogo, mapa, espejo, documentación, seguridad de la API, retención, plan, repo), 0 fallos; el gate completo no cupo en su RAM (la cola lo canceló dos veces por memoria, sin fallos hasta el 33 %). `juanpablo-cpu`: ruff limpio y gate completo por la cola (`gate-t205`, `--min-ram-mb 2500`, 1 736 s, sin pausas, rc 0) sobre `548caa1`; el último commit (`7f245cc`, quitar la fila de apertura) solo toca el registro y documentos, con las pruebas de T205 verdes en la nube.
+- **Abierto:** BACKLOG T205. La copia externa y el escáner de la portátil necesitan atención (los avisa el orquestador).
+- **En curso:** nada.
+- **Siguiente paso:** T197 (despliegue automático al fusionar), que ya puede anotar en el diario del orquestador.

@@ -4,8 +4,8 @@ Una pasada (`tick`, la lanza el icono de la bandeja cada 5 min en cada equipo):
 1. Vuelca el registro (`orch_registry.REGISTRY`) en `data/operation/orchestrator.json`.
 2. Para cada automatismo de este equipo lee su latido (diario + sonda) y lo juzga: **no corrió**
    a su hora (p. ej. el equipo estaba apagado), **falló**, **corrió sin dejar su efecto**,
-   **colgado** (inicio sin fin), en curso o en verde. Lo que se dio de alta después de su última
-   hora no se exige hasta la siguiente (sin falsas alarmas al estrenar).
+   **colgado** (inicio sin fin), en curso o en verde. Lo que solo late por el diario y se dio de
+   alta después de su última hora no se exige hasta la siguiente (sin falsas alarmas al estrenar).
 3. Responde: con `EIM_ORCH_ACT=1`, reintento acotado (`retries`) y vuelta atrás si la hay, un
    movimiento pesado a la vez (por la cola de T126/T127), solo si sus dependencias están en verde
    y nunca uno que reinicie servicios antes del cierre de T31. Sin esa variable, **solo avisa**.
@@ -22,7 +22,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from eim.operation import orch_journal as J
@@ -67,7 +67,7 @@ def _at(day: datetime, hhmm: str) -> datetime:
 
 def required_since(t: Trigger, now_ms: int) -> int | None:
     """Desde cuándo (ms) debe existir una pasada terminada; None = hoy no se le exige ninguna."""
-    now = datetime.fromtimestamp(now_ms / 1000, tz=timezone.utc)
+    now = datetime.fromtimestamp(now_ms / 1000, tz=UTC)
     grace = timedelta(seconds=t.grace_s)
     if t.kind == "interval":
         return now_ms - (t.every_s + t.grace_s) * 1000
@@ -112,7 +112,11 @@ def assess(e: Entry, seen: J.Seen | None, effect: J.Seen | None, now_ms: int, fi
         return out("rojo" if now_ms - seen.at_ms > e.timeout_s * 1000 else "verde",
                    "colgado" if now_ms - seen.at_ms > e.timeout_s * 1000 else "en_curso")
     req = required_since(e.trigger, now_ms)
-    if req is not None and req >= first_ms and (seen is None or seen.at_ms < req):
+    # Lo que solo se ve por el diario no tiene historia anterior al alta: no se le exige la hora
+    # que ya pasó. Lo que deja su propio registro sí la tiene (p. ej. el escáner de la portátil,
+    # parado desde el 2026-11-30, salía como «sin efecto» en vez de «no corrió»).
+    if req is not None and (e.beat.kind != "journal" or req >= first_ms) \
+            and (seen is None or seen.at_ms < req):
         return out("aviso", "no_corrio")
     if seen is None:
         if e.trigger.kind == "date":

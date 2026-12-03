@@ -19,7 +19,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 RUNS = "operation/orchestrator/runs.jsonl"
@@ -57,7 +57,7 @@ def parse_ts(v) -> int | None:
     except ValueError:
         return None
     if d.tzinfo is None:
-        d = d.replace(tzinfo=timezone.utc)
+        d = d.replace(tzinfo=UTC)
     return int(d.timestamp() * 1000)
 
 

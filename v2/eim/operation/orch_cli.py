@@ -17,7 +17,7 @@ import argparse
 import json
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from eim.operation import orch_journal as J
@@ -45,7 +45,7 @@ def drill_items(machine: str, now_ms: int) -> list[dict]:
         (root / "logs").mkdir()
 
         def iso(ago_s: int) -> str:
-            return datetime.fromtimestamp(now_ms / 1000 - ago_s, tz=timezone.utc) \
+            return datetime.fromtimestamp(now_ms / 1000 - ago_s, tz=UTC) \
                 .strftime("%Y-%m-%dT%H:%M:%SZ")
         ts, old = iso(60), iso(3600)
         (root / "logs/a.log").write_text(f"{old} bien: hace una hora\n", encoding="utf-8")

@@ -15,8 +15,6 @@ tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o 
 
 | Tarea | Equipo | Condicionante | Fecha |
 |---|---|---|---|
-| T205 | juanpablo-cpu | Tras traer `main`: «Quitar el icono» y volver a abrir el acceso EIM (el icono carga su guion al arrancar). A los 5 min, `python -m eim.operation.orchestrator status` y un simulacro (`... drill`): el mapa se pone en ámbar y el icono avisa; la pasada siguiente lo quita. Correr el gate completo por la cola | ya |
-| T205 | laptop | Lo mismo que en `juanpablo-cpu`: reiniciar el icono, `status` y `drill` | ya |
 | T172 | juanpablo-cpu | Comprobar el primer informe real (`v2/reports/nursery/`) y que los hechos se ven en la Biblioteca (tras reiniciar la API) | 2026-12-18 |
 | T135 | juanpablo-cpu | Leer el veredicto del A/B de M8: la tarea semanal y la copia `backups/t135_ab` están instaladas allí | 2026-12-06 |
 | T66 | juanpablo-cpu | Medir la muestra etiquetada (`python -m eim.video.visual eval`): RapidOCR y el entorno de motores (`C:\eim-localai`) solo están allí | cuando haya ≥ 40 etiquetas |
@@ -35,7 +33,6 @@ una tarea (☑), se borra su fila.
 
 | Tarea | Inicio | Fin | Hito del fin | Avance | Requisitos | Equipo | Necesita |
 |---|---|---|---|---|---|---|---|
-| T205 | 2026-12-03T17:00Z | — | simulacro visto en los dos equipos y gate verde | Código, pruebas y documentación hechos · 0 de 2 equipos con el icono nuevo | PC encendido | cualquiera | Reiniciar el icono en cada equipo, mirar `status` y el simulacro `drill`; correr el gate |
 | T135 | 2026-11-08T00:00Z | 2026-12-06T00:00Z | veredicto del A/B de M8 (como pronto) | — | PC encendido | juanpablo-cpu | Corre sobre una copia, sin tocar el vivo ni T31; necesita unas 315 operaciones emparejadas. El veredicto no se revisa |
 | T172 | 2026-11-17T03:25Z | 2026-12-17T03:25Z | 1.ª revisión de la cantera (el informe sale el 18) | Tarea diaria instalada el 2026-11-20; falta el primer informe con datos reales | PC encendido, API en marcha | juanpablo-cpu | Nada hasta el 18-dic. La tarea escribirá el informe sola; para que pueda leer el libro con el servicio en marcha hace falta el PR #333 (el libro de la cantera no entraba en la copia diaria) |
 | T187 | 2026-11-19T00:00Z | 2026-12-17T00:00Z | 1.ª mirada (luego 14-ene y 11-feb) | — | PC encendido, API en marcha | cualquiera | Mide sola en la API (vigía cada hora); lo de costo y riesgo que pase se adopta solo |

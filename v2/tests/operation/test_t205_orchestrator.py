@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -19,14 +19,14 @@ V2 = Path(__file__).resolve().parents[2]
 
 
 def ms(s: str) -> int:
-    return int(datetime.fromisoformat(s).replace(tzinfo=timezone.utc).timestamp() * 1000)
+    return int(datetime.fromisoformat(s).replace(tzinfo=UTC).timestamp() * 1000)
 
 
 NOW = ms("2026-12-03T12:00:00")
 
 
 def iso(t_ms: int) -> str:
-    return datetime.fromtimestamp(t_ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.fromtimestamp(t_ms / 1000, tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def entry(id: str, *, log: str = "", effect: Probe | None = None, **kw) -> Entry:
@@ -127,12 +127,21 @@ def test_drill_raises_the_three_cases_with_the_real_code():
     assert got == {"no_corrio", "fallo", "sin_efecto"}
 
 
-def test_nothing_is_demanded_before_the_entry_was_registered(rig):
+def test_journal_only_entries_are_not_demanded_before_they_were_registered(rig):
     root, write, run = rig
-    es = [entry("nuevo", log="logs/none.log",
-                trigger=Trigger("daily", at="01:30", grace_s=3600))]
+    daily = Trigger("daily", at="01:30", grace_s=3600)
+    es = [entry("nuevo", trigger=daily)]
     assert by_id(run(es, first=NOW - 60_000))["nuevo"]["reason"] == "pendiente"
     assert by_id(run(es, first=0))["nuevo"]["reason"] == "no_corrio"
+
+
+def test_a_log_with_history_is_demanded_even_right_after_registering(rig):
+    """El escáner de la portátil, parado desde el 30-nov: «no corrió», no «sin efecto»."""
+    root, write, run = rig
+    write("logs/esc.log", f"{iso(NOW - 3 * 86_400_000)} bien: ok\n")
+    es = [entry("esc", log="logs/esc.log", trigger=Trigger("daily", at="00:45", grace_s=8 * 3600),
+                effect=Probe("newest", "out/view.json", 30 * 3600))]
+    assert by_id(run(es, first=NOW - 60_000))["esc"]["reason"] == "no_corrio"
 
 
 def test_other_host_planned_and_past_dates_stay_grey(rig):
