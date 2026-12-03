@@ -135,11 +135,8 @@ REGISTRY: tuple[Entry, ...] = (
           Trigger("daily", at="01:30", grace_s=6 * HOUR), _log("cantera_informe.log"),
           check="la pasada deja su línea; el informe solo sale en las fechas pre-registradas",
           retries=1, command=_ps("cantera_informe_mensual.ps1")),
-    Entry("apertura_informe", "Seguimiento del patrón de apertura", "T211", "juanpablo-cpu",
-          Trigger("daily", at="02:10", grace_s=6 * HOUR), _log("apertura_informe.log"),
-          Probe("newest", "reports/apertura/latest.json", max_age_s=DAY + 6 * HOUR),
-          check="`reports/apertura/latest.json` de hoy", retries=1,
-          command=_ps("apertura_informe_mensual.ps1")),
+    # El seguimiento del patrón de apertura (T211) no está: su tarea quedó desactivada el
+    # 2026-11-28 al cerrarse T211 por T225; lo marcó el primer estado de `juanpablo-cpu`.
     Entry("retencion_lideres", "Retención de la base de líderes", "T178", "todos",
           Trigger("interval", every_s=DAY, grace_s=6 * HOUR), Probe("journal"),
           check="la pasada de poda y retención termina sin error",
