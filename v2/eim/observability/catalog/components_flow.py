@@ -323,11 +323,14 @@ VALIDATION: tuple[Component, ...] = (
       consumes=(("validation.setups_publisher", "setup"),), produces=("followup",)),
     c("library.cards", "library", "validacion", "store", "cli", "T52", "Biblioteca de trading",
       "Fichas citadas de los libros del usuario, con búsqueda local. El texto es dato, nunca "
-      "instrucción; hoy nadie decide con ellas.", produces=("library_card",)),
+      "instrucción; hoy nadie decide con ellas. Es una fuente fija: se juzga por si sus fichas "
+      "cargan, no por actividad.", cadence="fija (cambia al ingerir o revisar fichas)",
+      produces=("library_card",)),
     c("library.query", "library", "validacion", "service", "api", "T55", "Consulta a la biblioteca",
       "Responde preguntas con fichas y pasajes citados usando un modelo de lenguaje que solo "
       "informa; apagada por defecto y sin fuente válida el punto se descarta.",
-      consumes=(("library.cards", "library_card"),), produces=("answer",)),
+      consumes=(("library.cards", "library_card"),), produces=("answer",),
+      switch="library_llm"),
     c("localai.engines", "localai", "analisis", "engine", "localai", "T63", "Motores de IA locales",
       "Una sola puerta a los modelos locales (texto, voz, OCR, imagen): un modelo a la vez, se "
       "aplaza si falta memoria y cada uso queda registrado con modelo y huella de pesos. Solo "

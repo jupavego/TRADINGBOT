@@ -18,6 +18,7 @@ from eim.data.library import LibraryPaths, Registry, load_cards, load_catalog, s
 from eim.data.providers.claude_library import ClaudeLibraryLlm, enabled
 from eim.library import qa
 from eim.library.schema import KnowledgeCard
+from eim.observability.hooks_service import service_event
 
 CONFIRM = "library-ask"
 
@@ -69,6 +70,14 @@ def _catalog(cards: dict[str, KnowledgeCard], books: dict[str, dict], paths: Lib
             "llm_enabled": enabled(), "label": qa.LABEL}
 
 
+def _record(d: dict) -> None:
+    """T231: cada consulta deja un evento en el mapa, sin la pregunta ni texto de los libros."""
+    status = {"ok": "ok", "no_data": "no_data"}.get(str(d.get("status")), "degraded")
+    service_event("library.query", "consulta", status=status, detail={
+        "answer_status": str(d.get("status")), "points": len(d.get("puntos") or []),
+        "passages_sent": d.get("passages_sent"), "dropped": d.get("dropped")})
+
+
 def build_library_router(loader: Callable[[], tuple[dict, dict]] = _load,
                          paths: Callable[[], LibraryPaths] = LibraryPaths.from_env,
                          llm: Callable[[], qa.Llm | None] | None = None) -> APIRouter:
@@ -97,6 +106,7 @@ def build_library_router(loader: Callable[[], tuple[dict, dict]] = _load,
         d = ans.as_dict()
         d["sources"] = {c.id: card_view(c, books) for c in related if c.id in
                         {p["fuente"] for p in d["puntos"]}}
+        _record(d)
         return d
 
     @router.get("/v2/library/cards/{card_id}")

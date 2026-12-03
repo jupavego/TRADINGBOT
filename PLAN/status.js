@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-03T16:00:39",
+ "generated": "2026-12-03T17:31:27",
  "phases": [
   {
    "n": 0,
@@ -3616,10 +3616,29 @@ window.EIM_STATUS = {
     "T75",
     "T174"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-12-03 (pedido del usuario).** «Consulta a la biblioteca» y «Biblioteca de trading» dicen «Último evento: nunca» y «En espera», por motivos distintos y ninguno es ese: la consulta (T55) está apagada (`EIM_LIBRARY_LLM`/`ANTHROPIC_API_KEY`) sin `switch` en el catálogo y `POST /v2/library/ask` no emite eventos; la biblioteca (T52) es un almacén fijo que nunca emite y el agente `literature` usa una copia en código de sus fichas (la flecha es de origen, no de flujo). Entregables: interruptor `library_llm`, evento por consulta, salud de los almacenes fijos y flecha de origen. Ficha `PLAN/T231.md`",
+   "state": "progress",
+   "notes": "**En curso (código hecho el 2026-12-03; falta el gate y verlo en vivo).** Interruptor `library_llm` (`switches.py`) y `switch` en `library.query`: sale «Pausada» con la variable que la enciende; `POST /v2/library/ask` emite un evento por consulta sin la pregunta ni texto de los libros (`api/library.py`, `_record`). Sonda de almacenes fijos `eim/observability/store_probes.py` (fichas que cargan, archivos, última modificación; caché 60 s) → campo `fixed` en `/v2/obs/components`: «Biblioteca de trading» sale «Al día · Fuente fija» o «Error» si las fichas no cargan, nunca «En espera». Flecha de origen (`Flow.origin`, `catalog.origin_edges()`): `library.cards → literature` va rotulada «origen de las reglas», punteada y fuera de `unseen`. UI en `obs_{types,detail,graph,legend}.ts` + `obs.css`. Pruebas `tests/observability/test_t231_library_map.py` (7). Ficha `PLAN/T231.md`",
    "effort": "bajo",
-   "phase": 11
+   "phase": 11,
+   "where": [
+    {
+     "machine": "cualquiera",
+     "text": "Traer main, correr el gate por la cola, npm run build y reiniciar la API; abrir el mapa y mirar el detalle de «Consulta a la biblioteca» (Pausada) y «Biblioteca de trading» (Fuente fija)",
+     "when": "ya"
+    }
+   ],
+   "track": {
+    "start": "2026-12-03T22:30Z",
+    "end": null,
+    "milestone": "gate verde y mapa visto en vivo",
+    "progress": "código y pruebas hechos · gate y verificación en vivo pendientes",
+    "requires": [
+     "PC encendido",
+     "API en marcha"
+    ],
+    "machine": "cualquiera",
+    "needs": "Gate por la cola, npm run build, reiniciar la API y mirar las dos piezas en el mapa"
+   }
   },
   {
    "id": "T232",

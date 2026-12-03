@@ -22,6 +22,7 @@ tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o 
 | T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 |
 | T97 | laptop | En pausa por tu decisión del 2026-11-26 (sin proveedor de acciones aprobado, ◆2 de T88): se decide con el informe de la revisión de T96 de ese día (`TRADINGBOT/_revision_t96.md`). Si dice «ARRANCAR T96», se te pregunta el proveedor y T97 arranca; si no, sigue en pausa con T96 (`PLAN/notas/T97_pausa.md`) | 2026-12-29 |
 | T228 | juanpablo-cpu | Traer `main` y correr `v2\scripts\t228_interruptor.ps1`: enciende `EIM_MICRO_IGNORE_LIQ_GAPS=1` (pide tu sí), reinicia la operación en papel, muestra el estado antes y después y hace el recuento retro de 30 días. Tras el siguiente cierre de 4h, `-SoloComprobar`. Pasar `_t228_cpu.txt` y `_t228_comprobar.txt` a Claude para cerrar T228 | ya |
+| T231 | cualquiera | Traer `main`, correr el gate por la cola, `npm run build` y reiniciar la API; abrir el mapa y mirar el detalle de «Consulta a la biblioteca» (Pausada) y «Biblioteca de trading» (Fuente fija) | ya |
 
 ## Seguimiento de las tareas en curso
 
@@ -44,3 +45,4 @@ una tarea (☑), se borra su fila.
 | T206 | 2026-11-20T15:00Z | — | — | Arreglo fusionado y gate de confirmación verde el 2026-11-26 (5 032 pasadas, 0 fallos) | PC encendido, API en marcha | juanpablo-cpu | Mirar en vivo si la memoria de la API deja de crecer y cerrar los dos criterios que quedan (candado por serie y `/v2/health` que marque una ruta colgada). Lo demás está en BACKLOG |
 | T210 | 2026-11-23T00:00Z | — | — | Diagnóstico hecho; criterios 1–4 sin empezar | — | cualquiera | Empezar los criterios de `PLAN/T210.md` (diagnóstico en `PLAN/notas/T210_utilidad_perfiles.md`) |
 | T228 | 2026-11-30T15:00Z | — | interruptor encendido y primer plan de 4h sin veto por datos | ◆ «A» (2026-11-30) · código, pruebas y gate hechos · interruptor sin encender | PC encendido, API en marcha | juanpablo-cpu | Correr `v2\scripts\t228_interruptor.ps1` y, tras el siguiente cierre de 4h, `-SoloComprobar` |
+| T231 | 2026-12-03T22:30Z | — | gate verde y mapa visto en vivo | código y pruebas hechos · gate y verificación en vivo pendientes | PC encendido, API en marcha | cualquiera | Gate por la cola, `npm run build`, reiniciar la API y mirar las dos piezas en el mapa |
