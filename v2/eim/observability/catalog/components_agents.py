@@ -77,7 +77,7 @@ AGENTS: tuple[Component, ...] = (
     _a("literature", "0.1.1", "Reglas de los libros",
        "Revisa si ahora se cumplen reglas de Nison y Murphy (velas, RSI, rupturas) y si apoyan o "
        "contradicen cada escenario, con su cita. Apoyo bibliográfico, no una señal validada.",
-       "T53", consumes=_SNAP + (("library.cards", "library_card"),)),
+       "T53", consumes=_SNAP + (("library.cards", "library_card", "origin"),)),
     _a("bots", "0.1.0", "Escuadrón de bots",
        "Resume lo que opinan los bots públicos aprobados (cada uno con su versión y estado). Hasta "
        "que la puerta de validación los habilite solo informa: no suma al sesgo.", "T57",

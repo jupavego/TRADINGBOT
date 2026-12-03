@@ -110,7 +110,8 @@ def test_components_report_no_data_and_graph_matches_catalog(parts):
     # un componente construido que nunca emitió se marca «sin datos» (no se inventa actividad)
     items = c.get("/v2/obs/components").json()["items"]
     quiet = next(x for x in items if x["built"] == "construido" and x["n_events"] == 0
-                 and not x["idle"] and not x["off_reason"])
+                 and not x["idle"] and not x["off_reason"]
+                 and not x.get("fixed"))
     assert quiet["no_data"] is True
     # T174: a demanda sin uso → «en espera»; apagada por configuración → motivo, nunca «sin datos»
     by = {x["id"]: x for x in items}

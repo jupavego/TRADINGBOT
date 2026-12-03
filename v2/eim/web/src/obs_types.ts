@@ -6,13 +6,17 @@ export type ObsState = 'ok' | 'degradado' | 'error' | 'obsoleto' | 'pausado' | '
 
 export interface ObsComp {
   id: string; layer: string; stage: string; kind: string; process: string; version: string | null
-  cadence: string; cadence_s: number | null; consumes: { source: string; artifact: string }[]
+  cadence: string; cadence_s: number | null; consumes: { source: string; artifact: string; origin?: boolean }[]
   produces: string[]; built: 'construido' | 'planeado'; task: string; title_es: string; explain_es: string
   last_event_ms: number | null; last_status: string | null; n_events: number; age_s: number | null
   stale_after_s: number | null; no_data: boolean
   off_reason?: string | null; idle?: boolean   // T174: apagada por configuración / a demanda sin uso
+  fixed?: ObsFixed | null                      // T231: almacén fijo, juzgado por si carga
 }
-export interface ObsEdge { source: string; target: string; artifact: string }
+/** T231: salud de un almacén fijo (no corre ni emite eventos). */
+export interface ObsFixed { ok: boolean; files: number; items: number; updated_ms: number | null; summary_es: string }
+/** `origin` (T231): copia en código de lo que salió de la fuente, no un flujo en vivo. */
+export interface ObsEdge { source: string; target: string; artifact: string; origin?: boolean }
 export interface ObsGraph {
   edges: ObsEdge[]; stages: string[]; stage_titles_es: Record<string, string>
   stage_explain_es: Record<string, string>; glossary: Record<string, string>
@@ -50,6 +54,7 @@ export function stateOf(c: ObsComp, d: { failed: boolean; paused: Set<string> })
   if (c.built === 'planeado') return 'planeado'
   if (d.failed) return 'sin_datos'
   if (c.off_reason) return 'pausado'           // T174: apagada a propósito por configuración
+  if (c.fixed) return c.fixed.ok ? 'ok' : 'error'   // T231: fuente fija, sin eventos que esperar
   if (c.idle) return 'en_espera'               // T174: a demanda y aún sin usar
   if (c.n_events === 0 || c.last_event_ms === null) return 'sin_datos'
   if (d.paused.has(c.id)) return 'pausado'

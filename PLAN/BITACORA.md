@@ -4909,3 +4909,14 @@ pm run build.
 - **Abierto:** encender la consulta con modelo de lenguaje sigue siendo ◆ del usuario (costo por pregunta; solo sirve a preguntas manuales).
 - **En curso:** nada nuevo.
 - **Siguiente paso:** T231 (bajo esfuerzo, solo observabilidad) y después T232, empezando por su pre-registro.
+
+## 2026-12-03 · T231 — el mapa dice la verdad de la biblioteca (código hecho)
+
+- **Hecho:** «Consulta a la biblioteca» tiene interruptor `library_llm` (encendida solo con `EIM_LIBRARY_LLM=1` y `ANTHROPIC_API_KEY`) y deja un evento por consulta sin texto; «Biblioteca de trading» se juzga como fuente fija con una sonda de solo lectura (fichas que cargan, archivos, fecha) y deja de salir «En espera»; la flecha hacia «Reglas de los libros» es de origen (copia en código), rotulada así y fuera de los desvíos «declarada y nunca vista».
+- **Archivos:** nuevos `v2/eim/observability/store_probes.py`, `v2/tests/observability/test_t231_library_map.py`; cambiados `v2/eim/observability/{switches.py,catalog/model.py,catalog/__init__.py,catalog/components_flow.py,catalog/components_agents.py}`, `v2/eim/api/{obs,library}.py`, `v2/eim/web/src/{obs_types,obs_detail,obs_graph,obs_legend}.ts`, `v2/eim/web/src/obs.css`, `v2/tests/api/test_obs_api.py` (la pieza «callada» de su prueba ya no puede ser un almacén fijo), `PLAN/{STATUS,CONDICIONANTES,BITACORA}.md`, `status.js`.
+- **Pruebas:** en la nube, sin DuckDB, FastAPI ni httpx (simulados solo para importar): 6 de las 7 nuevas pasan, más `test_t174_map` y `tests/docs`; la que levanta la API de verdad queda para el gate. Los fallos que salen en `test_catalog`, `tests/library` y `test_service_heartbeats` son los mismos sin mis cambios (dependencias ausentes). `tsc --noEmit` sin errores nuevos (solo falta `vite/client`, igual que antes). Sin `ruff` en la nube. **El gate completo no corrió.**
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub (sin shell en los equipos).
+- **Abierto:** nada nuevo.
+- **En curso:** T231 ◐ hasta el gate y verlo en vivo.
+- **Siguiente paso:** en un equipo, traer `main`, gate por la cola, `npm run build`, reiniciar la API y mirar las dos piezas en el mapa; cerrar T231 y empezar T232 por su pre-registro.
+

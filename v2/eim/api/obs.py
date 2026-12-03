@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from eim.api import obs_queues, obs_trace
 from eim.api.reports_db import ReportStore
-from eim.observability import catalog, switches
+from eim.observability import catalog, store_probes, switches
 from eim.observability import thresholds as T
 from eim.observability.bridge import alerts_bridge, heartbeat_bridge, risk_bridge
 from eim.observability.derive import stage_rank
@@ -108,13 +108,18 @@ def build_obs_router(store: ObsStore, indexer: Indexer,
             # aún → «en espera». Ninguna de las dos es una avería ni «sin datos».
             off = switches.off_reason(c.switch, data_dir=data_dir) if c.built == "construido" \
                 else None
-            idle = c.built == "construido" and seen is None and c.cadence_s is None and not off
+            # T231: un almacén fijo se juzga por si carga, no por eventos (nunca «en espera»).
+            fixed = store_probes.probe(c.id) if c.built == "construido" else None
+            idle = c.built == "construido" and seen is None and c.cadence_s is None \
+                and not off and fixed is None
             items.append({
                 **c.model_dump(mode="json"), "last_event_ms": seen and seen["last_ms"],
                 "last_status": seen and seen["last_status"], "n_events": seen["n_events"] if seen
                 else 0, "age_s": age, "stale_after_s": limit_s, "off_reason": off, "idle": idle,
+                "fixed": fixed,
                 "no_data": c.built == "construido" and not off and not idle and (
-                    seen is None or (limit_s is not None and age is not None and age > limit_s))})
+                    not fixed["ok"] if fixed is not None else seen is None
+                    or (limit_s is not None and age is not None and age > limit_s))})
         return envelope(items=items, total=len(items), stages=list(catalog.STAGES))
 
     @r.get("/graph")
@@ -125,7 +130,9 @@ def build_obs_router(store: ObsStore, indexer: Indexer,
         nodes = [{"id": c.id, "stage": c.stage, "kind": c.kind, "built": c.built,
                   "title_es": c.title_es, "last_event_ms": (stats.get(c.id) or {}).get("last_ms"),
                   "n_events": (stats.get(c.id) or {}).get("n", 0)} for c in catalog.COMPONENTS]
-        edges = [{"source": s, "target": t, "artifact": a} for s, t, a in catalog.edges()]
+        origin = catalog.origin_edges()       # T231: copia en código, no flujo en vivo
+        edges = [{"source": s, "target": t, "artifact": a, "origin": (s, t) in origin}
+                 for s, t, a in catalog.edges()]
         observed, dev = _observed(store, edges)
         mode = store.scalar("SELECT arg_max(mode, ts_utc) FROM events")
         return envelope(nodes=nodes, edges=edges, stages=list(catalog.STAGES),
@@ -214,7 +221,8 @@ def _observed(store: ObsStore, edges: list[dict]) -> tuple[list[dict], dict]:
     """Aristas de DATOS vistas en las trazas: un componente entrega una referencia (salida) y otro
     la recibe (entrada) con el mismo tipo e id. Frente a las declaradas: `undeclared` = vista y no
     declarada; `unseen` = declarada hacia un componente que sí recibe datos observados, pero
-    nunca desde ese origen (solo donde hay datos que comparar)."""
+    nunca desde ese origen (solo donde hay datos que comparar). Las flechas de origen (T231) no
+    cuentan: son copia en código y ninguna traza las verá pasar."""
     since = int(time.time() * 1000) - T.EVENT_RETENTION_DAYS * 86_400_000
     rows = store.query(
         "SELECT o.component_id AS source, i.component_id AS target, count(*) AS n, "
@@ -224,7 +232,7 @@ def _observed(store: ObsStore, edges: list[dict]) -> tuple[list[dict], dict]:
         "JOIN events i ON i.event_id = ri.event_id "
         "WHERE ro.direction = 'out' AND i.ts_utc >= ? AND o.component_id <> i.component_id "
         "GROUP BY 1, 2", [since])
-    declared = {(e["source"], e["target"]) for e in edges}
+    declared = {(e["source"], e["target"]) for e in edges if not e.get("origin")}
     seen = {(x["source"], x["target"]) for x in rows}
     targets = {t for _, t in seen}
     return rows, {

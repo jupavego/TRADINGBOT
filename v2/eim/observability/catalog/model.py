@@ -45,10 +45,12 @@ MAX_EXPLAIN = 280
 
 
 class Flow(Frozen):
-    """Una arista: este componente recibe `artifact` de `source`."""
+    """Una arista: este componente recibe `artifact` de `source`. `origin` (T231): no lo lee en
+    vivo, trabaja con una copia en código de lo que salió de ahí; nunca habrá traza que lo vea."""
 
     source: str
     artifact: str
+    origin: bool = False
 
 
 class Component(Frozen):
@@ -77,12 +79,13 @@ class Component(Frozen):
 
 def c(id: str, layer: Layer, stage: Stage, kind: Kind, process: str, task: str,
       title_es: str, explain_es: str, *, cadence: str = "a demanda",
-      cadence_s: int | None = None, consumes: tuple[tuple[str, str], ...] = (),
+      cadence_s: int | None = None, consumes: tuple[tuple[str, ...], ...] = (),
       produces: tuple[str, ...] = (), version: str | None = None,
       built: Built = "construido", switch: str | None = None) -> Component:
     """Constructor compacto para las tablas de datos."""
     return Component(
         id=id, layer=layer, stage=stage, kind=kind, process=process, version=version,
         cadence=cadence, cadence_s=cadence_s,
-        consumes=tuple(Flow(source=s, artifact=a) for s, a in consumes), produces=produces,
+        consumes=tuple(Flow(source=f[0], artifact=f[1], origin=f[2:] == ("origin",))
+                       for f in consumes), produces=produces,
         built=built, task=task, title_es=title_es, explain_es=explain_es, switch=switch)
