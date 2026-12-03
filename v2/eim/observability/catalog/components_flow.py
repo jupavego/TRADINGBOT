@@ -242,6 +242,13 @@ OPERATION: tuple[Component, ...] = (
       "resto del equipo y la cola de la captura HFT. Dice si una hora perdida de la captura "
       "coincidió con el equipo saturado, y avisa si la carga ajena empieza a ahogar a la API.",
       cadence="cada 30 s", cadence_s=60, produces=("usage_log", "alert")),
+    c("operation.orchestrator", "operation", "validacion", "service", "tray", "T205",
+      "Orquestador de lo automático",
+      "Cada 5 min revisa en cada equipo que lo automático (copias, informes, colectores, vigías, "
+      "encendidos por fecha) corrió a su hora, salió bien y dejó su efecto. Ámbar o rojo dice "
+      "cuál falla; solo reintenta si se le permite y nunca decide por el usuario.",
+      cadence="cada 5 min", cadence_s=300, consumes=(("operation.backup", "backup"),),
+      produces=("orchestrator_state", "alert")),
     c("api.hub", "api", "analisis", "service", "api", "T08", "Difusor de la API",
       "Al cerrar cada vela corre los agentes y difunde el resultado por WebSocket a la interfaz. "
       "La API solo escucha en este equipo.", cadence="cada cierre de vela", cadence_s=3600,

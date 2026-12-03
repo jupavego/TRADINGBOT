@@ -66,8 +66,10 @@ def _rmtree(path: Path) -> None:
 class MirrorGit:
     """Rama de una sola foto. Cada operación parte de un repo vacío: nada se acumula en disco."""
 
-    def __init__(self, url: str, base: Path, *, timeout: float = 120.0) -> None:
+    def __init__(self, url: str, base: Path, *, timeout: float = 120.0, branch: str = BRANCH,
+                 file: str = FILE, label: str = "espejo de la cantera") -> None:
         self.url, self.base, self.timeout = url, Path(base), timeout
+        self.branch, self.file, self.label = branch, file, label     # T205 reusa la rama única
 
     def _git(self, cwd: Path, *args: str) -> str:
         env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
@@ -93,17 +95,17 @@ class MirrorGit:
 
     def publish(self, data: dict) -> None:
         d = self._fresh("pub")
-        (d / FILE).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
-                              encoding="utf-8")
-        self._git(d, "add", FILE)
-        self._git(d, "commit", "-q", "-m", f"espejo de la cantera {data['mirror']['machine']}")
-        self._git(d, "push", "-q", "--force", "origin", f"HEAD:refs/heads/{BRANCH}")
+        (d / self.file).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
+                                   encoding="utf-8")
+        self._git(d, "add", self.file)
+        self._git(d, "commit", "-q", "-m", f"{self.label} {data['mirror']['machine']}")
+        self._git(d, "push", "-q", "--force", "origin", f"HEAD:refs/heads/{self.branch}")
 
     def fetch(self) -> dict:
         d = self._fresh("read")
         self._git(d, "fetch", "-q", "--depth", "1", "origin",
-                  f"+refs/heads/{BRANCH}:refs/remotes/origin/espejo")
-        return json.loads(self._git(d, "show", f"origin/espejo:{FILE}"))
+                  f"+refs/heads/{self.branch}:refs/remotes/origin/espejo")
+        return json.loads(self._git(d, "show", f"origin/espejo:{self.file}"))
 
 
 class NurseryMirror:

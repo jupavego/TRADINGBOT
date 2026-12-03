@@ -4879,3 +4879,13 @@ pm run build.
 - **Abierto:** BACKLOG T116 (2)–(4) y el arreglo de `detener_servicio.ps1 -Todo`. Al fusionar, quitar la regla de T116 del Vigía del móvil.
 - **En curso:** nada.
 - **Siguiente paso:** fusionar este PR (◆ del usuario). T201 (gate troceado y programado, «T116 sin intervención») ya no espera a T116.
+
+## 2026-12-03 · T205 — Orquestador y vigía de la automatización
+
+- **Hecho:** registro único de 16 automatismos existentes y T197–T204 (planeados), con equipo, disparador, comprobación, reintentos y vuelta atrás (`orch_registry.py` → `data/operation/orchestrator.json`). Latido y resultado por el diario `runs.jsonl` (`mark`, `journal_run`; la retención de líderes ya anota su pasada) y por lo que lo existente ya dejaba (registros `bien`/`FALLO`, `sync_main.json`, JSONL de los vigías, archivo más nuevo del efecto). Juicio: no corrió, falló, sin efecto, colgado; lo dado de alta después de su hora no se exige. Respuesta solo con `EIM_ORCH_ACT=1` (reintento acotado, vuelta atrás, un pesado a la vez por la cola, dependencias, freno de T31); por defecto solo avisa. Mapa `operation.orchestrator` con semáforo por automatismo, `GET /v2/orchestrator`, el icono lanza la pasada cada 5 min y avisa de fallos y de que el orquestador deje de latir; foto compartida entre equipos (rama `orquestador/<equipo>`). Simulacro `drill`.
+- **Archivos:** nuevos `v2/eim/operation/{orch_registry,orch_journal,orchestrator,orch_cli,orch_mirror}.py`, `v2/eim/api/orchestrator.py`, `v2/tests/operation/test_t205_orchestrator.py`; cambiados `v2/eim/api/main.py`, `v2/eim/data/leader_service.py` (diario de la retención), `v2/eim/nursery/mirror.py` (rama y archivo parametrizables), `v2/eim/observability/catalog/components_flow.py`, `v2/eim/web/src/obs_detail.ts`, `v2/scripts/icono_bandeja.ps1`, `v2/docs/OPERACION.md`, `PLAN/{T205,STATUS,BACKLOG,CONDICIONANTES,BITACORA}.md`, `status.js`, `roadmap.html`.
+- **Pruebas:** en la nube (sin DuckDB, httpx ni FastAPI, simulados solo para importar): las 16 de T205, `tests/docs` y `tests/nursery/test_mirror.py` (salvo la que necesita FastAPI de verdad, que tampoco pasa sin mis cambios); `flake8` sobre lo nuevo (sin `ruff` en la nube). **El gate completo no corrió**: falta en un equipo.
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub (sin shell en los equipos). No reinicia nada: el icono nuevo entra al reiniciarlo.
+- **Abierto:** BACKLOG T205 (5 puntos).
+- **En curso:** T205 ◐ hasta el gate y ver el simulacro en los dos equipos.
+- **Siguiente paso:** en cada equipo, reiniciar el icono de la bandeja, `python -m eim.operation.orchestrator status` y `drill`; correr el gate por la cola y cerrar T205. Luego T197 (despliegue al fusionar) ya puede anotar en el diario.

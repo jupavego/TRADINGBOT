@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-01T09:41:54",
+ "generated": "2026-12-03T11:54:08",
  "phases": [
   {
    "n": 0,
@@ -3089,10 +3089,33 @@ window.EIM_STATUS = {
     "T184",
     "T191"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: un orquestador que asegure que lo automático funcione).** Va primero en la fase 32; T197–T204 se registran en él. Ver `PLAN/T205.md`.",
+   "state": "progress",
+   "notes": "**Construido 2026-12-03 (código, pruebas y despliegue por el icono); falta el gate completo en un equipo y ver el simulacro en vivo.** Registro único `eim/operation/orch_registry.py` (→ `data/operation/orchestrator.json`): 16 automatismos existentes (bandeja, copia externa, copia diaria, A/B de M8, cantera, apertura, retención de líderes, escáner, revisión T96, DVOL, opciones, encendidos por fecha T194/T196, vigías T184/T187/T191) y T197–T204 dados de alta como planeados, cada uno con equipo, disparador, comprobación, reintentos y vuelta atrás. `orchestrator.py` juzga cada pasada (no corrió, falló, sin efecto, colgado; lo dado de alta después de su hora no se exige) y, solo con `EIM_ORCH_ACT=1`, reintenta acotado por la cola, un pesado a la vez, con dependencias en verde y el freno de T31; nunca decide una ◆. Diario `data/operation/orchestrator/runs.jsonl` (`mark` / `journal_run`; ya lo usa la retención de líderes). Mapa: `operation.orchestrator` con semáforo por automatismo; `GET /v2/orchestrator`; el icono lanza la pasada cada 5 min y avisa de fallos y de que el orquestador deje de latir (15 min); foto compartida entre equipos en la rama `orquestador/<equipo>` (`orch_mirror.py`). Simulacro: `python -m eim.operation.orchestrator drill`. 16 pruebas en `tests/operation/test_t205_orchestrator.py` (verdes en la nube; el gate completo no pudo correr allí: sin dependencias). Ficha `PLAN/T205.md`.",
    "effort": "medio",
-   "phase": 32
+   "phase": 32,
+   "where": [
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Tras traer main: «Quitar el icono» y volver a abrir el acceso EIM (el icono carga su guion al arrancar). A los 5 min, python -m eim.operation.orchestrator status y un simulacro (... drill): el mapa se pone en ámbar y el icono avisa; la pasada siguiente lo quita. Correr el gate completo por la cola",
+     "when": "ya"
+    },
+    {
+     "machine": "laptop",
+     "text": "Lo mismo que en juanpablo-cpu: reiniciar el icono, status y drill",
+     "when": "ya"
+    }
+   ],
+   "track": {
+    "start": "2026-12-03T17:00Z",
+    "end": null,
+    "milestone": "simulacro visto en los dos equipos y gate verde",
+    "progress": "Código, pruebas y documentación hechos · 0 de 2 equipos con el icono nuevo",
+    "requires": [
+     "PC encendido"
+    ],
+    "machine": "cualquiera",
+    "needs": "Reiniciar el icono en cada equipo, mirar status y el simulacro drill; correr el gate"
+   }
   },
   {
    "id": "T197",

@@ -31,6 +31,7 @@ from eim.api.more import MoreSources, build_more_router
 from eim.api.nursery import build_nursery_router, live_payload
 from eim.api.obs import build_obs_router, build_observatory
 from eim.api.operation import build_operation_router
+from eim.api.orchestrator import build_orchestrator_router
 from eim.api.paper import build_paper_router
 from eim.api.paper_arb import build_paper_arb_router
 from eim.api.paper_variant import build_variant_router, make_nursery, make_variants
@@ -313,6 +314,7 @@ def create_app(
     app.state.paper = paper
     app.include_router(build_validation_router(validator))
     app.include_router(build_scanner_router(cfg.data_dir))   # T94: escáner, solo lectura
+    app.include_router(build_orchestrator_router(cfg.data_dir))   # T205: solo lectura
     app.state.validator = validator
 
     @app.get("/v2/health")
