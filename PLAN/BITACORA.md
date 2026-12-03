@@ -4899,3 +4899,13 @@ pm run build.
 - **Abierto:** BACKLOG T205. La copia externa y el escáner de la portátil necesitan atención (los avisa el orquestador).
 - **En curso:** nada.
 - **Siguiente paso:** T197 (despliegue automático al fusionar), que ya puede anotar en el diario del orquestador.
+
+## 2026-12-03 · T231 y T232 abiertas — la biblioteca en el mapa y el ciclo de aprendizaje bibliográfico
+
+- **Hecho:** a pedido del usuario, diagnóstico de por qué «Consulta a la biblioteca» (T55) y «Biblioteca de trading» (T52) dicen «Último evento: nunca». La consulta está apagada por diseño (`EIM_LIBRARY_LLM=1` + `ANTHROPIC_API_KEY`), su fila del catálogo no tiene `switch` y `POST /v2/library/ask` no emite eventos; la biblioteca es un almacén fijo que nunca emite y el agente `literature` trabaja con una copia en código de sus fichas (`CARD_META`). De fondo: los libros no nutren decisiones porque T54 y T155 no hallaron ventaja y porque el ciclo de aprendizaje es manual (nada de la biblioteca en `orch_registry`). El usuario fijó la idea base (que la bibliografía nutra análisis y proyección) y aprobó abrir las tareas.
+- **Archivos:** nuevos `PLAN/T231.md` (mapa) y `PLAN/T232.md` (trazas automáticas, re-medición semanal pre-registrada con nulidad, aviso ◆, investigación mensual y estudio ◆ de la cantera); cambiados `PLAN/{STATUS,00_MASTER,BITACORA}.md`, `status.js`, `roadmap.html`.
+- **Pruebas:** no aplica (solo plan); `python PLAN/build_roadmap.py --no-publish` sin errores.
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub; código leído del equipo del usuario.
+- **Abierto:** encender la consulta con modelo de lenguaje sigue siendo ◆ del usuario (costo por pregunta; solo sirve a preguntas manuales).
+- **En curso:** nada nuevo.
+- **Siguiente paso:** T231 (bajo esfuerzo, solo observabilidad) y después T232, empezando por su pre-registro.
