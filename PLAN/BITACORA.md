@@ -4945,7 +4945,6 @@ pm run build.
 - **En curso:** T231 ◐ hasta el gate y verlo en vivo.
 - **Siguiente paso:** en un equipo, traer `main`, gate por la cola, `npm run build`, reiniciar la API y mirar las dos piezas en el mapa; cerrar T231 y empezar T232 por su pre-registro.
 
-
 ## 2026-12-08 · Operación — el bróker simulado, 45 h parado por el corte del reinicio del 7-dic
 
 - **Hecho:** al reiniciar la operación en papel para que tomara el cierre de T228 (#409), el registro de operación mostró que el ciclo del bróker fallaba desde el 2026-12-07 01:01 UTC con «No magic bytes found at end of file». El reinicio del equipo de esa noche (~00:50 UTC) fue un corte sucio y dejó 5 parquet de la ventana 00:46:49–00:47:20 UTC llenos de bytes nulos: `micro_hft/{bbo,depth,mark,trades}` y `micro/top` de `symbol=BTCUSDT/date=2026-12-07/hour=00`. Con el sí del usuario se apartaron como el 19-nov, renombrándolos a `corrupto-20261207-part-*.parquet` (los lectores solo leen `part-*.parquet`; no se borró nada). De los 736 parquet escritos entre las 00:30 y las 01:30 UTC, solo esos 5 estaban rotos. El primer ciclo después terminó bien (22:27:54 UTC, 1h y 4h analizadas) y `/v2/health` volvió a «operando».
