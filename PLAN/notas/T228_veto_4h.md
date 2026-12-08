@@ -116,11 +116,130 @@ rehacen con estas dos funciones.
   28-nov (13 min) y el reinicio del 29-nov (25 min) siguen viéndose (con el resto, ≈ 0,5 % de 7 días;
   ≈ 1–2 % de un día en `liquidations`), pero no degradan: para eso hace falta perder horas. Las pruebas
   (`v2/tests/agents/test_t228_gap_time.py`, `test_t228_risk.py`) fijan las dos cosas.
+  *Corrección del 2026-11-30 (§9):* en la micro solo se ven los cortes que la captura deja anotados.
+  El del 28-nov sí. El reinicio del 29-nov no dejó ningún tramo, y en vivo la micro de 4h mide
+  0,17 % de 7 días.
 - **El interruptor** `EIM_MICRO_IGNORE_LIQ_GAPS=1` se enciende en `juanpablo-cpu` con
   `v2/scripts/t228_interruptor.ps1` (variables del usuario y reinicio de la operación en papel).
+  Ya estaba encendido desde el 29-nov 19:14 UTC (§9).
 
-## 8. Recuento retro (pendiente de correr en `juanpablo-cpu`)
-`v2/scripts/t228_recuento.py` repite el método del §6 con los agentes tal cual: para cada cierre de
+## 8. Recuento retro (2026-11-30, `juanpablo-cpu`)
+`v2/scripts/t228_recuento.py` repite el método del §6 con los agentes tal cual. Para cada cierre de
 1h y 4h de los últimos 30 días construye el snapshot de 500 velas de ese instante y cuenta cuántos
-dejan a los dos agentes degradados a la vez, en cuatro variantes (regla vieja y nueva, con y sin el
-interruptor). Lo corre `t228_interruptor.ps1` por la cola; el resultado se anota aquí.
+cierres dejan a los dos agentes degradados a la vez. Lo hace en cuatro variantes: regla vieja y
+nueva, con y sin el interruptor.
+
+Datos de la corrida:
+- Trabajo `20261130-160345-t228-recuento-702e`, por la cola; 30 s, rc 0.
+- Cierres del 31-oct 20:00 al 30-nov 16:00 UTC.
+- Salida en `v2/reports/t228_recuento.{md,json}`, que no se versiona.
+
+«Pasan» = no los dos degradados a la vez. Un cierre con algún agente en `no_data` cuenta como «pasa».
+
+| Marco | Variante | Cierres | `microstructure` degr. | `liquidations` degr. | Vetados (los dos) | Pasan |
+|---|---|--:|--:|--:|--:|--:|
+| 1h | vieja_sin_interruptor | 720 | 360 | 258 | 145 | 575 |
+| 1h | vieja_con_interruptor | 720 | 139 | 258 | 88 | 632 |
+| 1h | nueva_con_interruptor | 720 | 43 | 79 | 17 | 703 |
+| 1h | nueva_sin_interruptor | 720 | 43 | 79 | 17 | 703 |
+| 4h | vieja_sin_interruptor | 180 | 176 | 173 | 169 | 11 |
+| 4h | vieja_con_interruptor | 180 | 176 | 173 | 169 | 11 |
+| 4h | nueva_con_interruptor | 180 | 7 | 19 | 2 | 178 |
+| 4h | nueva_sin_interruptor | 180 | 7 | 19 | 2 | 178 |
+
+Medianas con la regla nueva:
+- **Tiempo sin datos de la micro (7 días):** 2,3 % en 4h y 3,1 % en 1h, con máximos de 42 % y 49 %.
+- **Cobertura de 24 h de `liquidations`:** 0,999 en los dos marcos, con mínimos de 0,14 y 0,05.
+
+**Frente al §1.** El §1 simulaba con la regla vieja: en 4h, la micro degradada en el 100 % de los
+cierres, `liquidations` en el 99 % y los dos a la vez en el 99 %. Aquí, con la misma regla y los
+agentes tal cual, salen 98 %, 96 % y 94 %. La diferencia viene de que la ventana se corrió 1,3 días y
+de los cierres en `no_data`. **El recuento confirma el diagnóstico.**
+- Con la regla vieja, 4h solo pasaba el filtro de datos en 11 de 180 cierres.
+- En 4h el interruptor no cambia nada: la micro se queda en el 34 %, por encima del 30 %. Es la
+  opción B descartada.
+- Con la regla nueva pasan 178 de 180 en 4h y 703 de 720 en 1h. Los dos marcos dicen lo mismo sobre
+  los mismos episodios, y el interruptor ya no mueve el estado.
+
+**Lo que sigue degradado con la regla nueva son cortes reales.** Todos los episodios tienen horas sin
+ningún dato de micro (`no_data` en 1h) o silencios de las marcas de vida del recolector de
+liquidaciones en las tres bolsas a la vez:
+
+| Episodio (UTC) | Qué falló | Cierres de 4h degradados |
+|---|---|---|
+| 31-oct → 2-nov | Final del recolector de T23 y caída de las tres bolsas del 31-oct 21:46 al 1-nov 20:35 (22,8 h) | micro: 5 (31-oct 20:00 → 1-nov 12:00) y 2 (2-nov 08:00 y 12:00); `liquidations`: 4 (2-nov 00:00 → 12:00). **Los dos a la vez: 2-nov 08:00 y 12:00**, los 2 únicos vetados |
+| 3-nov 09:43 → 15:58 | Las tres bolsas (6,2 h), sin micro en 1h de 15:00 a 17:00 | `liquidations`: 5 (3-nov 16:00 → 4-nov 08:00) |
+| 9/10-nov | ≈ 5,5 h sin bolsas (media de las tres), sin micro el 10-nov de 00:00 a 01:00 | `liquidations`: 5 (10-nov 00:00 → 16:00) |
+| 18-nov | ≈ 5,6 h sin bolsas (media de las tres), sin micro de 13:00 a 14:00 | `liquidations`: 5 (18-nov 16:00 → 19-nov 08:00) |
+
+Los 17 cierres de 1h con los dos degradados son el mismo primer episodio (1-nov 23:00 → 2-nov 15:00).
+
+**Dos límites vistos al recontar** (no los introduce T228, pero T228 los hace visibles; T231):
+1. **`liquidations` no ve una caída mientras dura.** Su ventana de 24 h termina en la última vela
+   de flujo, no en el `asof` (`flow.time_coverage`). Con el recolector muerto no hay velas nuevas, y
+   el agente sigue `ok` con la cobertura de las 24 h anteriores a la caída. Del 1-nov 00:00 al 12:00
+   (4h) dio 0,871, con las tres bolsas calladas desde el 31-oct 21:46. Solo degrada después, durante
+   las 24 h siguientes a la vuelta. La regla vieja hacía lo mismo.
+2. **La micro no cuenta las caídas que no dejan tramo** (reinicios y cuelgues del equipo; §9).
+
+## 9. Verificación en vivo (2026-11-30, `juanpablo-cpu`)
+- **El interruptor ya estaba encendido.** El 30-nov a las 15:55 UTC la variable de usuario ya valía
+  `1`. Llega a los servicios desde el arranque del 29-nov a las 19:14:45 UTC (`servicio_iniciado`,
+  tras el reinicio del equipo de las 19:11), aunque el diagnóstico de esa mañana no la encontró. No
+  consta quién la puso (BACKLOG T228). Se ve en los informes vivos de la micro:
+  - en 1h, de 0,194 de velas incompletas (29-nov 17:00) a 0,080 (19:00);
+  - en 4h, de 0,605 (16:00) a 0,343 (20:00).
+- **El código de T228 entró en la API a las 15:44:29 UTC:** `sincronizar_main` trajo el #402 y el
+  vigilante relanzó la API, que heredó el entorno del vigilante (con el interruptor).
+- **Se repitieron a mano los pasos de `t228_interruptor.ps1`** (sin el script, que pide confirmación
+  con `Read-Host`). Hora anotada: 15:57:50 UTC (1796054270507). Se volvió a poner la variable, se
+  paró la operación con `detener_servicio.ps1` y se relanzó con `servicio_continuo.ps1 -ConWeb`. La
+  API nueva arrancó a las 15:58:21. Mismo código y mismo entorno: no cambió nada.
+- **Estado de ahora** (`t228_recuento.py --ahora`, mismo código; el interruptor solo cambia en el
+  proceso). Coincide con `/v2/reports` del cierre de las 16:00:
+
+  | Marco | Interruptor | `microstructure` | velas incompl. | tiempo sin datos (7 d) | `liquidations` | cobertura 24 h | cob. en velas |
+  |---|---|---|--:|--:|---|--:|--:|
+  | 1h | apagado | ok · tiempo | 0,198 | 0,0078 | ok · tiempo | 0,933 | 0,958 |
+  | 4h | apagado | ok · tiempo | 0,600 | 0,0019 | ok · tiempo | 0,933 | 0,875 |
+  | 1h | encendido | ok · tiempo | 0,084 | 0,0077 | ok · tiempo | 0,933 | 0,958 |
+  | 4h | encendido | ok · tiempo | **0,340** | **0,0017** | ok · tiempo | **0,933** | 0,875 |
+
+  Con la regla nueva el interruptor ya no decide el estado (en tiempo apenas mueve la cifra), pero
+  sigue contando en `incomplete_fraction`, que es la que usa la cantera (BACKLOG T228).
+- **Informes vivos del cierre de 4h de las 16:00** (API nueva):
+  - `microstructure` sale `ok` con `degraded_rule` «tiempo». Sin datos, 0,0017 de 168 h; velas
+    incompletas, 0,340.
+  - `liquidations` sale `ok` con `coverage_rule` «tiempo». Cobertura, 0,933 (0,875 en velas).
+  - Los de 4h de las 08:00 y 12:00 (código viejo, ya con el interruptor) daban la micro `degraded`
+    (0,343 y 0,341) y `liquidations` `ok` (0,875).
+- **Decisión de 4h de las 16:01:11 UTC** (`plan:1795867200000`): vetada por «vigencia: R:R al precio
+  actual 1.35 < 1.50» y por «operaciones abiertas: 1 abiertas en BTCUSDT (máx. 1)». Ninguna razón de
+  datos. Se leyó del registro de operación (`op-2026-11-30.jsonl`, el mismo que sirve
+  `/v2/risk/decisions`). A las 16:03 UTC la sesión de T116 paró todos los servicios, con el permiso del
+  usuario, para sus gates con el equipo descargado, así que la API ya no respondía.
+- **Segundo cierre, 20:00 UTC** (servicios de vuelta a las 17:37). `/v2/risk/decisions?symbol=BTCUSDT&tf=4h`
+  da la de las 16:01 igual que el registro. La de las 20:01 (`plan:1795881600000`) se vetó solo por
+  «operaciones abiertas: 1 abiertas en BTCUSDT (máx. 1)». En ese cierre los dos agentes siguen `ok` con
+  la regla «tiempo»: micro 0,0017 sin datos y 0,343 de velas incompletas, `liquidations` 0,933.
+- **Planes de 4h desde el despliegue de T209** (registro de operación):
+
+  | Tramo | Con plan | Vetados por datos | Aprobados y ejecutados |
+  |---|--:|--:|--:|
+  | T209 → interruptor (27-nov 19:24 → 29-nov 19:14) | 9 | 8 | 1 (29-nov 04:01) |
+  | Solo interruptor (29-nov 19:14 → 30-nov 15:44) | 3 | 1 (29-nov 20:01, los dos) | 1 (30-nov 08:00) |
+  | T228 (desde el 30-nov 15:44) | 2 | 0 | 0 (R:R y operación abierta) |
+
+- **Lo que sí sigue viéndose:** la cobertura de 0,933 de `liquidations` son unas 1,6 h sin bolsas
+  en las últimas 24 h. Es el cuelgue del equipo del 29-nov, de las 17:39 al reinicio de las 19:11
+  (los cortes del equipo, fuera de alcance). Volverá a ≈ 0,99 cuando salga de la ventana (30-nov
+  ≈ 19:15 UTC).
+- **Hallazgo: la micro no ve las caídas de la captura que no dejan tramo.** Ni ese cuelgue ni el
+  reinicio del 29-nov de 04:35 a 05:00 dejaron tramo en `micro_hft/gaps`: al volver, la captura solo
+  apunta registros `desconexion` de duración 0. En 7 días solo hay dos tramos de 1 min o más: el 28-nov
+  a las 00:19 (12,7 min) y el 30-nov a las 06:02 (1,3 min).
+  - En 4h la micro cuenta unos 17 min sin datos.
+  - En 1h cuenta una hora más, porque la vela del 29-nov de las 18:00 no tiene ningún dato y cuenta
+    entera.
+  - El estado no cambia (el umbral son 50 h), pero la cifra se queda corta y difiere entre marcos
+    (BACKLOG T228).

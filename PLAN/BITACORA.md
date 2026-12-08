@@ -4880,6 +4880,31 @@ pm run build.
 - **En curso:** nada.
 - **Siguiente paso:** fusionar este PR (◆ del usuario). T201 (gate troceado y programado, «T116 sin intervención») ya no espera a T116.
 
+## 2026-11-30 · T228 cierre — interruptor verificado, recuento retro y verificación en vivo
+- **Pedido:** continuar T228 en `juanpablo-cpu`. El usuario dio su sí para encender `EIM_MICRO_IGNORE_LIQ_GAPS=1` y reiniciar la operación en papel, sin parar la captura HFT ni el recolector de liquidaciones.
+- **Hecho:**
+  - **El interruptor ya estaba encendido.** `main` estaba al día (`beecfa0`) y la variable de usuario ya valía `1`. Llega a los servicios desde el arranque del 29-nov 19:14 UTC: en 1h la micro bajó de 0,194 a 0,080 de velas incompletas, y en 4h de 0,605 a 0,343. Nadie lo anotó. La regla nueva entró en la API a las 15:44:29 UTC: `sincronizar_main` trajo el #402 y el vigilante relanzó la API.
+  - **Pasos de `t228_interruptor.ps1` a mano.** Hora anotada: 15:57:50 UTC (1796054270507). Se puso la variable y se corrió `detener_servicio.ps1` (rc 2: dijo «sin permiso» para la API y los líderes, pero cayeron igual). Tras 15 s, `servicio_continuo.ps1 -ConWeb`. La API nueva arrancó a las 15:58:21 UTC.
+  - **Estado antes y después** (`--ahora`): en 4h, `incomplete_fraction` pasa de 0,600 a 0,340, y los dos agentes salen `ok` con la regla «tiempo». La micro cuenta 0,17 % de 7 días sin datos y `liquidations` 0,933 de cobertura.
+  - **Verificación en vivo, cierre de 4h de las 16:00:** `/v2/reports` da los mismos valores. La decisión de 4h de las 16:01:11 se vetó por «R:R 1.35 < 1.50» y por la operación abierta, sin ninguna razón de datos. Se leyó del registro de operación: a las 16:03 UTC la sesión de T116 paró todos los servicios, con el permiso del usuario, para sus gates descargados, y la API dejó de responder. No se relanzó nada. Con los servicios de vuelta (17:37 UTC), `/v2/risk/decisions` lo confirma, y el plan de 4h de las 20:01 se vetó solo por la operación abierta, con los dos agentes en `ok` y la regla «tiempo».
+  - **Recuento retro de 30 días, por la cola (30 s):** pasan el filtro de datos 178 de 180 cierres de 4h (11 con la regla vieja) y 703 de 720 de 1h (575). Lo que sigue degradado son caídas reales de los recolectores (1–2, 3, 10 y 18-nov). Nota §8.
+  - **Distorsión de T228 con `t1` = 15:44:29 UTC,** la hora del despliegue. El reinicio de las 15:58 no cambió ni el código ni el entorno.
+- **Visto de paso (BACKLOG T228):**
+  - La micro no ve las caídas de la captura que no dejan tramo: el reinicio del 29-nov de 04:35 a 05:00 y el cuelgue de las 17:39 a las 19:11.
+  - `liquidations` no ve una caída del recolector mientras dura: su ventana termina en la última vela de flujo. En la caída de 22,8 h del 31-oct al 1-nov siguió `ok`.
+  - Nada de esto cambia ningún estado en la semana medida. Las dos son candidatas a una tarea; no se abre por T220.
+- **Archivos:**
+  - En el repositorio: `v2/eim/operation/distortions.py`, `v2/tests/operation/test_distortions.py`, `v2/docs/OPERACION.md`, `PLAN/{T228,STATUS,CONDICIONANTES,BACKLOG,ESTADO_PROYECTO,BITACORA}.md`, `PLAN/notas/T228_veto_4h.md` (§7 corregido, §8 y §9), `PLAN/status.js` y `PLAN/roadmap.html`.
+  - Fuera del repositorio: la regla de T228 del Vigía del móvil (`~/.claude/eim-vigia/estado_tareas.py`).
+- **Pruebas:** ruff limpio y `tests/operation/test_distortions.py` 9 de 9. Gate completo por la cola, **verde al quinto intento** y ya sobre el árbol fusionado con `main` (`4b0ac84`): **5 000 pasadas, 13 omitidas, 0 fallos** (`20261201-144410-gate-t228-cierre-4-089a`, 5 259 s, 2 pausas y un reencolado por memoria). Repetido el 2026-12-08 tras traer `main` (`aac0e28`: T205, T231, T232), verde al primer intento: **4 957 pasadas, 13 omitidas, 0 fallos** (`20261208-205153-gate-t228-cierre-6-8dce`, 3 212 s, 4 pausas por memoria; la diferencia de recuento es la que anota BACKLOG T228 2026-12-01). Los dos primeros intentos fallaron en una prueba ajena a este cierre, distinta cada vez, que pasa sola:
+  - `tests/data/test_duck_compact.py` (`compact` devolvió `None`; 3 de 3 en solitario).
+  - `tests/continuity/test_check.py::test_offline_with_data_warns_but_never_says_up_to_date` (BLOQUEO en vez de AVISO; 12 de 12 en solitario).
+  - Causa probable de la segunda: la cola congela el árbol del trabajo en cada pausa (3 y 6 pausas, con Chrome en 4 GB y 1,4 GB libres), y el `git` de `gitstate` tiene un límite de 60 s que sigue corriendo mientras está congelado.
+  - Los intentos 3 y 4 (30-nov 22:52 y 1-dic 04:25) no fallaron ninguna prueba: murieron esperando margen (`rc=None`, 6 y 2 pausas) con el equipo por debajo de 1 GB libre. El desbloqueo fue relanzar el servicio de líderes (RUNBOOK §10, con permiso del usuario el 1-dic): retenía 2 151 MB frente al tope de 0,93 GB de `docs/OPERACION.md` §6, y al relanzarlo la RAM libre pasó de ~1 GB a 4 293 MB. En 50 min ya estaba de vuelta en 1 833 MB, así que el relanzamiento compra horas, no arregla el crecimiento.
+- **Visto de paso (gate):** las pausas de la cola pueden hacer fallar pruebas con tiempo límite (BACKLOG T228).
+- **Abierto:** BACKLOG T228 (los dos límites y la variable puesta sin registro).
+- **En curso:** nada.
+- **Siguiente paso:** ◆ del usuario: abrir o no una tarea para que los agentes de datos vean las caídas de la captura.
 ## 2026-12-03 · T205 — Orquestador y vigía de la automatización
 
 - **Hecho:** registro único de 16 automatismos existentes y T197–T204 (planeados), con equipo, disparador, comprobación, reintentos y vuelta atrás (`orch_registry.py` → `data/operation/orchestrator.json`). Latido y resultado por el diario `runs.jsonl` (`mark`, `journal_run`; la retención de líderes ya anota su pasada) y por lo que lo existente ya dejaba (registros `bien`/`FALLO`, `sync_main.json`, JSONL de los vigías, archivo más nuevo del efecto). Juicio: no corrió, falló, sin efecto, colgado; lo dado de alta después de su hora no se exige. Respuesta solo con `EIM_ORCH_ACT=1` (reintento acotado, vuelta atrás, un pesado a la vez por la cola, dependencias, freno de T31); por defecto solo avisa. Mapa `operation.orchestrator` con semáforo por automatismo, `GET /v2/orchestrator`, el icono lanza la pasada cada 5 min y avisa de fallos y de que el orquestador deje de latir; foto compartida entre equipos (rama `orquestador/<equipo>`). Simulacro `drill`.
