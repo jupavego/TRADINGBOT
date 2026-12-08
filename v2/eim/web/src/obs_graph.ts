@@ -115,7 +115,8 @@ export function stageSvg(d: ObsData, stage: string, sel: string | null): string 
     edges.push(`<path class="obs-edge ${cls}${planned(s) || planned(t) ? ' planned' : ''}" data-s="${esc(s)}" data-t="${esc(t)}" d="${path}" marker-end="url(#obs-head)"><title>${esc(`${s} → ${t}: ${art}`)}</title></path>`)
   }
   for (const c of list) for (const f of c.consumes) {
-    draw(f.source, c.id, f.artifact, dev.unseen.some((e) => e.source === f.source && e.target === c.id) ? 'unseen' : '')
+    draw(f.source, c.id, f.origin ? `${f.artifact} (origen de las reglas)` : f.artifact,
+      f.origin ? 'origin' : dev.unseen.some((e) => e.source === f.source && e.target === c.id) ? 'unseen' : '')
   }
   for (const e of dev.undeclared) draw(e.source, e.target, 'vista y no declarada', 'undeclared')
   const nodes = list.map((c) => node(d, c, pos.get(c.id)!.x, pos.get(c.id)!.y, sel)).join('')
@@ -123,9 +124,10 @@ export function stageSvg(d: ObsData, stage: string, sel: string | null): string 
 }
 
 /** Vecinos de un componente: de quién depende y a quién afecta (estructural). */
-export function neighbours(d: ObsData, id: string): { from: { c: ObsComp; artifact: string }[]; to: { c: ObsComp; artifact: string }[] } {
+type Nb = { c: ObsComp; artifact: string; origin: boolean }
+export function neighbours(d: ObsData, id: string): { from: Nb[]; to: Nb[] } {
   const by = new Map(d.comps.map((c) => [c.id, c]))
-  const from = (by.get(id)?.consumes ?? []).flatMap((f) => (by.get(f.source) ? [{ c: by.get(f.source)!, artifact: f.artifact }] : []))
-  const to = d.graph.edges.filter((e) => e.source === id).flatMap((e) => (by.get(e.target) ? [{ c: by.get(e.target)!, artifact: e.artifact }] : []))
+  const from = (by.get(id)?.consumes ?? []).flatMap((f) => (by.get(f.source) ? [{ c: by.get(f.source)!, artifact: f.artifact, origin: !!f.origin }] : []))
+  const to = d.graph.edges.filter((e) => e.source === id).flatMap((e) => (by.get(e.target) ? [{ c: by.get(e.target)!, artifact: e.artifact, origin: !!e.origin }] : []))
   return { from, to }
 }

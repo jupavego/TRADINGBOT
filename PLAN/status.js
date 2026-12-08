@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-01T11:24:42",
+ "generated": "2026-12-03T17:31:27",
  "phases": [
   {
    "n": 0,
@@ -135,7 +135,9 @@ window.EIM_STATUS = {
     "T155",
     "T156",
     "T157",
-    "T158"
+    "T158",
+    "T231",
+    "T232"
    ]
   },
   {
@@ -3089,8 +3091,8 @@ window.EIM_STATUS = {
     "T184",
     "T191"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: un orquestador que asegure que lo automático funcione).** Va primero en la fase 32; T197–T204 se registran en él. Ver `PLAN/T205.md`.",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-03: gate verde en `juanpablo-cpu` (rc 0, 29 min, sin pausas) y simulacro visto en vivo en la bandeja y el mapa de la portátil; los dos equipos publican y se ven.** Registro único `eim/operation/orch_registry.py` (→ `data/operation/orchestrator.json`): 15 automatismos existentes (bandeja, copia externa, copia diaria, A/B de M8, cantera, retención de líderes, escáner, revisión T96, DVOL, opciones, encendidos por fecha T194/T196, vigías T184/T187/T191) y T197–T204 dados de alta como planeados, cada uno con equipo, disparador, comprobación, reintentos y vuelta atrás. `orchestrator.py` juzga cada pasada (no corrió, falló, sin efecto, colgado; lo dado de alta después de su hora no se exige) y, solo con `EIM_ORCH_ACT=1`, reintenta acotado por la cola, un pesado a la vez, con dependencias en verde y el freno de T31; nunca decide una ◆. Diario `data/operation/orchestrator/runs.jsonl` (`mark` / `journal_run`; ya lo usa la retención de líderes). Mapa: `operation.orchestrator` con semáforo por automatismo; `GET /v2/orchestrator`; el icono lanza la pasada cada 5 min y avisa de fallos y de que el orquestador deje de latir (15 min); foto compartida entre equipos en la rama `orquestador/<equipo>` (`orch_mirror.py`). Simulacro: `python -m eim.operation.orchestrator drill`. 17 pruebas en `tests/operation/test_t205_orchestrator.py`; ruff limpio. Ficha `PLAN/T205.md`.",
    "effort": "medio",
    "phase": 32
   },
@@ -3555,11 +3557,30 @@ window.EIM_STATUS = {
     "T150",
     "T209"
    ],
-   "state": "done",
-   "notes": "**HECHA 2026-11-30: verificada en vivo en `juanpablo-cpu`.** Interruptor `EIM_MICRO_IGNORE_LIQ_GAPS=1` encendido: ya llegaba a los servicios desde el arranque del 29-nov 19:14 UTC (puesto sin registro tras el diagnóstico), y se repitieron a mano los pasos de `t228_interruptor.ps1` (15:57:50 UTC). La medida en tiempo está en la API desde las 15:44:29 UTC (#402). En el cierre de 4h de las 16:00 los dos agentes salen `ok` con la regla «tiempo» (micro: 0,17 % de 7 días sin datos, `incomplete_fraction` 0,340; `liquidations`: cobertura 0,933), y el plan de 4h no se vetó por datos, ni a las 16:00 ni a las 20:00 (sí por R:R y por la operación abierta; `/v2/risk/decisions`). Recuento retro de 30 días (nota §8): pasan el filtro de datos 178 de 180 cierres de 4h (11 con la regla vieja) y 703 de 720 de 1h (575). Lo que sigue degradado son caídas reales de los recolectores (1–2, 3, 10 y 18-nov). Distorsión cerrada en `distortions.py` (`t1` = 15:44:29 UTC). Dos límites a BACKLOG T228: la micro no ve las caídas sin tramo, y `liquidations` no ve una caída mientras dura. Gate verde al quinto intento, sobre el árbol fusionado con `main`: 5 000 pasadas, 13 omitidas, 0 fallos (`20261201-144410-gate-t228-cierre-4-089a`). — Historia: **◆ del usuario 2026-11-30: opción A. Código, pruebas y gate hechos (pytest: 4868 pasadas, 37 omitidas, 0 fallos).** `microstructure` y `liquidations` miden ya el **tiempo** reciente sin datos o en hueco, igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo (`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas conectadas (`metrics.coverage`, media de las tres; la vieja queda en `coverage_bars`). Los umbrales y la regla de riesgo no cambian; degradado sigue partiendo por la mitad la confianza de `microstructure` (declarado). Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo; `eim/data/data_gaps.py`: los de `micro._read_gaps` y, por bolsa, del fallo a la marca de vida siguiente o silencios de marcas > 90 s); sin ellos decide la regla de siempre (`degraded_rule`/`coverage_rule` = `velas`). Medida pura en `eim/agents/data_time.py`; pruebas de invariancia `v2/tests/agents/test_t228_gap_time.py` (segundos y un corte de 15 min: mismo estado en 1h y 4h; un corte de 36 % de 7 días o de 8 h de 24 degrada en los dos) y `test_t228_risk.py` (dos degradaciones reales siguen vetando). Distorsión conocida en `distortions.py` (desde el despliegue de T209, sin cerrar), `docs/RUNBOOK.md` §7, `docs/OPERACION.md` §2 y catálogo al día. Ver `PLAN/T228.md` y `PLAN/notas/T228_veto_4h.md` §8–§9.",
+   "state": "progress",
+   "notes": "**◆ del usuario 2026-11-30: opción A. Código, pruebas y gate hechos (pytest: 4868 pasadas, 37 omitidas, 0 fallos); falta encender el interruptor en `juanpablo-cpu` y verificar en vivo.** `microstructure` y `liquidations` miden ya el **tiempo** reciente sin datos o en hueco, igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo (`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas conectadas (`metrics.coverage`, media de las tres; la vieja queda en `coverage_bars`). Los umbrales y la regla de riesgo no cambian; degradado sigue partiendo por la mitad la confianza de `microstructure` (declarado). Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo; `eim/data/data_gaps.py`: los de `micro._read_gaps` y, por bolsa, del fallo a la marca de vida siguiente o silencios de marcas > 90 s); sin ellos decide la regla de siempre (`degraded_rule`/`coverage_rule` = `velas`). Medida pura en `eim/agents/data_time.py`; pruebas de invariancia `v2/tests/agents/test_t228_gap_time.py` (segundos y un corte de 15 min: mismo estado en 1h y 4h; un corte de 36 % de 7 días o de 8 h de 24 degrada en los dos) y `test_t228_risk.py` (dos degradaciones reales siguen vetando). Distorsión conocida en `distortions.py` (desde el despliegue de T209, sin cerrar), `docs/RUNBOOK.md` §7, `docs/OPERACION.md` §2 y catálogo al día. **Falta (en `juanpablo-cpu`):** `v2\\scripts\\t228_interruptor.ps1` (enciende `EIM_MICRO_IGNORE_LIQ_GAPS=1`, reinicia la operación en papel, estado antes/después y recuento retro de 30 días con `scripts/t228_recuento.py`), luego `-SoloComprobar` tras el siguiente cierre de 4h; con eso se anota el recuento en `PLAN/notas/T228_veto_4h.md` §8, se pone `t1` a la distorsión y se cierra. Ver `PLAN/T228.md`.",
    "effort": "medio",
    "phase": 7,
-   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que"
+   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que",
+   "where": [
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Traer main y correr v2\\scripts\\t228_interruptor.ps1: enciende EIM_MICRO_IGNORE_LIQ_GAPS=1 (pide tu sí), reinicia la operación en papel, muestra el estado antes y después y hace el recuento retro de 30 días. Tras el siguiente cierre de 4h, -SoloComprobar. Pasar _t228_cpu.txt y _t228_comprobar.txt a Claude para cerrar T228",
+     "when": "ya"
+    }
+   ],
+   "track": {
+    "start": "2026-11-30T15:00Z",
+    "end": null,
+    "milestone": "interruptor encendido y primer plan de 4h sin veto por datos",
+    "progress": "◆ «A» (2026-11-30) · código, pruebas y gate hechos · interruptor sin encender",
+    "requires": [
+     "PC encendido",
+     "API en marcha"
+    ],
+    "machine": "juanpablo-cpu",
+    "needs": "Correr v2\\scripts\\t228_interruptor.ps1 y, tras el siguiente cierre de 4h, -SoloComprobar"
+   }
   },
   {
    "id": "T229",
@@ -3584,6 +3605,56 @@ window.EIM_STATUS = {
    "notes": "**Hecha 2026-11-30 (◆ delegada por el usuario), en `main` desde el #400 y en vivo desde las 15:21 UTC.** Permiso `lista` y `eim/video/versions/watchlist_v3.json`, igual a v2 salvo ese permiso en los 4 canales. Servicio de video relanzado con el código nuevo y sin la variable de marcador: `ok`, 4/4 canales, v3, clave del archivo y **37 pendientes**, que llenan las 4 h de cómputo de hoy. Gate `gate-t230`: 4 878 pasan, 13 saltadas. Detalle en `PLAN/T230.md`.",
    "effort": "bajo",
    "phase": 14
+  },
+  {
+   "id": "T231",
+   "title": "El mapa dice la verdad de la biblioteca: fuente fija, consulta pausada y flecha de origen",
+   "deps": [
+    "T52",
+    "T53",
+    "T55",
+    "T75",
+    "T174"
+   ],
+   "state": "progress",
+   "notes": "**En curso (código hecho el 2026-12-03; falta el gate y verlo en vivo).** Interruptor `library_llm` (`switches.py`) y `switch` en `library.query`: sale «Pausada» con la variable que la enciende; `POST /v2/library/ask` emite un evento por consulta sin la pregunta ni texto de los libros (`api/library.py`, `_record`). Sonda de almacenes fijos `eim/observability/store_probes.py` (fichas que cargan, archivos, última modificación; caché 60 s) → campo `fixed` en `/v2/obs/components`: «Biblioteca de trading» sale «Al día · Fuente fija» o «Error» si las fichas no cargan, nunca «En espera». Flecha de origen (`Flow.origin`, `catalog.origin_edges()`): `library.cards → literature` va rotulada «origen de las reglas», punteada y fuera de `unseen`. UI en `obs_{types,detail,graph,legend}.ts` + `obs.css`. Pruebas `tests/observability/test_t231_library_map.py` (7). Ficha `PLAN/T231.md`",
+   "effort": "bajo",
+   "phase": 11,
+   "where": [
+    {
+     "machine": "cualquiera",
+     "text": "Traer main, correr el gate por la cola, npm run build y reiniciar la API; abrir el mapa y mirar el detalle de «Consulta a la biblioteca» (Pausada) y «Biblioteca de trading» (Fuente fija)",
+     "when": "ya"
+    }
+   ],
+   "track": {
+    "start": "2026-12-03T22:30Z",
+    "end": null,
+    "milestone": "gate verde y mapa visto en vivo",
+    "progress": "código y pruebas hechos · gate y verificación en vivo pendientes",
+    "requires": [
+     "PC encendido",
+     "API en marcha"
+    ],
+    "machine": "cualquiera",
+    "needs": "Gate por la cola, npm run build, reiniciar la API y mirar las dos piezas en el mapa"
+   }
+  },
+  {
+   "id": "T232",
+   "title": "La biblioteca aprende sola: trazas automáticas, re-medición periódica y más muestra",
+   "deps": [
+    "T54",
+    "T155",
+    "T205",
+    "T216",
+    "T218",
+    "T170"
+   ],
+   "state": "pending",
+   "notes": "**Abierta 2026-12-03 (pedido del usuario): que los libros y documentos nutran el análisis y la proyección.** Hoy no nutren porque se midió y no ganó (T54: 9 reglas en observación, ajuste de escenarios apagado; T155: respaldadas −0,110 R y ninguna contradicha) y porque el ciclo es manual (ninguna fila de la biblioteca en `orch_registry`; trazas solo por POST a mano). Entregables: pre-registro, trazas diarias, re-medición semanal, nulidades, aviso ◆ (nunca activación), investigación mensual de la biblioteca digital y estudio ◆ de llevar las reglas a la cantera para juntar muestra (familia `cantera_v1` fija, m = 50). Solo operaciones vividas, sin reconstruir backtest. Ficha `PLAN/T232.md`",
+   "effort": "alto",
+   "phase": 11
   }
  ]
 };

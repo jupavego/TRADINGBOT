@@ -11,6 +11,7 @@ const num = (x: unknown, d = 2): string => (typeof x === 'number' ? x.toLocaleSt
 export function plainWords(c: ObsComp, e: ObsEvent | undefined): string {
   if (c.built === 'planeado') return `Aún no existe: está planeado en la tarea ${c.task}. No es una avería.`
   if (c.off_reason) return esc(c.off_reason)                        // T174
+  if (c.fixed) return esc(c.fixed.summary_es)                       // T231
   if (c.idle) return 'Se usa a demanda y todavía no se ha usado desde que hay registro. No es una avería.'
   if (!e) return 'Aún no hay actividad registrada de este componente.'
   const t = ago(e.ts_utc), det = e.detail ?? {}
@@ -33,8 +34,20 @@ export function plainWords(c: ObsComp, e: ObsEvent | undefined): string {
   }
 }
 
-const li = (c: ObsComp, art: string, d: ObsData): string =>
-  `<li><button class="obs-link" data-goto="${esc(c.id)}">${esc(c.title_es)}</button> <small class="muted">${esc(art)} · ${STATE_ICON[compState(d, c)]}</small></li>`
+/** T205: semáforo de cada automatismo de este equipo, tal como lo dejó la última pasada del orquestador. */
+const AUTO_ICON: Record<string, string> = { rojo: '🔴', aviso: '🟠', verde: '🟢', gris: '⚪' }
+const AUTO_RANK: Record<string, number> = { rojo: 0, aviso: 1, verde: 2, gris: 3 }
+function autoHtml(e: ObsEvent | undefined): string {
+  const a = e?.detail?.automatismos
+  if (!a || typeof a !== 'object') return ''
+  const rows = Object.entries(a as Record<string, string>)
+    .sort(([n1, l1], [n2, l2]) => (AUTO_RANK[l1] ?? 9) - (AUTO_RANK[l2] ?? 9) || n1.localeCompare(n2, 'es'))
+  const sim = e?.detail?.simulacro ? ' <small class="muted">(incluye un simulacro: se quita solo en la pasada siguiente)</small>' : ''
+  return `<h4>Automatismos de este equipo${sim}</h4><ul class="obs-ul">${rows.map(([n, lv]) => `<li>${AUTO_ICON[lv] ?? '⚪'} ${esc(n)}</li>`).join('')}</ul>`
+}
+
+const li = (c: ObsComp, art: string, d: ObsData, origin = false): string =>
+  `<li><button class="obs-link" data-goto="${esc(c.id)}">${esc(c.title_es)}</button> <small class="muted">${esc(art)} · ${STATE_ICON[compState(d, c)]}${origin ? ' · origen de las reglas (copia en código, no flujo en vivo)' : ''}</small></li>`
 
 export async function detailHtml(d: ObsData, id: string, signal?: AbortSignal): Promise<string> {
   const c = d.comps.find((x) => x.id === id)
@@ -55,12 +68,14 @@ export async function detailHtml(d: ObsData, id: string, signal?: AbortSignal): 
     <section class="obs-simple"><h4>En palabras simples</h4><p>${plainWords(c, last)}</p></section>
     <dl class="obs-dl"><dt>Tipo</dt><dd>${esc(c.kind)}${c.version ? ` · versión ${esc(c.version)}` : ''}</dd>
       <dt>Proceso</dt><dd>${esc(c.process)}</dd><dt>Cadencia</dt><dd>${esc(c.cadence)}</dd>
-      <dt>Último evento</dt><dd>${ago(c.last_event_ms)}${last?.source ? ` · fuente ${esc(last.source)}` : ''}</dd>
+      ${c.fixed ? `<dt>Contenido</dt><dd>${c.fixed.items} fichas · ${c.fixed.files} archivos</dd><dt>Actualizada</dt><dd>${ago(c.fixed.updated_ms)}</dd>`
+    : `<dt>Último evento</dt><dd>${ago(c.last_event_ms)}${last?.source ? ` · fuente ${esc(last.source)}` : ''}</dd>`}
       <dt>Construido en</dt><dd>${esc(c.task)} (${c.built})</dd></dl>
-    <h4>De quién depende</h4><ul class="obs-ul">${nb.from.map((x) => li(x.c, x.artifact, d)).join('') || '<li class="muted">De nadie (es una fuente).</li>'}</ul>
-    <h4>A quién afecta</h4><ul class="obs-ul">${nb.to.map((x) => li(x.c, x.artifact, d)).join('') || '<li class="muted">A nadie más (es un destino).</li>'}</ul>
+    <h4>De quién depende</h4><ul class="obs-ul">${nb.from.map((x) => li(x.c, x.artifact, d, x.origin)).join('') || '<li class="muted">De nadie (es una fuente).</li>'}</ul>
+    <h4>A quién afecta</h4><ul class="obs-ul">${nb.to.map((x) => li(x.c, x.artifact, d, x.origin)).join('') || '<li class="muted">A nadie más (es un destino).</li>'}</ul>
     ${refs.length ? `<h4>Últimas entradas y salidas <small class="muted">(referencias)</small></h4><ul class="obs-ul">${refs.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
     ${(() => { const qs = (d.queues ?? []).filter((q) => q.component_id === id); return qs.length ? `<h4>Colas de esta pieza <small class="muted">(lo que espera entre etapas y lo descartado)</small></h4><ul class="obs-ul">${qs.map(queueHtml).join('')}</ul>` : '' })()}
+    ${c.id === 'operation.orchestrator' ? autoHtml(last) : ''}
     ${errs.length ? `<h4>Últimos errores</h4><ul class="obs-ul">${errs.map((r) => `<li>${ago(r.started_ms)} · ${esc(r.error ?? 'sin mensaje')}</li>`).join('')}</ul>` : ''}
     <p class="obs-links">${c.kind === 'agent' ? '<small class="muted">Su tarjeta está en la mesa, pestaña «Escenarios».</small>' : ''}</p>`
 }

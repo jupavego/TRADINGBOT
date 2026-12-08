@@ -37,6 +37,11 @@ def edges() -> list[tuple[str, str, str]]:
     return [(f.source, x.id, f.artifact) for x in COMPONENTS for f in x.consumes]
 
 
+def origin_edges() -> set[tuple[str, str]]:
+    """(origen, destino) de las flechas de origen (T231): copia en código, sin lectura en vivo."""
+    return {(f.source, x.id) for x in COMPONENTS for f in x.consumes if f.origin}
+
+
 def problems() -> list[str]:
     """Defectos del catálogo: ids repetidos, aristas hacia componentes o artefactos que no
     existen, textos ausentes o demasiado largos, etapas vacías."""

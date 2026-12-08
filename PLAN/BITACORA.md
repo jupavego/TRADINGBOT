@@ -4905,3 +4905,43 @@ pm run build.
 - **Abierto:** BACKLOG T228 (los dos límites y la variable puesta sin registro).
 - **En curso:** nada.
 - **Siguiente paso:** ◆ del usuario: abrir o no una tarea para que los agentes de datos vean las caídas de la captura.
+## 2026-12-03 · T205 — Orquestador y vigía de la automatización
+
+- **Hecho:** registro único de 16 automatismos existentes y T197–T204 (planeados), con equipo, disparador, comprobación, reintentos y vuelta atrás (`orch_registry.py` → `data/operation/orchestrator.json`). Latido y resultado por el diario `runs.jsonl` (`mark`, `journal_run`; la retención de líderes ya anota su pasada) y por lo que lo existente ya dejaba (registros `bien`/`FALLO`, `sync_main.json`, JSONL de los vigías, archivo más nuevo del efecto). Juicio: no corrió, falló, sin efecto, colgado; lo dado de alta después de su hora no se exige. Respuesta solo con `EIM_ORCH_ACT=1` (reintento acotado, vuelta atrás, un pesado a la vez por la cola, dependencias, freno de T31); por defecto solo avisa. Mapa `operation.orchestrator` con semáforo por automatismo, `GET /v2/orchestrator`, el icono lanza la pasada cada 5 min y avisa de fallos y de que el orquestador deje de latir; foto compartida entre equipos (rama `orquestador/<equipo>`). Simulacro `drill`.
+- **Archivos:** nuevos `v2/eim/operation/{orch_registry,orch_journal,orchestrator,orch_cli,orch_mirror}.py`, `v2/eim/api/orchestrator.py`, `v2/tests/operation/test_t205_orchestrator.py`; cambiados `v2/eim/api/main.py`, `v2/eim/data/leader_service.py` (diario de la retención), `v2/eim/nursery/mirror.py` (rama y archivo parametrizables), `v2/eim/observability/catalog/components_flow.py`, `v2/eim/web/src/obs_detail.ts`, `v2/scripts/icono_bandeja.ps1`, `v2/docs/OPERACION.md`, `PLAN/{T205,STATUS,BACKLOG,CONDICIONANTES,BITACORA}.md`, `status.js`, `roadmap.html`.
+- **Pruebas:** en la nube (sin DuckDB, httpx ni FastAPI, simulados solo para importar): las 16 de T205, `tests/docs` y `tests/nursery/test_mirror.py` (salvo la que necesita FastAPI de verdad, que tampoco pasa sin mis cambios); `flake8` sobre lo nuevo (sin `ruff` en la nube). **El gate completo no corrió**: falta en un equipo.
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub (sin shell en los equipos). No reinicia nada: el icono nuevo entra al reiniciarlo.
+- **Abierto:** BACKLOG T205 (5 puntos).
+- **En curso:** T205 ◐ hasta el gate y ver el simulacro en los dos equipos.
+- **Siguiente paso:** en cada equipo, reiniciar el icono de la bandeja, `python -m eim.operation.orchestrator status` y `drill`; correr el gate por la cola y cerrar T205. Luego T197 (despliegue al fusionar) ya puede anotar en el diario.
+
+## 2026-12-03 · T205 — cierre: simulacro en vivo, gate verde y dos ajustes por lo visto en los equipos
+
+- **Hecho:** T205 ☑. Icono de la bandeja reiniciado en los dos equipos; los dos publican su estado (rama `orquestador/<equipo>`) y la portátil ve el de `juanpablo-cpu`. Simulacro (`drill`) visto en vivo en la portátil: aviso de Windows, línea «Orquestador: 5 con aviso» del menú del icono y escritorio rojo en el mapa; la pasada siguiente lo quitó. Ajustes por lo visto: (1) lo que deja su propio registro se exige aunque se acabe de dar de alta (el escáner de la portátil, parado desde el 2026-11-30, salía «sin efecto» en vez de «no corrió»); (2) fuera del registro el seguimiento de apertura (T211), desactivado desde el 28-nov, que el primer estado de `juanpablo-cpu` marcó como aviso; (3) ruff en limpio (`datetime.UTC`, orden de imports).
+- **Avisos reales que ya da:** en la portátil, la copia externa diaria sin publicar desde el 2026-11-30 (la de hoy pausada en la cola por RAM) y el escáner diario sin correr desde el 2026-11-30.
+- **Archivos:** `v2/eim/operation/{orchestrator,orch_registry,orch_cli,orch_journal}.py`, `v2/eim/data/leader_service.py`, `v2/tests/operation/test_t205_orchestrator.py`, `PLAN/{T205,STATUS,CONDICIONANTES,BACKLOG,BITACORA}.md`, `status.js`, `roadmap.html`. Fuera del repo, en la portátil: `aplicar_t205.cmd`, `aplicar_t205b.cmd`, `simulacro_t205.cmd` y sus `_t205*_resultado.txt` (se pueden borrar).
+- **Pruebas:** portátil: ruff limpio y 243 pruebas que tocan T205 (catálogo, mapa, espejo, documentación, seguridad de la API, retención, plan, repo), 0 fallos; el gate completo no cupo en su RAM (la cola lo canceló dos veces por memoria, sin fallos hasta el 33 %). `juanpablo-cpu`: ruff limpio y gate completo por la cola (`gate-t205`, `--min-ram-mb 2500`, 1 736 s, sin pausas, rc 0) sobre `548caa1`; el último commit (`7f245cc`, quitar la fila de apertura) solo toca el registro y documentos, con las pruebas de T205 verdes en la nube.
+- **Abierto:** BACKLOG T205. La copia externa y el escáner de la portátil necesitan atención (los avisa el orquestador).
+- **En curso:** nada.
+- **Siguiente paso:** T197 (despliegue automático al fusionar), que ya puede anotar en el diario del orquestador.
+
+## 2026-12-03 · T231 y T232 abiertas — la biblioteca en el mapa y el ciclo de aprendizaje bibliográfico
+
+- **Hecho:** a pedido del usuario, diagnóstico de por qué «Consulta a la biblioteca» (T55) y «Biblioteca de trading» (T52) dicen «Último evento: nunca». La consulta está apagada por diseño (`EIM_LIBRARY_LLM=1` + `ANTHROPIC_API_KEY`), su fila del catálogo no tiene `switch` y `POST /v2/library/ask` no emite eventos; la biblioteca es un almacén fijo que nunca emite y el agente `literature` trabaja con una copia en código de sus fichas (`CARD_META`). De fondo: los libros no nutren decisiones porque T54 y T155 no hallaron ventaja y porque el ciclo de aprendizaje es manual (nada de la biblioteca en `orch_registry`). El usuario fijó la idea base (que la bibliografía nutra análisis y proyección) y aprobó abrir las tareas.
+- **Archivos:** nuevos `PLAN/T231.md` (mapa) y `PLAN/T232.md` (trazas automáticas, re-medición semanal pre-registrada con nulidad, aviso ◆, investigación mensual y estudio ◆ de la cantera); cambiados `PLAN/{STATUS,00_MASTER,BITACORA}.md`, `status.js`, `roadmap.html`.
+- **Pruebas:** no aplica (solo plan); `python PLAN/build_roadmap.py --no-publish` sin errores.
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub; código leído del equipo del usuario.
+- **Abierto:** encender la consulta con modelo de lenguaje sigue siendo ◆ del usuario (costo por pregunta; solo sirve a preguntas manuales).
+- **En curso:** nada nuevo.
+- **Siguiente paso:** T231 (bajo esfuerzo, solo observabilidad) y después T232, empezando por su pre-registro.
+
+## 2026-12-03 · T231 — el mapa dice la verdad de la biblioteca (código hecho)
+
+- **Hecho:** «Consulta a la biblioteca» tiene interruptor `library_llm` (encendida solo con `EIM_LIBRARY_LLM=1` y `ANTHROPIC_API_KEY`) y deja un evento por consulta sin texto; «Biblioteca de trading» se juzga como fuente fija con una sonda de solo lectura (fichas que cargan, archivos, fecha) y deja de salir «En espera»; la flecha hacia «Reglas de los libros» es de origen (copia en código), rotulada así y fuera de los desvíos «declarada y nunca vista».
+- **Archivos:** nuevos `v2/eim/observability/store_probes.py`, `v2/tests/observability/test_t231_library_map.py`; cambiados `v2/eim/observability/{switches.py,catalog/model.py,catalog/__init__.py,catalog/components_flow.py,catalog/components_agents.py}`, `v2/eim/api/{obs,library}.py`, `v2/eim/web/src/{obs_types,obs_detail,obs_graph,obs_legend}.ts`, `v2/eim/web/src/obs.css`, `v2/tests/api/test_obs_api.py` (la pieza «callada» de su prueba ya no puede ser un almacén fijo), `PLAN/{STATUS,CONDICIONANTES,BITACORA}.md`, `status.js`.
+- **Pruebas:** en la nube, sin DuckDB, FastAPI ni httpx (simulados solo para importar): 6 de las 7 nuevas pasan, más `test_t174_map` y `tests/docs`; la que levanta la API de verdad queda para el gate. Los fallos que salen en `test_catalog`, `tests/library` y `test_service_heartbeats` son los mismos sin mis cambios (dependencias ausentes). `tsc --noEmit` sin errores nuevos (solo falta `vite/client`, igual que antes). Sin `ruff` en la nube. **El gate completo no corrió.**
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub (sin shell en los equipos).
+- **Abierto:** nada nuevo.
+- **En curso:** T231 ◐ hasta el gate y verlo en vivo.
+- **Siguiente paso:** en un equipo, traer `main`, gate por la cola, `npm run build`, reiniciar la API y mirar las dos piezas en el mapa; cerrar T231 y empezar T232 por su pre-registro.
+
