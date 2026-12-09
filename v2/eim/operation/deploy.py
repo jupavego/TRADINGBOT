@@ -162,7 +162,8 @@ def run(root: Path, data_dir: Path, h: S.Host, role: str, machine: str, *, since
     if not r.fail:
         for m in manifests:
             checks += list(M.for_host(m.checks, role))
-        pending = _checks(r, h, root, checks, api_up)
+        uniq = list({(a.kind, a.path, a.args): a for a in checks}.values())   # sin repetir
+        pending = _checks(r, h, root, uniq, api_up)
     attempts = (st.get("attempts", 0) + 1) if st.get("failed_head") == head else 1
     out = {"version": 1, "at": J.now_ms(), "machine": machine, "role": role,
            "status": r.status, "from": base, "to": head, "commits_range": f"{base[:7]}..{head[:7]}",
