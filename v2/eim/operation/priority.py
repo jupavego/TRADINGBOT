@@ -177,7 +177,9 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("falta la orden: run batch -- <orden> [args]")
     if not set_tier(a.tier):
         print(f"aviso: no se pudo fijar el nivel {a.tier}; se ejecuta igual", file=sys.stderr)
-    return subprocess.call(cmd, creationflags=no_window_flags())  # noqa: S603 - orden explícita
+    hide = no_window_flags()     # sin consola: hijo oculto, con nuestra salida o se perdería
+    out = sys.__stdout__ if hide else None
+    return subprocess.call(cmd, creationflags=hide, stdout=out)  # noqa: S603 - orden explícita
 
 
 if __name__ == "__main__":

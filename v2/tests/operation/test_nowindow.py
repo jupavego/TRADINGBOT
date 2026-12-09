@@ -7,8 +7,30 @@ Con Windows Terminal como consola predeterminada, cada `git` que lanzaba la pasa
 from __future__ import annotations
 
 import subprocess
+import sys
+
+import pytest
 
 from eim.operation import nowindow, orchestrator
+
+win = pytest.mark.skipif(sys.platform != "win32", reason="consolas de Windows")
+CREATE_NO_WINDOW, DETACHED = 0x08000000, 0x00000008
+
+
+def _has_console(creationflags: int) -> str:
+    """Respuesta de `has_console()` en un proceso lanzado así, sin el lanzador del venv de por
+    medio (desligado, ese abriría una consola con ventana para el Python real)."""
+    code = f"import runpy; print(runpy.run_path({nowindow.__file__!r})['has_console']())"
+    return subprocess.run([sys._base_executable, "-c", code], capture_output=True, text=True,
+                          timeout=60, check=True, creationflags=creationflags).stdout.strip()
+
+
+@win
+@pytest.mark.parametrize(("creationflags", "expected"),
+                         [(CREATE_NO_WINDOW, "True"), (DETACHED, "False")])
+def test_una_consola_sin_ventana_cuenta_como_consola(creationflags, expected):
+    """`GetConsoleWindow()` da 0 en los dos casos; solo el segundo abriría una ventana."""
+    assert _has_console(creationflags) == expected
 
 
 def test_sin_consola_pide_create_no_window(monkeypatch):
