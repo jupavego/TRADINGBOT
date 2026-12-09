@@ -197,10 +197,20 @@ REGISTRY: tuple[Entry, ...] = (
           check="pasada por la cola de `research` sin `--full`; las posturas nuevas quedan como "
                 "hipótesis (no tocan `cards.json`)",
           notes="El día 1 de cada mes a las 05:00 UTC; en un hilo aparte del de los ganchos."),
+    # --- fase 32 ya construida -------------------------------------------------------------
+    Entry("despliegue", "Despliegue automático al fusionar", "T197", "todos",
+          Trigger("event", event="avanzó main"), Probe("json_at", "data/operation/deploy.json"),
+          check="tras avanzar main: web compilada si cambió, archivos de `v2/deploy/` aplicados, "
+                "API reiniciada si cambió Python y `/v2/health` y las comprobaciones declaradas "
+                "en verde (`data/operation/deploy.json`)",
+          retries=1, command=_ps("sincronizar_main.ps1"), restarts=True,
+          rollback="no retrocede main (la vuelta siguiente lo volvería a avanzar): lo desplegado "
+                   "se queda en el último commit bueno, la interfaz en marcha no se toca si el "
+                   "build falla y se queda en rojo hasta que llegue el arreglo a main",
+          timeout_s=HOUR,
+          notes="Lo lanza `sincronizar_main.ps1` en cada vuelta del icono; el propio despliegue "
+                "reintenta una vez por commit. Simulacro: `python -m eim.operation.deploy drill`."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
-    _planned("despliegue", "Despliegue automático al fusionar", "T197",
-             "tras avanzar main: lo que cambió está aplicado y el autochequeo pasa",
-             event="avanzó main", restarts=True),  # vuelta atrás: al commit anterior (T197)
     _planned("reinicio_escalonado", "Reinicio completo y escalonado", "T198",
              "todos los servicios vuelven a latir en orden, en ventana tranquila",
              event="lo pide el despliegue", restarts=True, after=("despliegue",)),

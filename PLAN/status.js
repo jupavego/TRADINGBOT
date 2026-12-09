@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-09T15:49:10",
+ "generated": "2026-12-09T16:25:03",
  "phases": [
   {
    "n": 0,
@@ -3103,10 +3103,22 @@ window.EIM_STATUS = {
     "T205",
     "T116"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T197.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "progress",
+   "notes": "**Construida 2026-12-09; falta verla desplegarse sola en los dos equipos.** `sincronizar_main.ps1` lanza en cada vuelta `python -m eim.operation.deploy run` (`v2/eim/operation/deploy*.py`): desde el último commit desplegado del equipo hace `npm install`/`npm run build` si cambió la web, aplica una vez por equipo los archivos `v2/deploy/<tarea>.json` (solo `python -m eim.…`, comprobaciones HTTP/archivo), reinicia la API si cambió Python y comprueba `/v2/health`; si falla, se queda en el último bueno, reintenta una vez y queda en rojo. Resultado en `data/operation/deploy.json`, fila `despliegue` del orquestador (activa) y `operation.deploy` en el mapa. `v2/deploy/T197.json` aparta los guiones viejos de la raíz y hace el simulacro de fallo. 16 pruebas en `tests/operation/test_t197_deploy.py`. Ficha `PLAN/T197.md`.",
    "effort": "medio",
-   "phase": 32
+   "phase": 32,
+   "track": {
+    "start": "2026-12-09T21:00Z",
+    "end": null,
+    "milestone": null,
+    "progress": "Código, pruebas y gate hechos; falta ver el primer despliegue solo en cada equipo",
+    "requires": [
+     "PC encendido",
+     "icono de la bandeja en marcha"
+    ],
+    "machine": "cualquiera",
+    "needs": "Nada a mano: al fusionar, cada equipo despliega solo en ≤ 10 min. Se cierra al leer v2/data/operation/deploy.json en verde en los dos (en juanpablo-cpu, fila «despliegue» de su foto del orquestador)"
+   }
   },
   {
    "id": "T198",

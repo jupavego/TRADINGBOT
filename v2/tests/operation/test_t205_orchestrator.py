@@ -64,7 +64,9 @@ def test_registry_is_consistent_and_covers_today_and_phase_32():
              "fase2_fecha", "libro_central_fecha", "vigia_calibracion", "vigia_asimetria",
              "vigia_direccion"}
     assert today <= ids
-    assert {f"T{n}" for n in range(197, 205)} <= {e.task for e in REGISTRY if e.state == "planeado"}
+    # T197 ya está construida (activa); el resto de la fase 32 sigue dado de alta como planeado.
+    assert {f"T{n}" for n in range(198, 205)} <= {e.task for e in REGISTRY if e.state == "planeado"}
+    assert any(e.task == "T197" and e.state == "activo" for e in REGISTRY)
     assert all(e.check for e in REGISTRY)
     assert {e.host for e in REGISTRY} <= {"laptop", "juanpablo-cpu", "todos"}
 

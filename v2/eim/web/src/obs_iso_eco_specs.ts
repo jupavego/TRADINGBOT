@@ -61,7 +61,7 @@ export const SPECS: Record<string, StageSpec> = {
    * aprendido vuelve al análisis (nuevo ciclo); la biblioteca se consulta al lado. */
   validacion: { fallback: 'center', zones: {
     back: { label: 'Recepción de resultados', ids: ['validation.gate', 'validation.setups_publisher', 'operation.experience_sync', 'operation.report', 'forecast.calibration'] },
-    left: { label: 'Observatorio', tint: VIGIL, ids: ['observability.indexer', 'observability.map', 'observability.traces', 'operation.backup'] },
+    left: { label: 'Observatorio', tint: VIGIL, ids: ['observability.indexer', 'observability.map', 'observability.traces', 'operation.backup', 'operation.orchestrator', 'operation.deploy'] },
     center: { label: 'Laboratorio', ids: ['backtest.engine', 'calibration.optimizer', 'validation.edge_gate', 'validation.setups_followup'] },
     side: { label: 'Biblioteca', tint: ARCHIVO, ids: ['library.query', 'library.learning'] },
     hub: { label: 'Aprendizaje → nuevo ciclo', ids: ['bots.scoring', 'library.cards'] },
