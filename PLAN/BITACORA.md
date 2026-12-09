@@ -5006,3 +5006,12 @@ pm run build.
 - **Abierto:** gate por la cola en la portátil con ese script.
 - **En curso:** T232 ◐.
 - **Siguiente paso:** leer `t232_resultado.txt` y cerrar T232.
+
+## 2026-12-09 · T232 — cerrada (☑)
+
+- **Hecho:** gate por la cola en la portátil con `Claude outputs\t232_cerrar.cmd`: ruff verde; pytest rc 0 (trabajo `20261209-195612-gate-t232-9098`, 2 372 s, sin pausas, pico 495 MB); `npm run build` sin errores (solo el aviso de siempre de trozo > 500 kB); ciclo `enabled`, las tres tareas `ok`, 0 avisos abiertos; orquestador con `lib_*` en verde. API sin reiniciar. Corregido de paso: `latest_report` elegía la re-medición por nombre y daba la lectura `_inicial` como la última («_» ordena tras «.»); ahora por su instante (`at`), con prueba.
+- **Archivos:** `v2/eim/data/library_learn.py`, `v2/tests/library/digital/test_t232_learn.py`, `PLAN/{STATUS,CONDICIONANTES,ESTADO_PROYECTO,BITACORA}.md`, `PLAN/status.js`.
+- **Pruebas:** `tests/library/digital/test_t232_learn.py` (22) y las de auditoría y nulidad, en verde.
+- **Abierto:** BACKLOG T232 (1)–(5); en `juanpablo-cpu` las tareas arrancan al sincronizar `main` (o al reiniciar su API).
+- **En curso:** nada de T232.
+- **Siguiente paso:** leer cada lunes la línea BIBLIOTECA de la auditoría; la 1.ª mirada de `lit_rsi_recruce@1h` llega en ≈ 10 días.

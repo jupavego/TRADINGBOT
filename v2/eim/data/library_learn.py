@@ -111,12 +111,17 @@ def write_report(p: LearnPaths, stem: str, doc: dict, md: str) -> dict[str, str]
 
 
 def latest_report(folder: Path = REPORTS, prefix: str = "aprende_") -> dict:
-    """El informe de re-medición más reciente (por nombre: lleva la fecha)."""
-    files = sorted(Path(folder).glob(f"{prefix}*.json"))
-    try:
-        return json.loads(files[-1].read_text(encoding="utf-8")) if files else {}
-    except (OSError, ValueError):
-        return {}
+    """El informe de re-medición más reciente por su instante (`at`), no por el nombre: el mismo
+    día puede haber una lectura inicial (`_inicial`) y la de la tarea, y «_» ordena tras «.»."""
+    best: dict = {}
+    for f in Path(folder).glob(f"{prefix}*.json"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and int(d.get("at") or 0) >= int(best.get("at") or 0):
+            best = d
+    return best
 
 
 def kb_fingerprint(paths: tuple[Path, ...] = (CATALOG, CARDS)) -> str:
