@@ -4955,3 +4955,13 @@ pm run build.
 - **Abierto:** lo que falta desde el apagón del 19-nov (BACKLOG) ya tiene un coste medido; nueva línea en BACKLOG.
 - **En curso:** nada.
 - **Siguiente paso:** decidir si la comprobación de integridad del almacén al arrancar pasa a tarea.
+
+## 2026-12-09 · Operación — pestañas negras de PowerShell que se abrían solas
+
+- **Hecho:** el usuario veía cada cierto tiempo una pestaña negra de Windows Terminal (`powershell.exe`) que tenía que cerrar. Causa: con Windows Terminal como consola predeterminada, las tareas programadas del EIM lanzaban `powershell.exe -WindowStyle Hidden`, y Terminal no lo oculta. Ahora todas se lanzan con `wscript.exe //B //Nologo eim_oculto.vbs /esperar "<script>.ps1"` (sin consola, PowerShell creado ya oculto); `/esperar` conserva duración, resultado, `IgnoreNew` y límite de tiempo en el Programador. Nuevo `ocultar_ventanas_tareas.ps1` reescribe las tareas ya registradas (solo la acción) y corrige rutas que apunten a la ubicación vieja de la carpeta (traslado al disco externo del 2026-12-08).
+- **Archivos:** `v2/scripts/eim_oculto.vbs` (opción `/esperar`), nuevo `v2/scripts/ocultar_ventanas_tareas.ps1`; acción de la tarea en `instalar_inicio_automatico.ps1`, `instalar_copia_externa.ps1`, `dvol_colector.ps1`, `opciones_colector.ps1`, `escaner_diario.ps1`, `revision_t96.ps1`, `t135_ab_semanal.ps1`, `cantera_informe_mensual.ps1`, `apertura_informe_mensual.ps1`; `v2/docs/RUNBOOK.md` §21.
+- **Pruebas:** `tests/repo` y `tests/docs` pasan; el análisis de los `.ps1` (`test_scripts_ps1.py`) se omite en la nube (sin PowerShell) y queda para el gate en un equipo.
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub; tareas y scripts leídos del equipo del usuario.
+- **Abierto:** correr `ocultar_ventanas_tareas.ps1` una vez en cada equipo (laptop y juanpablo-cpu).
+- **En curso:** nada.
+- **Siguiente paso:** confirmar que no vuelven a salir pestañas y que el vigilante sigue latiendo.

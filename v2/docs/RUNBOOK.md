@@ -23,6 +23,7 @@ Comandos desde `v2/`. `API=http://127.0.0.1:8000`. Todo POST lleva `X-EIM-Confir
 | Carril HFT bloqueado, «cancelar todo», kill-switch HFT o 418 | `execution.hft` en el Observatorio (`bloqueo`, `cancelar_todo`, `cierre`, `kill`) | §15 |
 | La interfaz no carga, pero la operación sigue con latido | icono «EIM sin puerto», `puerto sin escuchar` en `proceso_reiniciado`, «la API NO escucha» en `continuity check` | §16 |
 | Una esfera sin datos / degradada, un recolector apagado, la unidad de datos desconectada, un servicio que corre desde otra carpeta | etiqueta de la esfera, `en_pausa` / `reanudado` en `micro*/logs`, `AVISO: … corre desde` | §19 |
+| Se abre sola una pestaña negra de PowerShell (Windows Terminal) cada cierto tiempo | ninguna: es una tarea programada visible | §21 |
 
 Dónde mirar: pestaña «Operación» de la UI · `GET $API/v2/operation` · registro
 `data/operation/logs/op-AAAA-MM-DD.jsonl` · tabla `op_alerts`.
@@ -542,3 +543,11 @@ Síntoma: aviso «Cripto: sin datos / con datos obsoletos», «Escáner global: 
 6. **El aviso no se resuelve aunque todo está bien:** las condiciones activas viven en `data/scanner/health.json` (`alerts_active`); la siguiente revisión sana emite el «Resuelta». Borrar el archivo solo hace que la próxima revisión vuelva a avisar de lo que siga mal.
 
 Nada de esto toca T31, el bróker simulado ni la API: el escáner solo lee datos.
+
+## 21. Pestañas negras de PowerShell que se abren solas (2026-12-09)
+
+Con Windows Terminal como consola predeterminada (Windows 11), una tarea programada que lanza `powershell.exe -WindowStyle Hidden` abre una pestaña negra que no se oculta: el `-WindowStyle Hidden` llega cuando Terminal ya tiene la ventana. Pasaba con el vigilante (cada 5 min), los colectores de Deribit (cada hora) y las demás tareas «EIM - …».
+
+- **Arreglo:** las tareas se lanzan con `wscript.exe //B //Nologo v2\scripts\eim_oculto.vbs /esperar "<script>.ps1" …`. wscript no tiene consola y crea el PowerShell ya oculto; con `/esperar` el Programador de tareas sigue viendo duración, resultado, «no iniciar otra instancia» y límite de tiempo. Los instaladores ya registran así las tareas nuevas.
+- **Tareas ya registradas:** `powershell -ExecutionPolicy Bypass -File v2\scripts\ocultar_ventanas_tareas.ps1` (con `-Simular` para ver antes qué cambiaría). Solo cambia la acción; disparadores, ajustes y usuario se quedan. Corrige además rutas que apunten a una ubicación vieja de la carpeta. Registro en `data/operation/logs/ocultar_ventanas.log`. Hay que correrlo una vez en cada equipo.
+- **No cerrar la pestaña si aparece:** cerrarla mata la pasada en curso de esa tarea (vigilante, colector…). Si sigue saliendo alguna después del arreglo, mira en el Programador de tareas cuál conserva `powershell.exe` como programa.

@@ -56,8 +56,8 @@ if ($Instalar) {
   $primera = $utc.Date.AddHours($utc.Hour).AddMinutes(1)
   while ($primera -le $utc -or ($primera.Hour % $CadaHoras) -ne 0) { $primera = $primera.AddHours(1) }
   $primera = $primera.ToLocalTime()
-  $accion = New-ScheduledTaskAction -Execute "powershell.exe" -WorkingDirectory $v2 -Argument (
-    "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" " +
+  $accion = New-ScheduledTaskAction -Execute "wscript.exe" -WorkingDirectory $v2 -Argument (
+    "//B //Nologo `"$(Join-Path $PSScriptRoot 'eim_oculto.vbs')`" /esperar `"$PSCommandPath`" " +
     "-Monedas $Monedas")
   $cuando = New-ScheduledTaskTrigger -Once -At $primera `
     -RepetitionInterval (New-TimeSpan -Hours $CadaHoras)
