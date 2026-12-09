@@ -132,3 +132,23 @@ faltan = (umbral − muestra) / ritmo; sin ritmo, «sin fecha al ritmo actual».
 Reconstruir backtest; cambiar los criterios de T49 ni los de `lit_tilt_v1`; activar reglas, el
 ajuste o pesos sin ◆; encender la consulta con modelo de lenguaje (T55); tocar la cantera sin la
 ◆ del estudio del punto 7; descargar texto completo que no sea de acceso legal ya verificado.
+
+## Anexo 1 — Corrección de método de M2 (2026-12-09, antes de cualquier cálculo con datos reales)
+Al escribir el caso de nulidad de M2 (§3, ruido: R de media cero con las colas de la escalera,
+9 versiones con 30 operaciones, «ve señal» si algún IC Bonferroni excluye el 0), el **IC t de
+Student no pasa**: 17 falsos positivos de 400 (4,25 %) frente a 13 admisibles al nivel 0,05/3, y
+**todos al alza** (la escalera tiene muchas ganancias pequeñas y pocas pérdidas de casi 1 R: con
+30 operaciones, una muestra con pocas pérdidas sale con media alta y desviación baja). Con 60 por
+versión tampoco pasa (21 de 400); con 120, sí (11). Es justo el error que T216 existe para cazar.
+
+Corrección, sin ningún dato real mirado: el IC de M2 pasa a ser **bootstrap-t (studentizado)**,
+10 000 remuestreos con semilla fija (232 + rótulo de la versión), al mismo nivel 1 − α_mirada / m.
+Su nulidad: 0 falsos positivos de 400. Nada más cambia: ni la muestra, ni las miradas, ni m, ni
+M1 (el IC de Welch sí pasa su permutación: 6 de 400, admisibles 13) ni M3 (0 de 100, admisibles 7).
+
+## Anexo 2 — Lectura inicial (2026-12-09)
+La primera re-medición con datos reales de esta sesión se hace sobre una foto exportada del libro
+central (`data/share_repo/view/<equipo>/<foto>/paper_ledger.parquet`) y es **descriptiva**: no es
+una mirada de ninguna medida ni consume ninguna (`--inicial`). Las miradas las hacen las tareas
+automáticas de la API, cada una una vez por umbral; así ninguna se hace dos veces con casi los
+mismos datos (una aquí y otra en el equipo).
