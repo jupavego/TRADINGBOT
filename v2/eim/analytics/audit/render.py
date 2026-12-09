@@ -146,7 +146,15 @@ def markdown(a: dict) -> str:
                   f"{', '.join(d['gone']) or 'ninguna'}; disparadores nuevos: "
                   f"{', '.join(d['triggers_new']) or 'ninguno'}."]
     return "\n".join(lines + nursery_lines(a.get("nursery") or {}) + sides_lines(a)
-                     + nullity.lines(a)) + "\n"
+                     + nullity.lines(a) + literature_lines(a.get("literature") or {})) + "\n"
+
+
+def literature_lines(b: dict) -> list[str]:
+    """La línea de la biblioteca (T232): describe la última re-medición; no decide nada."""
+    if not b:
+        return ["", "Biblioteca (T232): sin re-medición todavía (`reports/literature/aprende_*`)."]
+    return ["", f"{b.get('line')} (re-medición del {b.get('date')}; pre-registro "
+            "`PLAN/notas/T232_preregistro.md`)."]
 
 
 def nursery_lines(n: dict) -> list[str]:
@@ -207,5 +215,7 @@ def console(a: dict) -> str:
                    f"{n.get('stages')}, revisiones {n.get('reviews_done')}")
     if a.get("nulls"):
         out.append(nullity.console(a))
+    if (a.get("literature") or {}).get("line"):
+        out.append(a["literature"]["line"])
     out.append(f"INFORME: {a['paths']['md']}")
     return "\n".join(out)

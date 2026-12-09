@@ -25,6 +25,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="resumen de la cantera (T172)")
     ap.add_argument("--nulidad", default=nullity.DIR, type=Path,
                     help="corrida del registro de nulidades, o su carpeta (la más reciente; T216)")
+    ap.add_argument("--biblioteca", default="reports/literature", type=Path,
+                    help="carpeta de las re-mediciones de la biblioteca (T232)")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -52,7 +54,8 @@ def main(argv: list[str] | None = None) -> int:
                   calibration_4h={} if a.ledger else sources.calibration(a.api, tf="4h"),
                   prev=sources.previous(a.out, today), nursery=sources.nursery(a.cantera),
                   gates=[] if a.ledger else sources.gates(a.api),
-                  candles=sources.candles(a.data_dir), nulls=nullity.load(a.nulidad))
+                  candles=sources.candles(a.data_dir), nulls=nullity.load(a.nulidad),
+                  literature=sources.literature(a.biblioteca))
     base = a.out / f"audit_{today}"
     audit["paths"] = {"json": str(base.with_suffix(".json")), "md": str(base.with_suffix(".md"))}
     base.with_suffix(".json").write_text(json.dumps(audit, ensure_ascii=False, indent=1),

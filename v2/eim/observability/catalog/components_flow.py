@@ -331,6 +331,14 @@ VALIDATION: tuple[Component, ...] = (
       "informa; apagada por defecto y sin fuente válida el punto se descarta.",
       consumes=(("library.cards", "library_card"),), produces=("answer",),
       switch="library_llm"),
+    c("library.learning", "library", "validacion", "engine", "api", "T232",
+      "La biblioteca aprende", "Cada día anota qué decía la literatura de cada operación cerrada; "
+      "cada lunes vuelve a medir si eso ayuda, con reglas fijadas antes de mirar; cada mes relee "
+      "la biblioteca digital. Solo mide: si algo cumple, te pide una decisión (◆).",
+      cadence="cada día (trazas), lunes (re-medición), mensual (investigación)",
+      cadence_s=86400,
+      consumes=(("paper.broker", "paper_trade"), ("library.cards", "library_card")),
+      produces=("library_learning",)),
     c("localai.engines", "localai", "analisis", "engine", "localai", "T63", "Motores de IA locales",
       "Una sola puerta a los modelos locales (texto, voz, OCR, imagen): un modelo a la vez, se "
       "aplaza si falta memoria y cada uso queda registrado con modelo y huella de pesos. Solo "
