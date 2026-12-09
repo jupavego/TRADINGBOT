@@ -1,0 +1,61 @@
+{
+ "ci": [
+  0.00023361118165434055,
+  0.05535300645675848
+ ],
+ "ci_fpr": {
+  "hits": 15,
+  "level": 0.025,
+  "max_hits": 18,
+  "null": "permutacion",
+  "passed": true,
+  "rate": 0.0375,
+  "reps": 400,
+  "tolerance": 0.019999999999999997
+ },
+ "cost_part": 0.03236299860855768,
+ "delta": 0.026613778644453485,
+ "exact_p_one_sided": 0.03559822008899555,
+ "exact_p_reps": 20000,
+ "gross_part": -0.005749219964104201,
+ "n": 1426,
+ "rule_fpr": {
+  "hits": 40,
+  "level": 0.05,
+  "max_hits": 31,
+  "null": "permutacion",
+  "passed": false,
+  "rate": 0.1,
+  "reps": 400,
+  "tolerance": 0.027499999999999997
+ },
+ "seed": 216,
+ "shape": {
+  "days": 29,
+  "excess_kurtosis_nonzero": 8.918401865015694,
+  "n": 1426,
+  "per_day": [
+   14,
+   52.0,
+   100,
+   19.09336220733529
+  ],
+  "sd": 0.3115215175954735,
+  "sd_day_means": 0.07986891802374531,
+  "sd_day_means_if_independent": 0.042999563713645085,
+  "sd_nonzero": 0.3485802866075624,
+  "share_zero": 0.2026647966339411
+ },
+ "verdict": {
+  "at": "2026-12-07T02:15+00:00",
+  "ci": [
+   0.00023361118165434055,
+   0.05535300645675848
+  ],
+  "delta": 0.026613778644453485,
+  "n": 1426,
+  "state": "PASA",
+  "why": "\u0394E[R] +0.0266 > 0 y el IC [+0.0002, +0.0554] contiene la estimaci\u00f3n de T134 (+0.0493)"
+ },
+ "verdict_reproduced": true
+}

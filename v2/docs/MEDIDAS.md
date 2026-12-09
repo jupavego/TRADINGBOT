@@ -52,7 +52,7 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
 - **Auditoría** (`python -m eim.analytics.audit`): columna «Nulidad (T216)» en las oportunidades,
   una línea junto a la calibración, al contraste de los lados y al signo de las puertas, la §7
   con el registro entero y la línea `NULIDAD:` de la consola.
-- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada más reciente es `nulidad_2026-11-29.md`). Lo medido al implementar T216 está en
+- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada más reciente es `nulidad_2026-12-09.md`). Lo medido al implementar T216 está en
   `PLAN/notas/T216_nulidad.md`.
 
 ## Trampas que la nulidad ya cazó
@@ -81,6 +81,14 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
    un nivel de 1,67 %, y siempre **al alza**: una muestra con pocas pérdidas sale con media alta y
    desviación baja. Con 60 tampoco pasa; con 120, sí. El bootstrap-t (studentizado) da 0 de 400
    (`t232_regla_neta`). Lección: con R asimétrico y n pequeño, el IC t «ve» reglas que ganan.
+6. **Un A/B que «pasa» si su IC contiene la estimación previa** (T135, criterio 7 de §5.4): la
+   regla congelada (ΔE[R] > 0 y el IC 95 % por días contiene el +0,049 de T134) no pide que el IC
+   excluya el 0. Con el signo de cada día barajado sobre los pares reales, a una M8 sin efecto le
+   dice PASA el **10 %** de las veces (`t135_veredicto`); con un IC más ancho, el 23 %. Dio PASA
+   y no se cita. Lo citable es el IC por días excluyendo el 0 (`t135_ic_dias`, 3,75 % frente al
+   2,5 %: algo estrecho con 29 días) y la **p exacta por días** (0,036). Lección: un pre-registro
+   de A/B tiene que pedir que el efecto se distinga de 0, no solo que sea compatible con lo
+   esperado; y con menos de ~30 bloques, la p exacta por permutación manda sobre el bootstrap.
 
 ## Las cifras que cierran decisiones, re-derivables (T218)
 

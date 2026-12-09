@@ -21,7 +21,9 @@ recalcula las que se pueden recalcular con el disco e informa de los desvíos
 cerrar nada ni para mantener una decisión cerrada**: estas decisiones siguen vigentes por la ◆ del
 usuario, no por la cifra, y un desvío de la re-derivación se informa como dato, nunca reabre nada
 (en entradas o en la puerta reabriría T139 y contaría en Holm). De estas cifras, solo el signo de la
-puerta tiene nulidad registrada (`t215_signo_puerta`); por la regla de T216 ninguna otra decide sola.
+puerta (`t215_signo_puerta`) y la mejora de M8 (`t135_ic_dias`) tienen nulidad registrada; por la
+regla de T216 ninguna otra decide sola. El PASA de T135 salió de una regla que no pasa la suya
+(`t135_veredicto`): no se cita.
 
 | Tema | Decisión vigente | Dónde | Cifra (T218) |
 |---|---|---|---|
@@ -29,7 +31,7 @@ puerta tiene nulidad registrada (`t215_signo_puerta`); por la regla de T216 ning
 | Entradas direccionales | Cerrada con **P1** (vinculante, fecha límite 2027-05-06). Reabrir exige una fuente con ≥ 1 año de historia propia | T139 | `t139_recomendacion` re-derivable con coste · `t139_familia_holm` re-derivable con coste · `t215_signo_puerta_15m` re-derivable · `t215_signo_puerta_1h` re-derivable · `t212_signo_rapida_tramos` **artefacto** · `t212_signo_lenta_1h_tramos` **artefacto** · `t212_signo_lenta_4h_tramos` **artefacto** |
 | Salidas | Ninguna de 87 variantes se adopta; la escalera sigue | T134 | `t134_rechazadas` re-derivable con coste |
 | Apartar el stop / filtrar por costo | Cerrada: 0 de 520 versiones | T137 | `t137_validadas` re-derivable con coste · `t137_intentos` re-derivable con coste |
-| M8 | Se **mide** en papel (A/B), no se adopta; veredicto ≥ 2026-12-06 | T135 | sin cifra: la sostiene ◆ del usuario (T135: medir, no adoptar) |
+| M8 | Medida en papel (A/B de 4 semanas, cerrado 2026-12-09): en datos nuevos mejora a la escalera **solo por costo** (+0,027 R, IC por días [+0,0002, +0,055], p exacta 0,036) y sigue perdiendo; **no se adopta** | T135 | `t135_delta_m8` re-derivable con coste |
 | Qué se adapta solo | **Solo costo y riesgo**, con umbral escrito en `AUTO_ADAPT` (`eim/paper/t143_config.py`) y en la corrida aparte `t143` | T143, memoria «automejora acotada» | sin cifra: la sostiene ◆ del usuario (automejora acotada); el umbral es configuración, no una cifra medida |
 | Universo de resultados | Libro de los 4 perfiles, vivas, con peso, **sin `retro`** (`counts_as_result`) | T144 | sin cifra: la sostiene definición de T144 (`counts_as_result`) |
 | Al cerrar T31 (2026-11-27) | Encender `risk_includes_costs` y el freno gradual; decidir si la variante t143 pasa a oficial | `PLAN/T31.md`, T136 | sin cifra: la sostiene plan de T31 y T136 (fecha, no cifra) |
@@ -168,7 +170,8 @@ con cuidado un «sí» justo.
 2. **Hitos de calendario** (comprueba la fecha de hoy contra esta lista; actualízala al cerrarse uno):
    - 2026-11-17 → T128 cerrada: la base de líderes crece ≈ +53 MB/día (antes ≈ +90); lo que falta es T178.
    - 2026-11-27 → **cierre de T31**: informe final, `risk_includes_costs` y freno gradual, ◆ sobre la variante t143.
-   - 2026-12-06 → T135: veredicto del A/B de M8 (`reports/t135_ab/`), sin revisar antes.
+   - 2026-12-06 → T135: cumplido. PASA el 2026-12-07 (Δ +0,027 R, solo costo) y T135 cerrada el
+     2026-12-09 sin adoptar M8 (`reports/t135_ab/`).
    - 2026-12-17 03:25 UTC → **primera revisión de la cantera** (día 30 de `cantera_v1`); el
      informe de T172 sale solo al día siguiente (`reports/nursery/`). Siguientes: días 61, 91,
      121, 152 y **182 = 2027-05-18, cierre de la fase** (◆ de graduaciones, aunque no haya ninguna).

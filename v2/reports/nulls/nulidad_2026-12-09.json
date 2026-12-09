@@ -380,6 +380,62 @@
    "sha": "48730889ee346454",
    "seed": 216,
    "date": "2026-12-09"
+  },
+  "t135_veredicto": {
+   "id": "t135_veredicto",
+   "name": "Veredicto del A/B de M8 (regla congelada: ΔE[R] > 0 y el IC 95 % por días contiene +0,0493 de T134)",
+   "task": "T135",
+   "module": "eim.paper.exits.ab_live",
+   "function": "verdict",
+   "null": "permutacion",
+   "level": 0.05,
+   "mdd": "con 29 días y una sd de las medias por día de 0,080 R, la mitad del IC es ≈ 0,028 R: a una M8 sin efecto la regla le dice PASA el 10 % de las veces sobre los pares reales (40 de 400, `reports/t135_ab/nulidad_real.json`) y el 23 % sobre la base sintética",
+   "decides": "nada: el PASA de T135 (2026-12-07) queda escrito y no se revisa, pero no se cita para decidir; M8 no se adopta (◆ del usuario)",
+   "opps": [],
+   "passes_declared": false,
+   "fix": "T135: regla congelada, no se arregla; se cita `t135_ic_dias` con su p exacta",
+   "result": {
+    "null": "permutacion",
+    "reps": 400,
+    "hits": 91,
+    "level": 0.05,
+    "rate": 0.2275,
+    "max_hits": 31,
+    "tolerance": 0.027499999999999997,
+    "passed": false
+   },
+   "consistent": true,
+   "sha": "d0454dc6c7ca2a5c",
+   "seed": 216,
+   "date": "2026-12-09"
+  },
+  "t135_ic_dias": {
+   "id": "t135_ic_dias",
+   "name": "IC 95 % por bloques de día del ΔE[R] emparejado de M8 frente a M0 (excluye el 0 por abajo)",
+   "task": "T135",
+   "module": "eim.paper.exits.stats",
+   "function": "paired_ci",
+   "null": "permutacion",
+   "level": 0.025,
+   "mdd": "≈ 2,8 × 0,0148 = 0,041 R con 29 días (sd del ΔE[R] medio con el signo de cada día barajado, pares reales). Algo estrecho con 5 000 remuestreos de 29 días: excluye el 0 el 3,75 % de las veces sobre los pares reales y el 3,25 % sobre la base sintética",
+   "decides": "«M8 mejora a M0 en datos nuevos» (T135, `t135_delta_m8`): +0,0266 R, IC [+0,0002, +0,0554], p exacta por días 0,036 a una cola; no adopta nada",
+   "opps": [],
+   "passes_declared": true,
+   "fix": "",
+   "result": {
+    "null": "permutacion",
+    "reps": 400,
+    "hits": 13,
+    "level": 0.025,
+    "rate": 0.0325,
+    "max_hits": 18,
+    "tolerance": 0.019999999999999997,
+    "passed": true
+   },
+   "consistent": true,
+   "sha": "0fd32dd1f0b45946",
+   "seed": 216,
+   "date": "2026-12-09"
   }
  }
 }

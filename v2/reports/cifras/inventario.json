@@ -38,10 +38,10 @@
   {
    "id": "d_m8",
    "topic": "M8",
-   "decision": "Se mide en papel (A/B), no se adopta; veredicto ≥ 2026-12-06",
+   "decision": "Medida en papel (A/B de 4 semanas, cerrado 2026-12-09): en datos nuevos mejora a la escalera solo por costo y sigue perdiendo; no se adopta",
    "task": "T135",
-   "held_by": "◆ del usuario (T135: medir, no adoptar)",
-   "where": "T135"
+   "held_by": "◆ del usuario (T135: medir, no adoptar; cierre 2026-12-09)",
+   "where": "T135, `PLAN/notas/T135_ab_m8.md`"
   },
   {
    "id": "d_auto",
@@ -531,6 +531,37 @@
    },
    "source": "`reports/t137_entrada.md` (cabecera)",
    "tolerance": 0
+  },
+  {
+   "id": "t135_delta_m8",
+   "decisions": [
+    "d_m8"
+   ],
+   "task": "T135",
+   "label": "ΔE[R] emparejado de `M8 q=0.95` frente a la escalera (`M0 first_r=0.1`) en ideas nuevas",
+   "value": 0.026613778644453485,
+   "unit": "R por operación (M8 − M0); 1 426 pares en 29 días, IC 95 % por días [+0,0002, +0,0554]",
+   "date": "2026-12-07",
+   "commit": "aac0e28",
+   "command": "python scripts/t135_ab_m8.py report --data backups/t135_ab",
+   "data": "copia `v2/backups/t135_ab` con velas hasta 2026-12-07T02:15 UTC: 1 869 ideas de 1 h y 4 h desde el 2026-11-08 (pre-registro `t135_ab_m8_v1`)",
+   "machine": "juanpablo-cpu",
+   "needs": [
+    "backups/t135_ab"
+   ],
+   "null": {
+    "t216": "t135_ic_dias",
+    "how": "permutación del signo por días: sobre los pares reales el IC excluye el 0 el 3,75 % de las veces (nivel 2,5 %) y la p exacta es 0,036 a una cola (`reports/t135_ab/nulidad_real.json`); la regla congelada que dio PASA no pasa la suya (`t135_veredicto`: 10 % frente a 5 %)"
+   },
+   "status": "con_coste",
+   "cost": "la copia `backups/t135_ab` tal como quedó el 2026-12-07 (la tarea de los lunes que la refrescaba se quitó al cerrar T135); ≈ 2 min por la cola",
+   "recipe": {
+    "kind": "report",
+    "path": "reports/t135_ab/veredicto.json",
+    "pointer": "delta"
+   },
+   "source": "`reports/t135_ab/veredicto.json` y `reports/t135_ab/semana_2026-12-07.md`",
+   "tolerance": 1e-12
   },
   {
    "id": "t27_c2_p_holm_btc",

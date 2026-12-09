@@ -27,6 +27,7 @@ from eim.analytics.nulls import cases_apertura as P
 from eim.analytics.nulls import cases_biblioteca as B
 from eim.analytics.nulls import cases_calib as K
 from eim.analytics.nulls import cases_regime as G
+from eim.analytics.nulls import cases_salidas as S
 
 SEED = 216
 RULE = ("Una cifra sin nulidad pasada —o cuya nulidad no pasa, o cuya medida cambió desde que la "
@@ -148,6 +149,25 @@ REGISTRY: tuple[Measure, ...] = (
             "probabilidades lo cumple",
             "aviso ◆ para encender el ajuste (`lit_tilt_state.json`), nunca el encendido",
             B.ajuste_case, reps=100, gate_reps=20),
+    Measure("t135_veredicto", "Veredicto del A/B de M8 (regla congelada: ΔE[R] > 0 y el IC 95 % "
+            "por días contiene +0,0493 de T134)", "T135", "eim.paper.exits.ab_live", "verdict",
+            "permutacion", 0.05,
+            "con 29 días y una sd de las medias por día de 0,080 R, la mitad del IC es ≈ 0,028 R: "
+            "a una M8 sin efecto la regla le dice PASA el 10 % de las veces sobre los pares reales "
+            "(40 de 400, `reports/t135_ab/nulidad_real.json`) y el 23 % sobre la base sintética",
+            "nada: el PASA de T135 (2026-12-07) queda escrito y no se revisa, pero no se cita "
+            "para decidir; M8 no se adopta (◆ del usuario)",
+            S.verdict_case, gate_reps=60, passes=False,
+            fix="T135: regla congelada, no se arregla; se cita `t135_ic_dias` con su p exacta"),
+    Measure("t135_ic_dias", "IC 95 % por bloques de día del ΔE[R] emparejado de M8 frente a M0 "
+            "(excluye el 0 por abajo)", "T135", "eim.paper.exits.stats", "paired_ci",
+            "permutacion", 0.025,
+            "≈ 2,8 × 0,0148 = 0,041 R con 29 días (sd del ΔE[R] medio con el signo de cada día "
+            "barajado, pares reales). Algo estrecho con 5 000 remuestreos de 29 días: excluye el 0 "
+            "el 3,75 % de las veces sobre los pares reales y el 3,25 % sobre la base sintética",
+            "«M8 mejora a M0 en datos nuevos» (T135, `t135_delta_m8`): +0,0266 R, IC [+0,0002, "
+            "+0,0554], p exacta por días 0,036 a una cola; no adopta nada",
+            S.ci_case, gate_reps=60),
 )
 
 
