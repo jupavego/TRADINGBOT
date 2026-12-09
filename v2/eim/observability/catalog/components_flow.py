@@ -249,6 +249,13 @@ OPERATION: tuple[Component, ...] = (
       "cuál falla; solo reintenta si se le permite y nunca decide por el usuario.",
       cadence="cada 5 min", cadence_s=300, consumes=(("operation.backup", "backup"),),
       produces=("orchestrator_state", "alert")),
+    c("operation.deploy", "operation", "validacion", "service", "tray", "T197",
+      "Despliegue automático",
+      "Al avanzar main aplica en este equipo lo que trae el cambio: compila la web, aplica los "
+      "archivos de v2/deploy, reinicia la API si cambió Python y comprueba que responde. "
+      "Sustituye a los guiones aplicar_*.cmd; si falla, queda en rojo hasta el arreglo.",
+      cadence="al avanzar main",
+      produces=("deploy_result",)),
     c("api.hub", "api", "analisis", "service", "api", "T08", "Difusor de la API",
       "Al cerrar cada vela corre los agentes y difunde el resultado por WebSocket a la interfaz. "
       "La API solo escucha en este equipo.", cadence="cada cierre de vela", cadence_s=3600,
