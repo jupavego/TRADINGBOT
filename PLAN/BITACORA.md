@@ -4965,3 +4965,14 @@ pm run build.
 - **Abierto:** correr `ocultar_ventanas_tareas.ps1` una vez en cada equipo (laptop y juanpablo-cpu).
 - **En curso:** nada.
 - **Siguiente paso:** confirmar que no vuelven a salir pestañas y que el vigilante sigue latiendo.
+
+## 2026-12-09 · T231 — gate, build y verificación en vivo (cerrada)
+
+- **Hecho:** T231 cerrada (☑). Gate por la cola en la portátil: ruff verde; pytest con un solo fallo, `tests/paper/asym/test_phase2.py::test_adopted_maker_converts_only_later_ideas`, también al repetirlo solo. No era del código: la caché de pytest (`v2/tests/**/__pycache__`) guardaba la ruta de `C:` de antes del traslado al disco externo, así que `inspect.getsource` (que usa `rules_fingerprint`) buscaba el archivo donde ya no está. Borrada la caché, la repetición (`tests/paper/asym/test_phase2.py` y `tests/observability`) pasa: rc 0. `npm run build` sin errores. API reiniciada a las 16:54 UTC desde el venv de `D:`.
+- **Comprobado en vivo** (lo que lee la interfaz): `library.query` con `off_reason` «Apagada a propósito… EIM_LIBRARY_LLM=1 y ANTHROPIC_API_KEY…», sin `idle` ni `no_data`; `library.cards` con `fixed` «Fuente fija: 138 fichas en 8 archivos, cargan bien», sin `idle` ni `no_data`; en `/v2/obs/graph` la flecha `library.cards → agent.literature` lleva `origin` y no sale en los desvíos. La captura del panel la sustituye esa lectura de la API: la sesión no podía ver la pantalla.
+- **Traslado a `D:`:** el acceso EIM del escritorio y las tareas programadas visibles ya apuntaban a `D:\16.0 - TRADING BOT`; los servicios corren con el venv de `D:` (cada servicio sale dos veces en la lista de procesos porque el `python.exe` del venv de Windows lanza el del sistema: no son duplicados). La copia de `C:` ya no existe.
+- **Archivos:** `PLAN/STATUS.md`, `PLAN/CONDICIONANTES.md`, `PLAN/BITACORA.md`, `PLAN/roadmap.html`, `PLAN/status.js`. Sin código.
+- **Cómo se hizo:** desde claude.ai, con scripts en `D:\16.0 - TRADING BOT\Claude outputs` (`t231_completar`, `t231_cerrar`) que ejecutó el usuario; registros `t231_resultado.txt` y `t231_cierre.txt` en esa carpeta.
+- **Abierto:** tras mover la carpeta del proyecto hay que borrar `v2/tests/**/__pycache__` antes del gate (la caché de pytest guarda rutas absolutas). En `juanpablo-cpu`, igual si algún día se mueve.
+- **En curso:** nada.
+- **Siguiente paso:** ninguno de T231; T232 (aprendizaje automático de la biblioteca) sigue en la hoja de ruta.

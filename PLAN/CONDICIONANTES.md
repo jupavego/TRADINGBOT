@@ -21,7 +21,6 @@ tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o 
 | T171 | juanpablo-cpu | Traer `main` y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama `cantera/espejo` de `Santivego/eim-shared-data`; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar `mirror_publish.error` vacío en `GET /v2/nursery` | ya |
 | T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 |
 | T97 | laptop | En pausa por tu decisión del 2026-11-26 (sin proveedor de acciones aprobado, ◆2 de T88): se decide con el informe de la revisión de T96 de ese día (`TRADINGBOT/_revision_t96.md`). Si dice «ARRANCAR T96», se te pregunta el proveedor y T97 arranca; si no, sigue en pausa con T96 (`PLAN/notas/T97_pausa.md`) | 2026-12-29 |
-| T231 | cualquiera | Traer `main`, correr el gate por la cola, `npm run build` y reiniciar la API; abrir el mapa y mirar el detalle de «Consulta a la biblioteca» (Pausada) y «Biblioteca de trading» (Fuente fija) | ya |
 
 ## Seguimiento de las tareas en curso
 
@@ -43,4 +42,3 @@ una tarea (☑), se borra su fila.
 | T222 | 2026-11-28T00:00Z | 2027-05-28T00:00Z | veredicto final (1.ª mirada el 2027-02-28) | ◆ «sí» (2026-11-28) · herramienta hecha y probada en sintético · 0 de 2 miradas | PC encendido, API en marcha | cualquiera | Nada hasta el 2027-02-28: ese día, `python scripts/t222_marco_15m.py --look 1` con la familia de Holm del día y los cambios de régimen anotados (§3.6) |
 | T206 | 2026-11-20T15:00Z | — | — | Arreglo fusionado y gate de confirmación verde el 2026-11-26 (5 032 pasadas, 0 fallos) | PC encendido, API en marcha | juanpablo-cpu | Mirar en vivo si la memoria de la API deja de crecer y cerrar los dos criterios que quedan (candado por serie y `/v2/health` que marque una ruta colgada). Lo demás está en BACKLOG |
 | T210 | 2026-11-23T00:00Z | — | — | Diagnóstico hecho; criterios 1–4 sin empezar | — | cualquiera | Empezar los criterios de `PLAN/T210.md` (diagnóstico en `PLAN/notas/T210_utilidad_perfiles.md`) |
-| T231 | 2026-12-03T22:30Z | — | gate verde y mapa visto en vivo | código y pruebas hechos · gate y verificación en vivo pendientes | PC encendido, API en marcha | cualquiera | Gate por la cola, `npm run build`, reiniciar la API y mirar las dos piezas en el mapa |

@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-08T15:50:34",
+ "generated": "2026-12-09T11:56:27",
  "phases": [
   {
    "n": 0,
@@ -3597,29 +3597,10 @@ window.EIM_STATUS = {
     "T75",
     "T174"
    ],
-   "state": "progress",
-   "notes": "**En curso (código hecho el 2026-12-03; falta el gate y verlo en vivo).** Interruptor `library_llm` (`switches.py`) y `switch` en `library.query`: sale «Pausada» con la variable que la enciende; `POST /v2/library/ask` emite un evento por consulta sin la pregunta ni texto de los libros (`api/library.py`, `_record`). Sonda de almacenes fijos `eim/observability/store_probes.py` (fichas que cargan, archivos, última modificación; caché 60 s) → campo `fixed` en `/v2/obs/components`: «Biblioteca de trading» sale «Al día · Fuente fija» o «Error» si las fichas no cargan, nunca «En espera». Flecha de origen (`Flow.origin`, `catalog.origin_edges()`): `library.cards → literature` va rotulada «origen de las reglas», punteada y fuera de `unseen`. UI en `obs_{types,detail,graph,legend}.ts` + `obs.css`. Pruebas `tests/observability/test_t231_library_map.py` (7). Ficha `PLAN/T231.md`",
+   "state": "done",
+   "notes": "**Hecha 2026-12-09: gate verde, `npm run build` sin errores y comprobada en vivo en la portátil, ya desde `D:\\16.0 - TRADING BOT`.** Interruptor `library_llm` (`switches.py`) y `switch` en `library.query`: sale «Pausada» con la variable que la enciende; `POST /v2/library/ask` emite un evento por consulta sin la pregunta ni texto de los libros (`api/library.py`, `_record`). Sonda de almacenes fijos `eim/observability/store_probes.py` (fichas que cargan, archivos, última modificación; caché 60 s) → campo `fixed` en `/v2/obs/components`: «Biblioteca de trading» sale «Al día · Fuente fija» o «Error» si las fichas no cargan, nunca «En espera». Flecha de origen (`Flow.origin`, `catalog.origin_edges()`): `library.cards → literature` va rotulada «origen de las reglas», punteada y fuera de `unseen`. UI en `obs_{types,detail,graph,legend}.ts` + `obs.css`. Pruebas `tests/observability/test_t231_library_map.py` (7). Gate: ruff verde; pytest con un solo fallo (`tests/paper/asym/test_phase2.py::test_adopted_maker_converts_only_later_ideas`) que no venía del código: la caché de pytest (`v2/tests/**/__pycache__`) guardaba la ruta de antes del traslado al disco externo e `inspect.getsource` no encontraba el archivo; borrada la caché, la repetición (`tests/paper/asym/test_phase2.py` y `tests/observability`) pasa: rc 0. En vivo (`/v2/obs/components` y `/v2/obs/graph`, API reiniciada a las 16:54 UTC desde el venv de `D:`): «Consulta a la biblioteca» Pausada con su motivo, «Biblioteca de trading» «Fuente fija: 138 fichas en 8 archivos, cargan bien» y la flecha `library.cards → agent.literature` con `origin`, fuera de los desvíos. La captura del panel la sustituye esa lectura de la API (la sesión no veía la pantalla). Ficha `PLAN/T231.md`",
    "effort": "bajo",
-   "phase": 11,
-   "where": [
-    {
-     "machine": "cualquiera",
-     "text": "Traer main, correr el gate por la cola, npm run build y reiniciar la API; abrir el mapa y mirar el detalle de «Consulta a la biblioteca» (Pausada) y «Biblioteca de trading» (Fuente fija)",
-     "when": "ya"
-    }
-   ],
-   "track": {
-    "start": "2026-12-03T22:30Z",
-    "end": null,
-    "milestone": "gate verde y mapa visto en vivo",
-    "progress": "código y pruebas hechos · gate y verificación en vivo pendientes",
-    "requires": [
-     "PC encendido",
-     "API en marcha"
-    ],
-    "machine": "cualquiera",
-    "needs": "Gate por la cola, npm run build, reiniciar la API y mirar las dos piezas en el mapa"
-   }
+   "phase": 11
   },
   {
    "id": "T232",
