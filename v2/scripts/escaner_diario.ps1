@@ -51,8 +51,8 @@ if ($Quitar) {
 if ($Instalar) {
   # 00:45 UTC: la vela diaria cierra a las 00:00 UTC; antes de la cantera (01:30) y la apertura (02:10).
   $utc = [DateTime]::SpecifyKind([DateTime]"2026-11-27T00:45:00", [DateTimeKind]::Utc)
-  $accion = New-ScheduledTaskAction -Execute "powershell.exe" -WorkingDirectory $v2 -Argument (
-    "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`"")
+  $accion = New-ScheduledTaskAction -Execute "wscript.exe" -WorkingDirectory $v2 -Argument (
+    "//B //Nologo `"$(Join-Path $PSScriptRoot 'eim_oculto.vbs')`" /esperar `"$PSCommandPath`"")
   $cuando = New-ScheduledTaskTrigger -Daily -At $utc.ToLocalTime()
   $ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 3)

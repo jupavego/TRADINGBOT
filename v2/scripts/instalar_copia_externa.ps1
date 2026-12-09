@@ -21,8 +21,8 @@ if ($Quitar) {
 }
 
 $script = Join-Path $PSScriptRoot "copia_externa.ps1"
-$accion = New-ScheduledTaskAction -Execute "powershell.exe" `
-  -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
+$accion = New-ScheduledTaskAction -Execute "wscript.exe" `
+  -Argument "//B //Nologo `"$(Join-Path $PSScriptRoot 'eim_oculto.vbs')`" /esperar `"$script`""
 $disparo = New-ScheduledTaskTrigger -Daily -At $Hora
 $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 3) -MultipleInstances IgnoreNew
