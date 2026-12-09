@@ -278,3 +278,11 @@ def test_la_investigacion_deja_hipotesis_y_no_toca_las_fichas(tmp_path, monkeypa
                                   "new_stances": ["zz_nuevo"], "new_concepts": []}]
     assert D.CARDS.read_bytes() == before                         # cards.json intacto
     assert list(lp.root.glob("investigacion_*.json")) and "hipótesis" in doc["note"].lower()
+
+
+def test_la_ultima_remedicion_es_la_mas_reciente_por_instante(tmp_path):
+    for name, at in (("aprende_2026-12-09_inicial", 2), ("aprende_2026-12-09", 5),
+                     ("aprende_2026-12-08", 1)):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"at": at, "line": name}),
+                                               encoding="utf-8")
+    assert LL.latest_report(tmp_path)["line"] == "aprende_2026-12-09"
