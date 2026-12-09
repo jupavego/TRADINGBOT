@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-09T12:37:03",
+ "generated": "2026-12-09T13:46:48",
  "phases": [
   {
    "n": 0,
@@ -3614,7 +3614,7 @@ window.EIM_STATUS = {
     "T170"
    ],
    "state": "progress",
-   "notes": "**Construida 2026-12-09; falta verla correr en vivo (reiniciar la API) y tu ◆ del punto 7.** Pre-registro `PLAN/notas/T232_preregistro.md` (commit `0ec3a64`, anterior a todo cálculo; anexos en `0acd48b`: M2 pasa de IC t a bootstrap-t porque el t **no pasaba su nulidad**, 4,25 % con nivel 1,67 %, todo al alza). `eim/library/learn/` + gancho `eim/api/library_learn.py`: trazas cada día 00:20 UTC (solo adición, idempotentes; línea por pasada en `data/library/learning/trazas.jsonl`), re-medición cada lunes 02:00 (`reports/literature/aprende_<fecha>`, línea en la auditoría) e investigación mensual sin `--full` (hipótesis en `data/`, nunca en `cards.json`); filas `lib_trazas`, `lib_remedicion`, `lib_investigacion` en `orch_registry`; componente `library.learning` en el mapa; `GET /v2/library/digital/learning/{loop,remeasure}`. Tres medidas con nulidad pasada (`t232_respaldo_contra` 1,5 %, `t232_regla_neta` 0 %, `t232_ajuste_escenarios` 0 %; `reports/nulls/nulidad_2026-12-09`); miradas por tamaño de muestra (30/60/120; 300/600/1 200) con α = 0,05/3; una ◆ solo si IC excluye 0 y nulidad pasada; nunca activa nada. **Lectura inicial con el libro central real** (`reports/literature/aprende_2026-12-09_inicial.md`, descriptiva): M1 sin muestra desde T0 (y en todo el libro 312 respaldadas frente a 1 contradicha: el grupo de comparación casi no existe); M2 108 operaciones de sombra en 8 versiones (`lit_envolvente@1h` 38, ya pide su 1.ª mirada; `lit_rsi_recruce@1h` 28); M3 solo en la API. Ninguna ◆. Estudio ◆ del punto 7: `PLAN/notas/T232_cantera_estudio.md` (A no la permite `cantera_v1`; B `cantera_lit_v1` aparte con m = 9; C no hacerlo — recomendado C). 20 pruebas en `tests/library/digital/test_t232_learn.py`. Ficha `PLAN/T232.md`",
+   "notes": "**Construida 2026-12-09; ◆ del punto 7 decidida (C: no llevar las reglas a la cantera); falta verla correr en vivo (reiniciar la API).** Pre-registro `PLAN/notas/T232_preregistro.md` (commit `0ec3a64`, anterior a todo cálculo; anexos en `0acd48b`: M2 pasa de IC t a bootstrap-t porque el t **no pasaba su nulidad**, 4,25 % con nivel 1,67 %, todo al alza). `eim/library/learn/` + gancho `eim/api/library_learn.py`: trazas cada día 00:20 UTC (solo adición, idempotentes; línea por pasada en `data/library/learning/trazas.jsonl`), re-medición cada lunes 02:00 (`reports/literature/aprende_<fecha>`, línea en la auditoría) e investigación mensual sin `--full` (hipótesis en `data/`, nunca en `cards.json`); filas `lib_trazas`, `lib_remedicion`, `lib_investigacion` en `orch_registry`; componente `library.learning` en el mapa; `GET /v2/library/digital/learning/{loop,remeasure}`. Tres medidas con nulidad pasada (`t232_respaldo_contra` 1,5 %, `t232_regla_neta` 0 %, `t232_ajuste_escenarios` 0 %; `reports/nulls/nulidad_2026-12-09`); miradas por tamaño de muestra (30/60/120; 300/600/1 200) con α = 0,05/3; una ◆ solo si IC excluye 0 y nulidad pasada; nunca activa nada. **Lectura inicial con el libro central real** (`reports/literature/aprende_2026-12-09_inicial.md`, descriptiva): M1 sin muestra desde T0 (y en todo el libro 312 respaldadas frente a 1 contradicha: el grupo de comparación casi no existe); M2 108 operaciones de sombra en 8 versiones (`lit_envolvente@1h` 38, ya pide su 1.ª mirada; `lit_rsi_recruce@1h` 28); M3 solo en la API. Ninguna ◆. Estudio ◆ del punto 7: `PLAN/notas/T232_cantera_estudio.md` (A no la permite `cantera_v1`; B `cantera_lit_v1` aparte con m = 9; C no hacerlo) → **◆ del usuario 2026-12-09: C**; B solo si M2 levanta una ◆ positiva para alguna regla. 20 pruebas en `tests/library/digital/test_t232_learn.py`. Ficha `PLAN/T232.md`",
    "effort": "alto",
    "phase": 11,
    "where": [
@@ -3628,13 +3628,13 @@ window.EIM_STATUS = {
     "start": "2026-12-09T00:00Z",
     "end": null,
     "milestone": null,
-    "progress": "Código, pruebas y nulidades 100 % · lectura inicial hecha · falta verla correr en vivo",
+    "progress": "Código, pruebas y nulidades 100 % · lectura inicial hecha · ◆ del punto 7 decidida (C) · falta verla correr en vivo",
     "requires": [
-     "API reiniciada",
-     "tu decisión ◆"
+     "PC encendido",
+     "API reiniciada"
     ],
     "machine": "cualquiera",
-    "needs": "Reiniciar la API (condicionante de arriba) y decidir el punto 7: llevar o no las reglas de los libros a la cantera (PLAN/notas/T232_cantera_estudio.md, recomendado «no hacerlo» por ahora)"
+    "needs": "Reiniciar la API (condicionante de arriba) y comprobar las tres tareas; con eso se cierra"
    }
   }
  ]

@@ -84,3 +84,6 @@ pasada), `lit_rsi_recruce@1h` en ≈ 3 días; las demás entre 1 y 25 meses.
 **C ahora**, y dejar B como confirmación: si una regla sale positiva en una mirada de M2, darla de
 alta en una `cantera_lit_v1` pre-registrada para confirmarla con datos nuevos, gemelos y e-proceso
 antes de acercarla a T49 y a los perfiles. A no es válida tal como está escrito `cantera_v1`.
+
+## Decisión del usuario (2026-12-09): **C**
+No se llevan las reglas de los libros a la cantera; siguen midiéndose solas en la sombra con M2 (re-medición de cada lunes). `cantera_v1` no se toca. **Disparador para reabrir B:** una ◆ de M2 con signo positivo para alguna regla (mirada que cumple el criterio del pre-registro §3) → proponer una `cantera_lit_v1` pre-registrada solo con esa regla, para confirmarla con datos nuevos, gemelos y e-proceso antes de acercarla a T49 y a los perfiles.
