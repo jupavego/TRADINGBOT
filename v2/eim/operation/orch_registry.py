@@ -177,6 +177,26 @@ REGISTRY: tuple[Entry, ...] = (
           Trigger("interval", every_s=6 * HOUR, grace_s=2 * HOUR),
           Probe("jsonl_at", "data/direction/watch.jsonl"),
           check="una revisión nueva en `data/direction/watch.jsonl` cada 6 h"),
+    # --- T232: la biblioteca aprende sola (ganchos del bróker en la API; inicio y fin al diario)
+    Entry("lib_trazas", "Trazas diarias de la biblioteca", "T232", "todos",
+          Trigger("daily", at="00:20", grace_s=6 * HOUR), Probe("journal"),
+          Probe("jsonl_at", "data/library/learning/trazas.jsonl"),
+          check="trazas = cierres: toda operación cerrada que cuenta tiene su traza en "
+                "`data/library/digital/trace.jsonl` (solo adición) y la pasada deja su línea en "
+                "`data/library/learning/trazas.jsonl`; si falta alguna, la pasada falla",
+          notes="`trace.jsonl` no crece los días sin cierres: el efecto se lee en la línea de "
+                "cada pasada (cierres de 24 h, añadidas, sin traza)."),
+    Entry("lib_remedicion", "Re-medición semanal de la biblioteca", "T232", "todos",
+          Trigger("weekly", weekday=0, at="02:00", grace_s=12 * HOUR), Probe("journal"),
+          Probe("newest", "reports/literature/aprende_*.json"),
+          check="informe `reports/literature/aprende_<fecha>` con M1–M3 del pre-registro; una ◆ "
+                "solo si una mirada cumple (IC que excluye 0 y nulidad pasada)"),
+    Entry("lib_investigacion", "Investigación mensual de la biblioteca digital", "T232", "todos",
+          Trigger("interval", every_s=31 * DAY, grace_s=3 * DAY), Probe("journal"),
+          Probe("newest", "data/library/learning/investigacion_*.json"),
+          check="pasada por la cola de `research` sin `--full`; las posturas nuevas quedan como "
+                "hipótesis (no tocan `cards.json`)",
+          notes="El día 1 de cada mes a las 05:00 UTC; en un hilo aparte del de los ganchos."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
     _planned("despliegue", "Despliegue automático al fusionar", "T197",
              "tras avanzar main: lo que cambió está aplicado y el autochequeo pasa",

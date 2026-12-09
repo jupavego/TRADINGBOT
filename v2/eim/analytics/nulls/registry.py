@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from eim.analytics.nulls import NULLS, NullResult
 from eim.analytics.nulls import cases as C
 from eim.analytics.nulls import cases_apertura as P
+from eim.analytics.nulls import cases_biblioteca as B
 from eim.analytics.nulls import cases_calib as K
 from eim.analytics.nulls import cases_regime as G
 
@@ -123,6 +124,30 @@ REGISTRY: tuple[Measure, ...] = (
             "las dos puertas de T221: MDE ≤ 0,01 (con su error típico) y ΔIC ≥ +0,01 con IC 95 % "
             "que excluya el 0; veredicto «no se adopta» y `regime_weights` = {}",
             G.regime_case, reps=100, gate_reps=10),
+    Measure("t232_respaldo_contra", "Respaldadas − contradichas por la literatura, por idea (IC "
+            "de Welch al 1 − 0,05/3 de cada mirada)", "T232", "eim.library.learn.measures",
+            "backed_vs_contra", "permutacion", 0.05 / 3,
+            "con 120 respaldadas y 30 contradichas de la forma de la escalera (sd ≈ 0,6 R), la "
+            "mitad del IC es ≈ 0,33 R: solo una diferencia de ese orden se ve en la 1.ª mirada",
+            "aviso ◆ «la literatura anticipa (o engaña sobre) el resultado» de la re-medición "
+            "semanal (`reports/literature/aprende_*`); nunca activa nada",
+            B.respaldo_case),
+    Measure("t232_regla_neta", "R neto por regla de los libros en la sombra vivida (bootstrap-t "
+            "al 1 − 0,05/(3·m), Bonferroni sobre las m ≥ 9 versiones)", "T232",
+            "eim.library.learn.measures", "rule_net", "ruido", 0.05 / 3,
+            "con 30 operaciones por versión y sd ≈ 0,6 R, la mitad del IC es ≈ 0,4 R; con 120, "
+            "≈ 0,2 R. El IC t de Student no pasaba (4,25 % con nivel 1,67 %, anexo 1)",
+            "aviso ◆ «la regla gana / pierde hacia adelante» (camino a T49 y a los perfiles, "
+            "solo con la decisión del usuario)",
+            B.regla_case, gate_reps=60),
+    Measure("t232_ajuste_escenarios", "Veredicto `ACEPTA` de `lit_tilt_v1` (T1–T6) sobre "
+            "pronósticos vivos sin solape", "T232 · T54", "eim.library.learn.measures",
+            "tilt_forward", "permutacion", 0.025,
+            "T2 y T3 exigen a la vez Brier y log-loss con IC 95 % por bloques de día sobre 0, "
+            "más ECE, bandas y las dos mitades: con 300 pronósticos solo una mejora clara de las "
+            "probabilidades lo cumple",
+            "aviso ◆ para encender el ajuste (`lit_tilt_state.json`), nunca el encendido",
+            B.ajuste_case, reps=100, gate_reps=20),
 )
 
 

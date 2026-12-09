@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-09T11:56:27",
+ "generated": "2026-12-09T12:37:03",
  "phases": [
   {
    "n": 0,
@@ -3613,10 +3613,29 @@ window.EIM_STATUS = {
     "T218",
     "T170"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-12-03 (pedido del usuario): que los libros y documentos nutran el análisis y la proyección.** Hoy no nutren porque se midió y no ganó (T54: 9 reglas en observación, ajuste de escenarios apagado; T155: respaldadas −0,110 R y ninguna contradicha) y porque el ciclo es manual (ninguna fila de la biblioteca en `orch_registry`; trazas solo por POST a mano). Entregables: pre-registro, trazas diarias, re-medición semanal, nulidades, aviso ◆ (nunca activación), investigación mensual de la biblioteca digital y estudio ◆ de llevar las reglas a la cantera para juntar muestra (familia `cantera_v1` fija, m = 50). Solo operaciones vividas, sin reconstruir backtest. Ficha `PLAN/T232.md`",
+   "state": "progress",
+   "notes": "**Construida 2026-12-09; falta verla correr en vivo (reiniciar la API) y tu ◆ del punto 7.** Pre-registro `PLAN/notas/T232_preregistro.md` (commit `0ec3a64`, anterior a todo cálculo; anexos en `0acd48b`: M2 pasa de IC t a bootstrap-t porque el t **no pasaba su nulidad**, 4,25 % con nivel 1,67 %, todo al alza). `eim/library/learn/` + gancho `eim/api/library_learn.py`: trazas cada día 00:20 UTC (solo adición, idempotentes; línea por pasada en `data/library/learning/trazas.jsonl`), re-medición cada lunes 02:00 (`reports/literature/aprende_<fecha>`, línea en la auditoría) e investigación mensual sin `--full` (hipótesis en `data/`, nunca en `cards.json`); filas `lib_trazas`, `lib_remedicion`, `lib_investigacion` en `orch_registry`; componente `library.learning` en el mapa; `GET /v2/library/digital/learning/{loop,remeasure}`. Tres medidas con nulidad pasada (`t232_respaldo_contra` 1,5 %, `t232_regla_neta` 0 %, `t232_ajuste_escenarios` 0 %; `reports/nulls/nulidad_2026-12-09`); miradas por tamaño de muestra (30/60/120; 300/600/1 200) con α = 0,05/3; una ◆ solo si IC excluye 0 y nulidad pasada; nunca activa nada. **Lectura inicial con el libro central real** (`reports/literature/aprende_2026-12-09_inicial.md`, descriptiva): M1 sin muestra desde T0 (y en todo el libro 312 respaldadas frente a 1 contradicha: el grupo de comparación casi no existe); M2 108 operaciones de sombra en 8 versiones (`lit_envolvente@1h` 38, ya pide su 1.ª mirada; `lit_rsi_recruce@1h` 28); M3 solo en la API. Ninguna ◆. Estudio ◆ del punto 7: `PLAN/notas/T232_cantera_estudio.md` (A no la permite `cantera_v1`; B `cantera_lit_v1` aparte con m = 9; C no hacerlo — recomendado C). 20 pruebas en `tests/library/digital/test_t232_learn.py`. Ficha `PLAN/T232.md`",
    "effort": "alto",
-   "phase": 11
+   "phase": 11,
+   "where": [
+    {
+     "machine": "cualquiera",
+     "text": "Traer main y **reiniciar la API** para que arranquen las tres tareas de la biblioteca (el gancho corre la primera pasada al arrancar). Comprobar GET /v2/library/digital/learning/loop (tres tareas con ok), las filas «Trazas diarias…», «Re-medición semanal…» e «Investigación mensual…» en el semáforo del orquestador y el informe nuevo v2/reports/literature/aprende_<fecha>.md",
+     "when": "ya"
+    }
+   ],
+   "track": {
+    "start": "2026-12-09T00:00Z",
+    "end": null,
+    "milestone": null,
+    "progress": "Código, pruebas y nulidades 100 % · lectura inicial hecha · falta verla correr en vivo",
+    "requires": [
+     "API reiniciada",
+     "tu decisión ◆"
+    ],
+    "machine": "cualquiera",
+    "needs": "Reiniciar la API (condicionante de arriba) y decidir el punto 7: llevar o no las reglas de los libros a la cantera (PLAN/notas/T232_cantera_estudio.md, recomendado «no hacerlo» por ahora)"
+   }
   }
  ]
 };

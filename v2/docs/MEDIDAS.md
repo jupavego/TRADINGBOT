@@ -75,6 +75,12 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
    +0,13 pb. Lección general: **un llenado «al nivel» es el mejor posible para una orden de tipo
    stop**, no el conservador. El simulador honesto (`apertura_sim.ruptura_op`) declara el
    deslizamiento y pasa su nulidad (`t225_ruptura_honesta`).
+5. **Un IC t de Student con R de escalera y poca muestra** (T232, M2): con 30 operaciones por
+   regla y Bonferroni entre 9, sobre R de media cero con la forma de la escalera (muchas ganancias
+   pequeñas, pocas pérdidas de casi 1 R) el IC excluía el 0 en el 4,25 % de las muestras frente a
+   un nivel de 1,67 %, y siempre **al alza**: una muestra con pocas pérdidas sale con media alta y
+   desviación baja. Con 60 tampoco pasa; con 120, sí. El bootstrap-t (studentizado) da 0 de 400
+   (`t232_regla_neta`). Lección: con R asimétrico y n pequeño, el IC t «ve» reglas que ganan.
 
 ## Las cifras que cierran decisiones, re-derivables (T218)
 

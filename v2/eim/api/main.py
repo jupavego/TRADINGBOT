@@ -25,6 +25,7 @@ from eim.api.history import HistoryLoader
 from eim.api.leaders import LeaderDesk, build_leaders_router
 from eim.api.library import build_library_router
 from eim.api.library_digital import build_library_digital_router
+from eim.api.library_learn import LearnLoop, build_learn_router
 from eim.api.live import Hub, overlays_of, synthesis_of
 from eim.api.micro import build_micro_router
 from eim.api.more import MoreSources, build_more_router
@@ -54,6 +55,7 @@ from eim.data.bots.scorestore import ScoreStore
 from eim.data.bots.simstore import SimRunStore
 from eim.data.bots.store import BotSignalStore
 from eim.data.calendar_sync import CalendarSync
+from eim.data.library_digital import Http
 from eim.data.paper_store import PaperStore
 from eim.data.providers.binance import BinanceFutures
 from eim.data.share_auto import Live, make_agent, share_loop
@@ -308,6 +310,13 @@ def create_app(
     # T151–T158: biblioteca digital; lee el libro fijo del bróker para diagnóstico y aprendizaje.
     app.include_router(build_library_digital_router(
         rows=lambda: paper_ledger.query(paper.pstore, scope="perfil", limit=20000)))
+    # T232: la biblioteca aprende sola (trazas diarias, re-medición semanal, investigación mensual)
+    learn = (LearnLoop(lambda: paper_ledger.query(paper.pstore, limit=1_000_000), cfg.data_dir,
+                       forecaster, http_factory=Http) if source is None and cfg.paper else None)
+    if learn is not None:
+        paper.hooks.add("biblioteca", learn.maybe_run, "library.learning")
+    app.state.learn = learn
+    app.include_router(build_learn_router(learn))
     app.include_router(build_variant_router(variants))
     app.include_router(build_nursery_router(nursery, mirror))
     app.include_router(build_paper_arb_router(store, cfg.data_dir))  # T45: pruebas en papel

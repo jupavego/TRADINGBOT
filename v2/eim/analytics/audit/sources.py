@@ -131,6 +131,13 @@ def previous(out_dir: Path, today: str) -> dict | None:
         return None
 
 
+def literature(folder: Path) -> dict:
+    """Última re-medición de la biblioteca (T232, `reports/literature/aprende_*.json`)."""
+    from eim.data.library_learn import latest_report
+    d = latest_report(Path(folder))
+    return {k: d.get(k) for k in ("date", "line", "decisions")} if d else {}
+
+
 def nursery(path: Path) -> dict:
     """Resumen de la cantera que deja el informe de T172 (`reports/nursery/latest.json`)."""
     try:
