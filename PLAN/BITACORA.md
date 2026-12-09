@@ -4988,3 +4988,12 @@ pm run build.
 - **Abierto:** reiniciar la API para que arranquen las tareas (CONDICIONANTES); la ◆ del punto 7; el gate por la cola en un equipo.
 - **En curso:** T232 ◐.
 - **Siguiente paso:** tras reiniciar, comprobar `GET /v2/library/digital/learning/loop`, el semáforo del orquestador y el primer `aprende_<fecha>.md` de la tarea (que hará la mirada de `lit_envolvente@1h`); con eso y la ◆, cerrar T232.
+
+## 2026-12-09 · T232 — ◆ del punto 7: C
+
+- **Hecho:** el usuario decide **C** (no llevar las reglas de los libros a la cantera; siguen en la sombra con M2). `cantera_v1` intacta. Disparador escrito para reabrir B: una ◆ positiva de M2 para alguna regla.
+- **Archivos:** `PLAN/notas/T232_cantera_estudio.md` (sección «Decisión»), `PLAN/{STATUS,CONDICIONANTES,ESTADO_PROYECTO}.md`, `PLAN/status.js`.
+- **Pruebas:** sin código.
+- **Abierto:** reiniciar la API y comprobar las tres tareas (único requisito que queda para cerrar T232).
+- **En curso:** T232 ◐.
+- **Siguiente paso:** tras el reinicio, `GET /v2/library/digital/learning/loop` con las tres tareas en `ok`, semáforo del orquestador y primer `aprende_<fecha>.md` → T232 ☑.
