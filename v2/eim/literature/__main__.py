@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from eim.data.timeframes import SYMBOLS
+from eim.operation.nowindow import flags as no_window_flags
 
 PREREG = "PLAN/notas/T54_preregistro.md"
 CTX_TFS = ("1h", "4h")
@@ -64,7 +65,8 @@ def _claims() -> dict[str, dict]:
 def _commit() -> str:
     try:
         r = subprocess.run(["git", "log", "-1", "--format=%h", "--", f"../{PREREG}"],  # noqa: S603,S607
-                           capture_output=True, text=True, timeout=10, check=False)
+                           capture_output=True, text=True, timeout=10, check=False,
+                           creationflags=no_window_flags())
         return r.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""

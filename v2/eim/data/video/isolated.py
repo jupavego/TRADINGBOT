@@ -17,6 +17,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from eim.operation.nowindow import flags as no_window_flags
+
 YTDLP_VERSION = "2026.10.26"      # aprobada en T62; otra versión no se ejecuta
 KEEP = ("PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "NUMBER_OF_PROCESSORS",
         "PROCESSOR_ARCHITECTURE", "LANG", "LC_ALL", "TZ")
@@ -74,7 +76,7 @@ def run_isolated(cmd: list[str], workdir: Path, timeout_s: float, max_bytes: int
     try:
         p = subprocess.run(cmd, cwd=workdir, env=clean_env(base_env, workdir), timeout=timeout_s,
                            capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           stdin=subprocess.DEVNULL, check=False)
+                           stdin=subprocess.DEVNULL, check=False, creationflags=no_window_flags())
     except subprocess.TimeoutExpired as e:
         raise ToolRefused(f"{Path(cmd[0]).name} superó {timeout_s:.0f} s") from e
     except OSError as e:
@@ -154,7 +156,8 @@ def probe_duration(src: Path, exe: str | None = None) -> float | None:
     try:
         p = subprocess.run([exe, "-v", "error", "-show_entries", "format=duration", "-of",
                             "default=nw=1:nk=1", str(src)], capture_output=True, text=True,
-                           timeout=60, env=clean_env(), stdin=subprocess.DEVNULL, check=False)
+                           timeout=60, env=clean_env(), stdin=subprocess.DEVNULL, check=False,
+                           creationflags=no_window_flags())
         return float(p.stdout.strip())
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None

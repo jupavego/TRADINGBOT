@@ -142,7 +142,9 @@ def default_launcher(e: Entry, cmd: tuple[str, ...], root: Path) -> bool:
                 "--name", f"orq-{e.id}", "--cwd", str(root), "--", *cmd]
     else:
         argv = [sys.executable, "-m", "eim.operation.priority", "run", "batch", "--", *cmd]
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+    # Consola propia oculta (no DETACHED_PROCESS): sus hijos (git, python, powershell) la heredan y
+    # no abre cada uno una pestaña de Terminal que aparece y desaparece (2026-12-09).
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         subprocess.Popen(argv, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          creationflags=flags)
