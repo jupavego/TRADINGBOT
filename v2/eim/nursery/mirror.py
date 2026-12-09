@@ -30,6 +30,7 @@ import time
 from pathlib import Path
 
 from eim.data.machine import machine_id
+from eim.operation.nowindow import flags as no_window_flags
 
 DEFAULT_URL = "https://github.com/Santivego/eim-shared-data.git"
 BRANCH = "cantera/espejo"
@@ -77,7 +78,8 @@ class MirrorGit:
                "-c", "core.autocrlf=false", "-c", "gc.auto=0", *args]
         try:
             out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env,
-                                 timeout=self.timeout, encoding="utf-8", errors="replace")
+                                 timeout=self.timeout, encoding="utf-8", errors="replace",
+                                 creationflags=no_window_flags())
         except (OSError, subprocess.SubprocessError) as exc:
             raise MirrorError(f"git {args[0]}: {exc}") from exc
         if out.returncode != 0:

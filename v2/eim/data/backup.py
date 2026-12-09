@@ -66,6 +66,7 @@ from eim.data.backup_dbs import (
 from eim.data.backup_multiasset import copy_multiasset
 from eim.data.backup_restore import complete, copy_tree, restore, summary, verify
 from eim.data.local_api import DEFAULT_API, post_local
+from eim.operation.nowindow import flags as no_window_flags
 
 __all__ = ["DB_NAME", "LEADERS", "OBS_NAME", "PAPER", "BackupError", "DbBusy",
            "copy_db_cold", "copy_db_hot", "create", "due_today", "listing", "prune", "restore",
@@ -82,7 +83,7 @@ API_TIMEOUT_S = LEADERS_WAIT_S + 300.0
 def _git_commit() -> str | None:
     try:
         out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=PKG, capture_output=True,
-                             text=True, timeout=5)
+                             text=True, timeout=5, creationflags=no_window_flags())
     except (OSError, subprocess.SubprocessError):
         return None
     if out.returncode != 0:

@@ -20,6 +20,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from eim.operation.nowindow import flags as no_window_flags
+
 PREFIX = "machine/"
 MAX_FILE = 90 * 1024 * 1024
 IGNORE = ".*.partial/\n_*/\n"
@@ -45,7 +47,8 @@ class GitTransport:
                "-c", "core.longpaths=true", *args]     # T117: Windows corta en 260 caracteres
         try:
             out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env,
-                                 timeout=self.timeout, encoding="utf-8", errors="replace")
+                                 timeout=self.timeout, encoding="utf-8", errors="replace",
+                                 creationflags=no_window_flags())
         except (OSError, subprocess.SubprocessError) as exc:
             raise GitError(f"git {args[0]}: {exc}") from exc
         if check and out.returncode != 0:
@@ -151,7 +154,7 @@ class GitTransport:
 
 def available() -> bool:
     try:
-        return subprocess.run(["git", "--version"], capture_output=True, timeout=10
-                              ).returncode == 0
+        return subprocess.run(["git", "--version"], capture_output=True, timeout=10,
+                              creationflags=no_window_flags()).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False

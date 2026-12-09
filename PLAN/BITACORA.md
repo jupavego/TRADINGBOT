@@ -5009,3 +5009,50 @@ pm run build.
 - **Abierto:** nada de T135. La copia `backups/t135_ab` (412 MB) se conserva: sostiene `t135_delta_m8`.
 - **En curso:** T45, T65, T66, T172, T187, T188, T189, T206, T210, T222, T232.
 - **Siguiente paso:** fusionar el PR de T135. La línea de salidas sigue en T188 (lado de la ganancia, 1.ª mirada el 2026-12-17).
+## 2026-12-09 · Operación — ventanas de PowerShell que se abren y se cierran solas (segunda causa)
+
+- **Hecho:** tras arreglar las tareas programadas (#415), seguían saliendo ventanas que aparecían y desaparecían. Causa: el icono lanza cada 5 min `pythonw -m eim.operation.orchestrator tick --publish`; `pythonw` no tiene consola, y cada `git` de la publicación del espejo (`nursery/mirror.py`, `orch_mirror.py`) abría su propia ventana de Terminal. Igual con los reintentos del orquestador, lanzados con `DETACHED_PROCESS`: sus nietos abrían ventana. Nuevo `eim/operation/nowindow.py` (`CREATE_NO_WINDOW` solo cuando el proceso no tiene consola) aplicado a todos los `subprocess` de `eim/`; el orquestador lanza con consola propia oculta, sin `DETACHED_PROCESS`.
+- **Archivos:** nuevos `v2/eim/operation/nowindow.py`, `v2/tests/operation/test_nowindow.py`; `creationflags` en `continuity/gitstate.py`, `data/{backup,share_export,share_git}.py`, `data/video/isolated.py`, `literature/__main__.py`, `nursery/mirror.py`, `operation/{accept_check,orch_mirror,orchestrator,priority,watchdog}.py`, `paper/desk_audit.py`, `repro/code.py`; `v2/docs/RUNBOOK.md` §21.
+- **Pruebas:** ruff limpio; `tests/operation` completo, continuidad, repro, literatura, auditoría de la mesa, `tests/repo` y `tests/docs` pasan. Fallan en la nube `test_ladder_final`, `test_report` (sin el módulo `arch`) y `test_hot_backup_while_db_open`, igual sin estos cambios. **El gate completo no corrió.**
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub.
+- **Abierto:** el cambio llega solo con la sincronización de `main`; la pasada del orquestador lo toma en la siguiente vuelta (es un proceso nuevo cada 5 min). Los servicios ya en marcha (API, vigilantes) lo toman al reiniciarse, pero esos tienen consola oculta y no abrían ventanas.
+- **En curso:** nada.
+- **Siguiente paso:** confirmar con el usuario que no vuelven a salir ventanas.
+## 2026-12-09 · T232 — verificada en vivo en la portátil
+
+- **Hecho:** la sincronización de `main` (PR #416) reinició sola la API a las 18:04 UTC y el gancho corrió las tres tareas: trazas (1 156 operaciones que cuentan, 0 sin traza, 10 cierres en 24 h, base `5144f6fafe27`), re-medición `v2/reports/literature/aprende_2026-12-09.md` e investigación (165 obras: 8 con resumen, 157 solo metadatos; 0 hipótesis). Orquestador: `lib_trazas`, `lib_remedicion` y `lib_investigacion` en verde. **Primera mirada de M2** (`lit_envolvente@1h`, umbral 30): n 38, −0,179 R, IC bootstrap-t Bonferroni [−0,738; +0,635] → sin evidencia, sin ◆. M3 en la API: 34 pronósticos sin solape (3 activos), SIN EVIDENCIA (T1). M1: 3 respaldadas, 0 contradichas desde T0.
+- **Nota:** el libro local de la portátil da 98 operaciones de sombra de la familia, frente a 108 en la foto exportada de `juanpablo-cpu`: cada API mide con su libro.
+- **Archivos:** `PLAN/{STATUS,CONDICIONANTES,BITACORA}.md`, `PLAN/status.js`; script `D:\16.0 - TRADING BOT\Claude outputs\t232_cerrar.{cmd,ps1}` (fuera del repo).
+- **Abierto:** gate por la cola en la portátil con ese script.
+- **En curso:** T232 ◐.
+- **Siguiente paso:** leer `t232_resultado.txt` y cerrar T232.
+
+## 2026-12-09 · T232 — cerrada (☑)
+
+- **Hecho:** gate por la cola en la portátil con `Claude outputs\t232_cerrar.cmd`: ruff verde; pytest rc 0 (trabajo `20261209-195612-gate-t232-9098`, 2 372 s, sin pausas, pico 495 MB); `npm run build` sin errores (solo el aviso de siempre de trozo > 500 kB); ciclo `enabled`, las tres tareas `ok`, 0 avisos abiertos; orquestador con `lib_*` en verde. API sin reiniciar. Corregido de paso: `latest_report` elegía la re-medición por nombre y daba la lectura `_inicial` como la última («_» ordena tras «.»); ahora por su instante (`at`), con prueba.
+- **Archivos:** `v2/eim/data/library_learn.py`, `v2/tests/library/digital/test_t232_learn.py`, `PLAN/{STATUS,CONDICIONANTES,ESTADO_PROYECTO,BITACORA}.md`, `PLAN/status.js`.
+- **Pruebas:** `tests/library/digital/test_t232_learn.py` (22) y las de auditoría y nulidad, en verde.
+- **Abierto:** BACKLOG T232 (1)–(5); en `juanpablo-cpu` las tareas arrancan al sincronizar `main` (o al reiniciar su API).
+- **En curso:** nada de T232.
+- **Siguiente paso:** leer cada lunes la línea BIBLIOTECA de la auditoría; la 1.ª mirada de `lit_rsi_recruce@1h` llega en ≈ 10 días.
+
+## 2026-12-09 · T197 — despliegue automático al fusionar (◐)
+
+- **Hecho:** despliegue único tras cada avance de `main`, sin guiones: `sincronizar_main.ps1` llama a `python -m eim.operation.deploy run` con `main` igual a GitHub (también en las vueltas «al día», para recuperar lo que faltara). Compara `deployed` de `data/operation/deploy.json` con `HEAD`: `npm install` si cambió `package-lock.json`, `npm run build` si cambió `v2/eim/web/`, archivos `v2/deploy/<tarea>.json` nuevos (una vez por equipo; solo `python -m eim.…`, rutas dentro de `v2/`), reinicio de la API si cambió Python (antes lo hacía el propio guion) y `/v2/health` + comprobaciones declaradas. Con la API parada, las HTTP quedan pendientes y se repiten. Si falla: no avanza `deployed`, un reintento por commit y rojo hasta el arreglo; no retrocede `main`. Diario del orquestador (`despliegue` start/end), historial `data/operation/deploy/history.jsonl`, latido `operation.deploy`. Fila `despliegue` del registro activa (reintento = el propio `sincronizar_main.ps1`). Simulacro `python -m eim.operation.deploy drill` (despliegue real sobre carpeta temporal con la API sin responder → rojo «falló» en el orquestador y el icono; lo quita la pasada siguiente).
+- **Guiones retirados:** `v2/deploy/T197.json` aparta en cada equipo `aplicar_*`, `reparar_*`, `continuar_*`, `corregir_*`, `reiniciar_*`, `simulacro_*.cmd` y `_t*_resultado.txt` sin versionar de la raíz a `v2/data/operation/deploy/retirados/<fecha>/` (no borra). En la portátil había `aplicar_t205.cmd` (simulacro + gate de la rama `t205-regla-alta` en una copia aparte), `aplicar_t205b.cmd` (ruff y pruebas de T205), `simulacro_t205.cmd` (`orchestrator drill`) y `_t205_resultado.txt`, `_t205b_resultado.txt`. CLAUDE.md y `v2/docs/OPERACION.md` dicen ya que no se dejan más.
+- **Archivos:** `v2/eim/operation/deploy{,_manifest,_steps,_drill,_cli}.py`, `v2/deploy/{T197.json,README.md}`, `v2/scripts/sincronizar_main.ps1`, `v2/eim/operation/orch_registry.py`, `v2/eim/observability/catalog/components_flow.py`, `v2/eim/web/src/obs_iso_eco_specs.ts` (orquestador y despliegue en el Observatorio), `v2/tests/operation/test_t197_deploy.py`, `v2/tests/operation/test_t205_orchestrator.py`, `CLAUDE.md`, `v2/docs/OPERACION.md`, `PLAN/{T197,STATUS,CONDICIONANTES,BITACORA}.md`.
+- **Pruebas:** 16 nuevas en `tests/operation/test_t197_deploy.py` (23 casos); gate completo en Linux (claude.ai, sin la cola): todo verde salvo 3 pruebas que fallan igual en `main` en este entorno (`arch` no instalado y el proxy de la nube); `npm run build` sin errores.
+- **Cómo se hizo:** desde claude.ai con el repo clonado de GitHub; sin consola en los equipos.
+- **Abierto:** reinicio completo (T198: hoy aviso), configuración por equipo (T199), autochequeo completo (T200).
+- **En curso:** T197 ◐ hasta ver el primer despliegue solo en los dos equipos.
+- **Siguiente paso:** leer `v2/data/operation/deploy.json` en la portátil y la fila «despliegue» de la foto de `juanpablo-cpu`; cerrar T197.
+
+## 2026-12-09 · T197 — primer despliegue real en la portátil
+
+- **Hecho:** PR #421 fusionado a las ≈ 21:25 UTC. Vuelta de las 21:27 (guion viejo aún en memoria): trajo `90c3df2→e4d4d60` y reinició la API. Vuelta de las 21:32 (guion nuevo), primera del despliegue: partió del último avance del registro de sincronización, `npm run build` bien, `T197.json` apartó `aplicar_t205.cmd`, `aplicar_t205b.cmd`, `simulacro_t205.cmd`, `_t205_resultado.txt` y `_t205b_resultado.txt` a `v2/data/operation/deploy/retirados/20261209/`, API reiniciada, `/v2/health` y `/v2/orchestrator` HTTP 200, foto del orquestador fresca; 7 pasos, 160 s, `deploy.json` en «ok». Simulacro: despliegue «error» → orquestador rojo «falló», sumado a su foto. Raíz del repo limpia.
+- **Ajuste:** `/v2/health` se comprobaba dos veces (la de oficio tras reiniciar y la de `T197.json`); ahora las comprobaciones no se repiten. Este cambio es además la segunda prueba: debe desplegarse solo, ya con estado previo.
+- **`juanpablo-cpu`:** su última foto (20:59 UTC) lleva `sync_main` en rojo «falló» desde ≈ 20:54 UTC y la fila `despliegue` aún «planeado»: no trae `main`. Condicionante abierto en `PLAN/CONDICIONANTES.md`.
+- **Archivos:** `v2/eim/operation/deploy.py`, `v2/tests/operation/test_t197_deploy.py`, `PLAN/{STATUS,CONDICIONANTES,BITACORA}.md`, `PLAN/status.js`.
+- **En curso:** T197 ◐.
+- **Siguiente paso:** ver este ajuste desplegado solo en la portátil; resolver la sincronización de `juanpablo-cpu` y cerrar T197 al ver allí `deploy.json` en verde.
+

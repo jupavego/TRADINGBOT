@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from eim.core.authority import params_fingerprint
+from eim.operation.nowindow import flags as no_window_flags
 from eim.paper import ledger, provenance, snapshot
 from eim.paper.generate import now_ms
 from eim.paper.policy import POLICY_VERSION
@@ -34,11 +35,13 @@ def code_version() -> str | None:
     vez por proceso; None fuera de un repositorio git)."""
     try:
         out = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=PKG,
-                             capture_output=True, text=True, timeout=5)
+                             capture_output=True, text=True, timeout=5,
+                             creationflags=no_window_flags())
         if out.returncode != 0 or not out.stdout.strip():
             return None
         dirty = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "."], cwd=PKG,
-                               capture_output=True, timeout=10).returncode == 1
+                               capture_output=True, timeout=10,
+                               creationflags=no_window_flags()).returncode == 1
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip() + ("+cambios" if dirty else "")

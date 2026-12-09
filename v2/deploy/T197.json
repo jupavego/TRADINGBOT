@@ -1,0 +1,14 @@
+{
+  "task": "T197",
+  "summary": "Estrena el despliegue automático: aparta de la raíz los guiones aplicar_*.cmd viejos, comprueba la API y el orquestador y hace un simulacro de fallo que se ve en el mapa y en el icono.",
+  "restart": "api",
+  "steps": [
+    {"kind": "retire_root"},
+    {"kind": "drill"}
+  ],
+  "checks": [
+    {"kind": "http", "path": "/v2/health", "timeout_s": 180},
+    {"kind": "http", "path": "/v2/orchestrator", "timeout_s": 60},
+    {"kind": "file", "path": "data/operation/orchestrator/state.json", "max_age_s": 1800}
+  ]
+}
