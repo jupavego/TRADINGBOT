@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-09T16:37:12",
+ "generated": "2026-12-09T16:38:35",
  "phases": [
   {
    "n": 0,
@@ -2185,29 +2185,11 @@ window.EIM_STATUS = {
    "deps": [
     "T134"
    ],
-   "state": "progress",
-   "notes": "**Midiendo M8, sin adoptarla (reabierta por el usuario el 2026-11-07).** A/B prospectivo emparejado desde el 2026-11-08 00:00 UTC, veredicto como pronto el 2026-12-06. Corre sobre una copia, sin tocar el vivo ni T31. Reproduce T134 exacta. Pre-registro con huella en `v2/eim/paper/exits/versions/t135_ab_m8_v1.json`: 4 semanas, 315 operaciones y 21 días. Nota `PLAN/notas/T135_ab_m8.md`. Antes (2026-11-06): motor construido y apagado, sin perfil que lo use. Nota `PLAN/notas/T135_motor.md`. Código: `v2/eim/paper/adaptive.py` y `adaptive_params.py` (`exit_mode=\"adaptativo\"`, modo `adaptive_stop` en la autoridad, M2, M3, M5, M6 y M7), suelo del diario T110 en `exits/trail.py`, fase, motivo, fuente y versión en el historial del diario sin columnas nuevas, panel `web/src/paper_adaptive.ts` y potencia E9 en `exits/power.py` + `scripts/t135_potencia.py` (reproduce las 315 operaciones). Comprobado contra `main` con la semilla fija: huellas de los 4 perfiles y de las 111 versiones de T49 idénticas. Falta una salida aprobada, su plan de potencia y el A/B de ≥ 4 semanas. Antes: **aparcada (2026-11-04), no descartada.** Su condición es «solo si T134 aprueba» y T134 rechazó las 87 variantes, así que no hay salida que llevar al bróker. Se reabre el día que se adopte una, y entonces ya tiene la potencia calculada por T134 (E9: σ de las diferencias emparejadas `M8 q=0.95` − M0 = 0,352 R → ≈ 315 operaciones emparejadas para +0,049 R con α 0,05 a una cola y potencia 0,80; el ritmo real por perfil se toma del libro en vivo).",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-09 sin adoptar M8 (◆ del usuario).** Nota `PLAN/notas/T135_ab_m8.md`. **Veredicto congelado: PASA** (2026-12-07, `v2/reports/t135_ab/veredicto.json`): ΔE[R] de `M8 q=0.95` frente a la escalera **+0,0266 R** por operación, IC 95 % por días [+0,0002, +0,0554], que contiene el +0,0493 de T134; 1 426 pares, 29 días, 4,2 semanas. **Toda la mejora es costo** (0,117 → 0,085 R; el bruto baja 0,006 R) y con M8 se sigue perdiendo (−0,070 R frente a −0,097 R). **Nulidad (T216), que no tenía:** barajando el signo de cada día sobre los pares reales, la regla congelada dice PASA a una M8 sin efecto el **10 %** de las veces (`t135_veredicto`, no pasa: el PASA no se cita); el IC por días excluyendo el 0 sí pasa, algo estrecho (`t135_ic_dias`, 3,75 % frente a 2,5 %), y la **p exacta por días es 0,036** a una cola: evidencia moderada de la mitad del efecto de T134. Casos `v2/eim/analytics/nulls/cases_salidas.py`, corrida real `v2/scripts/t135_nulidad_real.py` → `v2/reports/t135_ab/nulidad_real.json` (reproduce el veredicto exacto), pruebas `tests/analytics/test_t135_nulidad.py`. Cifra `t135_delta_m8` en el inventario de T218 (con coste: la copia `backups/t135_ab` queda como estaba el 7-dic). Tarea «EIM - informe semanal A-B M8 (T135)» quitada. Lección en `v2/docs/MEDIDAS.md` (trampa 6). **Gate completo verde** por la cola (`gate-t135`, desde el worktree @ `15501a6`, con el `--data-dir` de los servicios): `ruff` limpio, **4 988 pruebas pasadas, 13 omitidas, 0 fallos** en 1 746 s, sin pausas. Antes: motor `exit_mode=\"adaptativo\"` construido y apagado (`PLAN/notas/T135_motor.md`); A/B reabierto por el usuario el 2026-11-07 para medir M8, no para adoptarla.",
    "effort": "alto",
    "phase": 22,
-   "goal": "Llevar al bróker simulado la salida que T134 apruebe, como `exit_mode=\"adaptativo\"` junto a `tp` y `ladder`, con la jerarquía de §4.2 de `PLAN/notas/T129_sl_dinamico.md`.",
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Leer el veredicto del A/B de M8: la tarea semanal y la copia backups/t135_ab están instaladas allí",
-     "when": "2026-12-06"
-    }
-   ],
-   "track": {
-    "start": "2026-11-08T00:00Z",
-    "end": "2026-12-06T00:00Z",
-    "milestone": "veredicto del A/B de M8 (como pronto)",
-    "progress": null,
-    "requires": [
-     "PC encendido"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Corre sobre una copia, sin tocar el vivo ni T31; necesita unas 315 operaciones emparejadas. El veredicto no se revisa"
-   }
+   "goal": "Llevar al bróker simulado la salida que T134 apruebe, como `exit_mode=\"adaptativo\"` junto a `tp` y `ladder`, con la jerarquía de §4.2 de `PLAN/notas/T129_sl_dinamico.md`."
   },
   {
    "id": "T136",

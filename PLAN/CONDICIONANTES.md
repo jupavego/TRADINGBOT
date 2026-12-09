@@ -17,7 +17,6 @@ tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o 
 |---|---|---|---|
 | T197 | juanpablo-cpu | Su sincronización con `main` falla (fila «Sincronizar con main» en rojo en la foto del orquestador desde ≈ 20:54 UTC del 09-dic): leer el mensaje de `v2\data\operation\sync_main.json` y resolverlo (sin red/credenciales, cambios sin confirmar o archivos sin rastrear que se pisarían). Al volver a traer `main`, T197 se despliega solo (≤ 10 min) | ya |
 | T172 | juanpablo-cpu | Comprobar el primer informe real (`v2/reports/nursery/`) y que los hechos se ven en la Biblioteca (tras reiniciar la API) | 2026-12-18 |
-| T135 | juanpablo-cpu | Leer el veredicto del A/B de M8: la tarea semanal y la copia `backups/t135_ab` están instaladas allí | 2026-12-06 |
 | T66 | juanpablo-cpu | Medir la muestra etiquetada (`python -m eim.video.visual eval`): RapidOCR y el entorno de motores (`C:\eim-localai`) solo están allí | cuando haya ≥ 40 etiquetas |
 | T171 | juanpablo-cpu | Traer `main` y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama `cantera/espejo` de `Santivego/eim-shared-data`; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar `mirror_publish.error` vacío en `GET /v2/nursery` | ya |
 | T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 |
@@ -33,7 +32,6 @@ una tarea (☑), se borra su fila.
 
 | Tarea | Inicio | Fin | Hito del fin | Avance | Requisitos | Equipo | Necesita |
 |---|---|---|---|---|---|---|---|
-| T135 | 2026-11-08T00:00Z | 2026-12-06T00:00Z | veredicto del A/B de M8 (como pronto) | — | PC encendido | juanpablo-cpu | Corre sobre una copia, sin tocar el vivo ni T31; necesita unas 315 operaciones emparejadas. El veredicto no se revisa |
 | T172 | 2026-11-17T03:25Z | 2026-12-17T03:25Z | 1.ª revisión de la cantera (el informe sale el 18) | Tarea diaria instalada el 2026-11-20; falta el primer informe con datos reales | PC encendido, API en marcha | juanpablo-cpu | Nada hasta el 18-dic. La tarea escribirá el informe sola; para que pueda leer el libro con el servicio en marcha hace falta el PR #333 (el libro de la cantera no entraba en la copia diaria) |
 | T187 | 2026-11-19T00:00Z | 2026-12-17T00:00Z | 1.ª mirada (luego 14-ene y 11-feb) | — | PC encendido, API en marcha | cualquiera | Mide sola en la API (vigía cada hora); lo de costo y riesgo que pase se adopta solo |
 | T188 | 2026-11-19T00:00Z | 2026-12-17T00:00Z | 1.ª mirada (luego 14-ene y 11-feb) | — | PC encendido, API en marcha, tu decisión ◆ | cualquiera | Corredor en sombra; aunque pase no se adopta solo: tu decisión |
