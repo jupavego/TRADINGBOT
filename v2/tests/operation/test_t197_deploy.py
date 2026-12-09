@@ -123,10 +123,11 @@ def test_nothing_to_do_writes_nothing(env):
 
 def test_python_change_restarts_api_and_checks_health(env):
     root, data = env
+    manifest(root, "T905", {"task": "T905", "checks": [{"kind": "http", "path": "/v2/health"}]})
     h = FakeHost(root, changed=["v2/eim/api/x.py"])
     out = run(root, data, h, since=A)
     assert out["status"] == "ok" and out["deployed"] == B
-    assert ("stop", 42) in h.calls and ("http", "/v2/health") in h.calls
+    assert ("stop", 42) in h.calls and h.calls.count(("http", "/v2/health")) == 1
     assert not any(c[0] == "npm" for c in h.calls)
     marks = J.read_marks(data)[D.JOURNAL_ID]
     assert [m["phase"] for m in marks] == ["start", "end"] and marks[-1]["result"] == "ok"

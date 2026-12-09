@@ -5035,3 +5035,13 @@ pm run build.
 - **Abierto:** reinicio completo (T198: hoy aviso), configuración por equipo (T199), autochequeo completo (T200).
 - **En curso:** T197 ◐ hasta ver el primer despliegue solo en los dos equipos.
 - **Siguiente paso:** leer `v2/data/operation/deploy.json` en la portátil y la fila «despliegue» de la foto de `juanpablo-cpu`; cerrar T197.
+
+## 2026-12-09 · T197 — primer despliegue real en la portátil
+
+- **Hecho:** PR #421 fusionado a las ≈ 21:25 UTC. Vuelta de las 21:27 (guion viejo aún en memoria): trajo `90c3df2→e4d4d60` y reinició la API. Vuelta de las 21:32 (guion nuevo), primera del despliegue: partió del último avance del registro de sincronización, `npm run build` bien, `T197.json` apartó `aplicar_t205.cmd`, `aplicar_t205b.cmd`, `simulacro_t205.cmd`, `_t205_resultado.txt` y `_t205b_resultado.txt` a `v2/data/operation/deploy/retirados/20261209/`, API reiniciada, `/v2/health` y `/v2/orchestrator` HTTP 200, foto del orquestador fresca; 7 pasos, 160 s, `deploy.json` en «ok». Simulacro: despliegue «error» → orquestador rojo «falló», sumado a su foto. Raíz del repo limpia.
+- **Ajuste:** `/v2/health` se comprobaba dos veces (la de oficio tras reiniciar y la de `T197.json`); ahora las comprobaciones no se repiten. Este cambio es además la segunda prueba: debe desplegarse solo, ya con estado previo.
+- **`juanpablo-cpu`:** su última foto (20:59 UTC) lleva `sync_main` en rojo «falló» desde ≈ 20:54 UTC y la fila `despliegue` aún «planeado»: no trae `main`. Condicionante abierto en `PLAN/CONDICIONANTES.md`.
+- **Archivos:** `v2/eim/operation/deploy.py`, `v2/tests/operation/test_t197_deploy.py`, `PLAN/{STATUS,CONDICIONANTES,BITACORA}.md`, `PLAN/status.js`.
+- **En curso:** T197 ◐.
+- **Siguiente paso:** ver este ajuste desplegado solo en la portátil; resolver la sincronización de `juanpablo-cpu` y cerrar T197 al ver allí `deploy.json` en verde.
+
