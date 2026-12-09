@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from eim.nursery.mirror import DEFAULT_URL, MirrorError, MirrorGit
+from eim.operation.nowindow import flags as no_window_flags
 
 PREFIX = "orquestador/"
 FILE = "orquestador.json"
@@ -42,7 +43,7 @@ def remote_machines(url: str, timeout: float = 60.0) -> list[str]:
     try:
         out = subprocess.run(["git", "ls-remote", "--heads", url, PREFIX + "*"],
                              capture_output=True, text=True, env=env, timeout=timeout,
-                             encoding="utf-8", errors="replace")
+                             encoding="utf-8", errors="replace", creationflags=no_window_flags())
     except (OSError, subprocess.SubprocessError) as exc:
         raise MirrorError(f"git ls-remote: {exc}") from exc
     if out.returncode != 0:

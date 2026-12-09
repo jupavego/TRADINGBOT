@@ -14,6 +14,8 @@ import subprocess
 from functools import cache
 from pathlib import Path
 
+from eim.operation.nowindow import flags as no_window_flags
+
 PKG = Path(__file__).resolve().parents[1]          # …/v2/eim
 SKIP = {"web", "__pycache__"}
 UNKNOWN = {"commit": None, "tree": None, "dirty": None,
@@ -23,7 +25,7 @@ UNKNOWN = {"commit": None, "tree": None, "dirty": None,
 def _git(*args: str) -> str | None:
     try:
         out = subprocess.run(["git", *args], cwd=PKG, capture_output=True, text=True, timeout=10,
-                             check=True)
+                             check=True, creationflags=no_window_flags())
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip()

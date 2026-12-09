@@ -46,6 +46,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 
 from eim.operation import priority_memory, proc_access
+from eim.operation.nowindow import flags as no_window_flags
 
 ENV = "EIM_PRIORITY"
 WINDOWS_CLASS = {"realtime": 0x8000, "service": 0x4000, "batch": 0x40}
@@ -176,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("falta la orden: run batch -- <orden> [args]")
     if not set_tier(a.tier):
         print(f"aviso: no se pudo fijar el nivel {a.tier}; se ejecuta igual", file=sys.stderr)
-    return subprocess.call(cmd)  # noqa: S603 - orden explícita de quien llama
+    return subprocess.call(cmd, creationflags=no_window_flags())  # noqa: S603 - orden explícita
 
 
 if __name__ == "__main__":
