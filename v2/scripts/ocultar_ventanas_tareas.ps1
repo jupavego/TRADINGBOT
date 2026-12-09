@@ -79,6 +79,11 @@ function NuevaAccion($a) {
 }
 
 if (-not (Test-Path -LiteralPath $vbs)) { throw "no existe $vbs" }
+# Sin `/esperar` en el .vbs (copia sin actualizar), las tareas reescritas tomarían «/esperar» por
+# la ruta del script y dejarían de correr: mejor no tocar nada.
+if (-not (Select-String -LiteralPath $vbs -Pattern "/esperar" -SimpleMatch -Quiet)) {
+  throw "eim_oculto.vbs no tiene la opción /esperar: trae main (sincronizar_main.ps1) y repite"
+}
 Anota ("=== ocultar ventanas de las tareas EIM" + $(if ($Simular) { " (simulacro: no cambia nada)" } else { "" }) + " ===")
 $tareas = @(Get-ScheduledTask | Where-Object {
     $_.TaskName -like "EIM*" -or
