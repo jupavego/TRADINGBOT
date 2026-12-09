@@ -4997,3 +4997,12 @@ pm run build.
 - **Abierto:** reiniciar la API y comprobar las tres tareas (único requisito que queda para cerrar T232).
 - **En curso:** T232 ◐.
 - **Siguiente paso:** tras el reinicio, `GET /v2/library/digital/learning/loop` con las tres tareas en `ok`, semáforo del orquestador y primer `aprende_<fecha>.md` → T232 ☑.
+
+## 2026-12-09 · T232 — verificada en vivo en la portátil
+
+- **Hecho:** la sincronización de `main` (PR #416) reinició sola la API a las 18:04 UTC y el gancho corrió las tres tareas: trazas (1 156 operaciones que cuentan, 0 sin traza, 10 cierres en 24 h, base `5144f6fafe27`), re-medición `v2/reports/literature/aprende_2026-12-09.md` e investigación (165 obras: 8 con resumen, 157 solo metadatos; 0 hipótesis). Orquestador: `lib_trazas`, `lib_remedicion` y `lib_investigacion` en verde. **Primera mirada de M2** (`lit_envolvente@1h`, umbral 30): n 38, −0,179 R, IC bootstrap-t Bonferroni [−0,738; +0,635] → sin evidencia, sin ◆. M3 en la API: 34 pronósticos sin solape (3 activos), SIN EVIDENCIA (T1). M1: 3 respaldadas, 0 contradichas desde T0.
+- **Nota:** el libro local de la portátil da 98 operaciones de sombra de la familia, frente a 108 en la foto exportada de `juanpablo-cpu`: cada API mide con su libro.
+- **Archivos:** `PLAN/{STATUS,CONDICIONANTES,BITACORA}.md`, `PLAN/status.js`; script `D:\16.0 - TRADING BOT\Claude outputs\t232_cerrar.{cmd,ps1}` (fuera del repo).
+- **Abierto:** gate por la cola en la portátil con ese script.
+- **En curso:** T232 ◐.
+- **Siguiente paso:** leer `t232_resultado.txt` y cerrar T232.
