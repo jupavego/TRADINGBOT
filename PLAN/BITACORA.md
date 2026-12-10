@@ -5062,7 +5062,7 @@ pm run build.
 - **Archivos:** `v2/eim/operation/{nowindow,priority}.py`, `v2/tests/operation/{test_nowindow,test_priority}.py`, `v2/docs/RUNBOOK.md` §21, `PLAN/BACKLOG.md`.
 - **Pruebas:** 4 pruebas en rojo sin el arreglo y en verde con él. Desde `pythonw` siguen sin abrirse ventanas (medido en hijo y nieto). Gate completo verde por la cola en `8bfc607`: 5 020 pasan, 13 omitidas, 0 fallos (cuarto intento: la cola reencoló tres por memoria).
 - **Corrección:** la nota de BACKLOG decía que `watchdog.spawn_with_tail` tenía el mismo fallo; medido, no lo tiene (usa tubería).
-- **Abierto:** el servicio de líderes se cuelga (15 reinicios por latido detenido el 2026-12-09) y por eso la copia externa del 2026-12-10 01:30 UTC quedó incompleta (`leaders.duckdb` ausente, salida 2).
+- **Abierto:** (1) **sin copia externa desde el 2026-12-05**: el token de `gh` de `juanpablo-cpu` no es válido (401 en las copias del 7, 8 y 9 de diciembre); hay que repetir `gh auth login`. (2) El servicio de líderes se cuelga (15 reinicios por latido detenido el 2026-12-09); la copia del 2026-12-10 01:30 UTC falló por eso (`leaders.duckdb` ausente, salida 2).
 - **En curso:** nada.
 - **Siguiente paso:** fusionar `claude/priority-salida` (con el sí del usuario; reinicia la API en los dos equipos).
 
