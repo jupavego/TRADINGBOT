@@ -5056,3 +5056,13 @@ pm run build.
 - **En curso:** T197 ◐.
 - **Siguiente paso:** ver este ajuste desplegado solo en la portátil; resolver la sincronización de `juanpablo-cpu` y cerrar T197 al ver allí `deploy.json` en verde.
 
+## 2026-12-10 · claude-code · La API en bucle de reinicios: índice de `obs.duckdb` dañado
+
+- **Hecho:** la API moría sin traza 15–100 s después de cada arranque (72 reinicios en el día, 66 por este aborto; sin ciclos entre las 14:43 y las 21:30 UTC). Los abortos del Visor de eventos caen todos en `_duckdb.pyd`, mismo desplazamiento. Reproducido sobre una copia: muere en el `COMMIT` del indexador al hacer `INSERT OR REPLACE` en `decisions`; el FATAL de las 13:59 UTC («Failed to delete all rows from index. Only deleted 0 out of 209 rows») era el mismo daño. Los 9 197 parquet estaban bien. De dónde viene el daño no está probado: lo más probable, los cierres forzados del 9-dic con WAL pendiente.
+  (1) **Datos:** base rehecha con índices nuevos y las 10 tablas con hash idéntico al original; puesta en marcha a las 21:25 UTC. La dañada queda en `data/obs/obs.duckdb.corrupto-20261210`.
+  (2) **Código:** `PassGuard` anota en disco cada pasada a medias; tras un FATAL o tres pasadas seguidas sin terminar, el arranque rehace la base en un subproceso antes de abrirla. Con la base dañada de hoy: tres muertes y al cuarto arranque, reparada en 49 s.
+- **Archivos:** `v2/eim/observability/{repair (nuevo),indexer}.py`, `v2/eim/api/obs.py`, `v2/tests/observability/test_repair.py` (nuevo), `v2/docs/RUNBOOK.md` §22, `PLAN/BACKLOG.md`.
+- **Pruebas:** 11 nuevas en `test_repair.py`; ruff limpio. Gate por la cola (`20261210-214427-gate-obs-indice-6db4`): 5 002 pasadas, 37 omitidas y **1 roja ajena a esta rama**, `test_priority.py::test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios`: cae igual en `main` (8eb9411) y está en BACKLOG desde el 9-dic. En vivo con la base rehecha (código aún sin la protección): 69 ciclos seguidos sin fallos y ningún reinicio entre las 21:30 y las 22:52 UTC.
+- **Abierto:** BACKLOG 2026-12-10 (1)–(5).
+- **En curso:** la rama `claude/obs-indice-danado`, con PR abierto y sin fusionar.
+- **Siguiente paso:** fusionarla (el despliegue automático reinicia la API).
