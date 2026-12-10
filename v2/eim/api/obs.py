@@ -24,6 +24,7 @@ from eim.observability import thresholds as T
 from eim.observability.bridge import alerts_bridge, heartbeat_bridge, risk_bridge
 from eim.observability.derive import stage_rank
 from eim.observability.indexer import Indexer
+from eim.observability.repair import PassGuard
 from eim.observability.store import ObsStore
 
 SOURCE = "obs.duckdb (derivado de data/obs/spool; no viaja entre equipos)"
@@ -34,11 +35,14 @@ Page = Query(T.PAGE_MAX // 5, ge=1, le=T.PAGE_MAX)
 def build_observatory(data_dir: Path, reports: ReportStore) -> tuple[ObsStore, Indexer, dict]:
     """Almacén + indexador único + puentes de solo lectura (latidos, alertas, riesgo), y las
     bases que entran en la copia de seguridad. Lo arranca la API (`Indexer.loop`)."""
-    store = ObsStore(data_dir / "obs" / "obs.duckdb")
+    db = data_dir / "obs" / "obs.duckdb"
+    guard = PassGuard(db)
+    guard.repair_if_needed()      # índice dañado: se rehace antes de abrirla (2026-12-10)
+    store = ObsStore(db)
     con, lock = reports.connection
     indexer = Indexer(store, data_dir / "obs" / "spool", bridges=(
         ("heartbeat", heartbeat_bridge(data_dir)), ("alerts", alerts_bridge(con, lock)),
-        ("risk", risk_bridge(con, lock))))
+        ("risk", risk_bridge(con, lock))), guard=guard)
     return store, indexer, {"obs.duckdb": (store.con, store.lock)}
 
 
