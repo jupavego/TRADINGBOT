@@ -135,10 +135,8 @@ REGISTRY: tuple[Entry, ...] = (
           Trigger("daily", at="00:00", grace_s=3 * HOUR), Probe("newest", "backups/eim_*"),
           check="hay una copia `backups/eim_*` de las últimas 27 h",
           notes="La hace la API a las 00:00 UTC; sin API no hay copia."),
-    Entry("ab_m8_semanal", "Informe semanal del A/B de M8", "T135", "juanpablo-cpu",
-          Trigger("weekly", weekday=0, at="02:30", grace_s=12 * HOUR),
-          _log("t135_ab_semanal.log"), Probe("newest", "reports/t135_ab/*", max_age_s=8 * DAY),
-          check="informe nuevo en `reports/t135_ab/`", heavy=True),
+    # El informe semanal del A/B de M8 (T135) no está: su tarea de los lunes se quitó el
+    # 2026-12-09 al cerrarse T135 sin adoptar M8; con la fila activa daba «no corrió» en falso.
     Entry("cantera_informe", "Informe de la cantera (revisión diaria)", "T172", "juanpablo-cpu",
           Trigger("daily", at="01:30", grace_s=6 * HOUR), _log("cantera_informe.log"),
           check="la pasada deja su línea; el informe solo sale en las fechas pre-registradas",
