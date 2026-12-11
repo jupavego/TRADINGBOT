@@ -5078,3 +5078,12 @@ pm run build.
 - **Abierto:** BACKLOG 2026-12-10 (2), (3) y (5).
 - **En curso:** la rama `claude/eventos-duplicados`.
 - **Siguiente paso:** fusionarla y mirar, tras el segundo arranque con ella, que el spool deja de crecer por arranque.
+
+## 2026-12-10 · T201 — gate por trozos y nocturno (◐)
+
+- **Hecho:** `python -m eim.operation.jobs gate` encola `ruff` y las pruebas en 5 trozos, repite una vez el que falle tras una pausa o pierda su ejecutor y da un veredicto (verde 0, rojo 1, incompleto 3) en `data/jobs/gate/<corrida>.json`. Nunca es verde un trozo sin recuento de pruebas ni una corrida en la que el código cambió. El orquestador lanza él mismo las filas con `launched` a su hora (`orch_schedule.py`): `gate_nocturno`, de 04:00 a 10:00 UTC y solo en `juanpablo-cpu` (la portátil está apagada de 00:00 a 13:00 UTC). Lo planeado ya no avisa «no corrió» el día que se estrena. T116 no necesitaba nada: se cerró a mano el 30-nov.
+- **Archivos:** `v2/eim/operation/{jobs_gate,orch_schedule}.py` (nuevos), `v2/eim/operation/{jobs,jobs_proc,orch_cli,orch_registry,orchestrator,deploy_drill,usage_jobs}.py`, `v2/tests/operation/{test_t201_gate (nuevo),test_t205_orchestrator}.py`, `CLAUDE.md`, `v2/docs/OPERACION.md`, `PLAN/{T201,STATUS,CONDICIONANTES,ESTADO_PROYECTO,BACKLOG,BITACORA}.md`.
+- **Pruebas:** 26 nuevas en `test_t201_gate.py`. Gate con el propio comando (`20261210-232322`, sobre 659c474 más estos cambios): **rojo**, 5 028 pasan, 37 omitidas y 1 falla, `test_priority::test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios`, la misma que ya falla en `main`. Esa prueba pasa por la cola en `claude/priority-salida`. Simulacro en vivo: mapa en rojo y quitado por la pasada siguiente. Cancelación en vivo: «incompleto», código 3.
+- **Abierto:** BACKLOG T201 (2026-12-10). `juanpablo-cpu` vuelve a traer `main` (`sync_main` y `despliegue` en verde en su foto): el condicionante de T197 parece cumplido.
+- **En curso:** la rama `claude/t201-gate-programado`, con PR abierto y sin fusionar. `main` avanzó a 9c55e25 después del gate; ya está en la rama.
+- **Siguiente paso:** fusionar `claude/priority-salida` y después T201; ver la primera corrida nocturna en `juanpablo-cpu` y cerrar.

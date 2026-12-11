@@ -1,6 +1,7 @@
 """Consola del orquestador (T205). Desde `v2/`:
 
-    python -m eim.operation.orchestrator tick [--publish]      # una pasada (la lanza el icono)
+    python -m eim.operation.orchestrator tick [--publish]      # una pasada (la lanza el icono);
+                                                               # lanza además lo que toque ya
     python -m eim.operation.orchestrator status                # estado por automatismo
     python -m eim.operation.orchestrator registry              # el registro, legible
     python -m eim.operation.orchestrator mark ID start|end [--result ok|fail] [--note …]
@@ -23,6 +24,7 @@ from pathlib import Path
 from eim.operation import orch_journal as J
 from eim.operation import orchestrator as orc
 from eim.operation.orch_registry import REGISTRY, Entry, Probe, Trigger
+from eim.operation.orch_schedule import launch_due
 
 ICON = {"verde": "✔", "aviso": "▲", "rojo": "✖", "gris": "·"}
 DRILL = (
@@ -57,6 +59,22 @@ def drill_items(machine: str, now_ms: int) -> list[dict]:
     for it in st["items"]:
         it["simulacro"] = True
     return st["items"]
+
+
+def show_drill(data_dir: Path, item: dict) -> bool:
+    """Suma un automatismo de simulacro a la foto real y late en el mapa. False si aún no hay foto.
+    La pasada siguiente lo quita sola."""
+    st = orc._read_json(data_dir / orc.STATE)
+    if not st.get("items"):
+        return False
+    st["items"] = [i for i in st["items"] if i.get("id") != item["id"]] + [item]
+    st["level"], st["drill"] = orc.worst(st["items"]), True
+    orc._write_json(data_dir / orc.STATE, st)
+    try:
+        orc.beat(st)
+    except Exception:                          # noqa: BLE001 — el simulacro no tumba nada
+        pass
+    return True
 
 
 def _print(state: dict) -> None:
@@ -104,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
         _print(st)
         return 0
     st = orc.tick(data, a.root, emit=a.cmd != "drill")
+    if a.cmd == "tick":
+        launch_due(data, Path(a.root) if a.root else data.parent, st["machine"], st["beat_ms"])
     if a.cmd == "drill":
         st["items"] += drill_items(st["machine"], st["beat_ms"])
         st["level"], st["drill"] = orc.worst(st["items"]), True
