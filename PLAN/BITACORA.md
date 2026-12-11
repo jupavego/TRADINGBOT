@@ -5173,3 +5173,12 @@ pm run build.
 - **Abierto:** BACKLOG T201 (2026-12-10) (1)–(2). El (2) sigue en T217.
 - **En curso:** la rama `claude/t201-cierre` (solo `PLAN/`), en un PR sin fusionar.
 - **Siguiente paso:** fusionar el PR. El gate de cada día en este equipo es ya la fila «Gate nocturno por trozos» de la foto del orquestador.
+
+## 2026-12-11 · juanpablo-cpu · T205 — retirada la fila `ab_m8_semanal` del orquestador (BACKLOG T202 (2))
+
+- **Hecho:** quitada de `orch_registry.py` la fila «Informe semanal del A/B de M8». Su tarea de los lunes se quitó el 2026-12-09, al cerrarse T135 sin adoptar M8. Con la fila activa, el orquestador habría dado «no corrió» en falso desde el lunes 2026-12-14 en el mapa y en la bandeja. Se retira con un comentario, como se hizo con el seguimiento de T211; marcarla `solo_avisa` no servía, porque ese estado se juzga igual. No hace falta paso en `v2/deploy/`: el icono lanza `orchestrator tick` como un proceso nuevo cada 5 min, y la foto (`orchestrator.json`, `state.json`) se rehace desde la tabla en cada pasada. La clave que queda en `seen.json` no se lee.
+- **Archivos:** `v2/eim/operation/orch_registry.py`, `v2/tests/operation/test_t205_orchestrator.py` (deja de exigir el id y exige que no esté) y `PLAN/{BACKLOG,BITACORA}.md`.
+- **Pruebas:** las 38 de `test_t205_orchestrator.py` y `test_t232_learn.py` pasan. Gate completo por la cola: GATE_PENDIENTE.
+- **Abierto:** BACKLOG T202 (2026-12-11) (3)–(4).
+- **En curso:** la rama `claude/happy-torvalds-fe75fe`, en un PR sin fusionar.
+- **Siguiente paso:** fusionar antes del lunes 2026-12-14 02:30 UTC. Después, la foto del orquestador de `juanpablo-cpu` ya no debe listar «Informe semanal del A/B de M8».
