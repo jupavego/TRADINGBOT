@@ -5164,3 +5164,12 @@ pm run build.
 - **Abierto:** BACKLOG 2026-12-11 (T187–T189) (1)–(5); el (1), que el informe de T202 pregunte por lo que PASE sin adoptarse.
 - **En curso:** la rama `claude/t187-nulidad`; el usuario autorizó fusionarla en `main` con el gate verde.
 - **Siguiente paso:** comprobar en los dos equipos, **antes del 2026-12-17 00:00 UTC (16-dic, 19:00 en Colombia)**, que `GET /v2/paper/asymmetry` dice `adopt_enabled: false`. En `juanpablo-cpu` no se ha mirado si `EIM_ASYM_ADOPT` está puesta a `1`: si lo está, seguiría adoptando solo.
+
+## 2026-12-11 · juanpablo-cpu · T201 — cerrada (☑): la primera noche del gate corrió sola y salió verde
+
+- **Hecho:** comprobada en `juanpablo-cpu` la primera corrida nocturna del gate. La lanzó el orquestador «a su hora»: en `data/operation/orchestrator/runs.jsonl`, `gate_nocturno` marca `launch` a las 04:04:34, `start` a las 04:04:35 y `end` a las 04:41:37 UTC. Es la corrida `20261211-040435`, sobre `d7c7cad` (`main` tras el #427), que ya incluye el #426 (`e004a56`, arreglo de `priority run batch`). El árbol estaba limpio y el código no cambió durante la corrida. Veredicto **verde**: `ruff` y los 5 trozos en verde, sin reintentos ni pausas. La fila «Gate nocturno por trozos» del orquestador está en verde y el despliegue del equipo, en `status: "ok"`. Antes, `continuity check` dio «CON AVISOS», sin nada que bloquease. El criterio de T116 queda sin objeto: se cerró a mano el 2026-11-30.
+- **Archivos:** `PLAN/{T201,STATUS,CONDICIONANTES,ESTADO_PROYECTO,BITACORA}.md` y `PLAN/status.js`. Se borraron las dos filas de T201 en CONDICIONANTES. No se tocó código.
+- **Pruebas:** vale como gate el veredicto nocturno (`data/jobs/gate/20261211-040435.json`): **5 067 pasan, 0 fallan y 13 omitidas**, en 2 222 s (37 min). No se lanzó nada a mano.
+- **Abierto:** BACKLOG T201 (2026-12-10) (1)–(2). El (2) sigue en T217.
+- **En curso:** la rama `claude/t201-cierre` (solo `PLAN/`), en un PR sin fusionar.
+- **Siguiente paso:** fusionar el PR. El gate de cada día en este equipo es ya la fila «Gate nocturno por trozos» de la foto del orquestador.
