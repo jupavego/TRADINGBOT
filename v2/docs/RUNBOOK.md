@@ -567,3 +567,9 @@ módulo culpable sale en el Visor de eventos (Aplicación, «Application Error»
   queda al lado como `obs.duckdb.corrupto-<sello>` (bórrala cuando ya no la quieras: pesa 1–2 GB).
 - **Un parquet truncado** tras un apagón (2026-11-19, 2026-12-07): aparta el `part-*.parquet` sin
   pie `PAR1` renombrándolo a `corrupto-…`.
+
+## 23. «compartir: … .lock: File exists» (2026-12-10)
+La experiencia compartida falla en cada intento porque un `git` cortado a medias (apagón, plazo
+agotado) dejó su candado dentro de `data/share_repo/…/.git/`. Se quita **solo** en el siguiente
+intento en cuanto tiene más de 15 min (`LOCK_STALE_S`). A mano, sin ningún `git.exe` en marcha:
+borra ese `.lock` (solo el archivo que nombra el error).

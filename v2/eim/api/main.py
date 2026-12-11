@@ -65,6 +65,7 @@ from eim.data.suggestion_store import SuggestionStore
 from eim.data.timeframes import SYMBOLS, TF_MS
 from eim.data.validation_store import ValidationStore
 from eim.nursery.mirror import make_mirror
+from eim.observability import thresholds as T
 from eim.observability.emit import configure
 from eim.operation.alerts import AlertCenter
 from eim.operation.components import components
@@ -74,6 +75,7 @@ from eim.operation.priority import apply_role
 from eim.operation.supervisor import Operation, Supervisor
 from eim.operation.task_watch import watch_supervisor
 from eim.paper import ledger as paper_ledger
+from eim.paper.authority_obs import DecisionEmitter
 from eim.paper.desk import PaperDesk
 from eim.paper.params import ExecParams
 from eim.risk import global_kill_switch, load_config
@@ -169,6 +171,8 @@ def create_app(
                       provider=BinanceFutures() if source is None else None,
                       poll_s=cfg.paper_poll_s,
                       asym_adopted=str(cfg.data_dir / "paper" / "asym" / "adopted.json"))
+    paper.obs = DecisionEmitter(indexed=obs_store.known_events,   # reiniciar no reescribe el libro
+                                keep_ms=T.EVENT_RETENTION_DAYS * 86_400_000)
     paper.alerts = op.alerts if op is not None else AlertCenter(rcon, rlock)   # T110 → op_alerts
     # T143: corridas aparte (misma decisión, otra ejecución), cada una con su base y su libro
     variants = (make_variants(cfg.paper_variants, store, cfg.data_dir, paper_store, reg)

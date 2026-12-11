@@ -5,7 +5,14 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_serializer,
+    model_serializer,
+    model_validator,
+)
 
 from eim.backtest.params import CostParams
 from eim.paper.adaptive_params import AdaptiveParams
@@ -205,6 +212,13 @@ class ProfileParams(BaseModel):
             for s in self.symbols or ():
                 spec_for(s)          # falla aquí, al construir el perfil, no al operar
         return self
+
+    @field_serializer("families", when_used="json")
+    def _families_in_order(self, v: frozenset[str]) -> list[str]:
+        """Siempre en el mismo orden: el de un `frozenset` cambia en cada proceso, y con él
+        cambiaba la huella del perfil. Los `event_id` que la llevan eran otros en cada arranque de
+        la API y el Observatorio guardó cada decisión una vez por reinicio (2026-12-10)."""
+        return sorted(v)
 
     @model_serializer(mode="wrap")
     def _without_unused_exit(self, handler):
