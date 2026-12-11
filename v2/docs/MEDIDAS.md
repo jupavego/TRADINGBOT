@@ -52,7 +52,7 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
 - **Auditoría** (`python -m eim.analytics.audit`): columna «Nulidad (T216)» en las oportunidades,
   una línea junto a la calibración, al contraste de los lados y al signo de las puertas, la §7
   con el registro entero y la línea `NULIDAD:` de la consola.
-- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada más reciente es `nulidad_2026-12-09.md`). Lo medido al implementar T216 está en
+- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada más reciente es `nulidad_2026-12-11.md`). Lo medido al implementar T216 está en
   `PLAN/notas/T216_nulidad.md`.
 
 ## Trampas que la nulidad ya cazó
@@ -89,6 +89,15 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
    2,5 %: algo estrecho con 29 días) y la **p exacta por días** (0,036). Lección: un pre-registro
    de A/B tiene que pedir que el efecto se distinga de 0, no solo que sea compatible con lo
    esperado; y con menos de ~30 bloques, la p exacta por permutación manda sobre el bootstrap.
+7. **Un bootstrap por días sueltos cuando los días se parecen** (T187–T189): el IC al 98,33 % por
+   bloques de día con que `paper.asymmetry` iba a adoptar reglas **solo** da PASA sin efecto el
+   **7,8 %** de las veces en T189 a 1 h (78 de 1 000) frente al 2,5 % que promete con sus tres
+   miradas, y el 7,6 % sobre ideas reales por semanas enteras; con los días sueltos, el 2,8 %
+   (`t187_veredicto`, **no pasa**). El ahorro de una orden límite sube y baja con la volatilidad y
+   el fin de semana, y unas pocas velas al mes lo deciden. El pre-registro está congelado y no se
+   arregla: desde el 2026-12-11 (◆) el vigía solo avisa (`PLAN/notas/T187_nulidad.md`). Lección: el
+   bloque tiene que ser más largo que la racha, y una medida que **adopta sola** pasa su nulidad
+   antes de encenderse, no después.
 
 ## Las cifras que cierran decisiones, re-derivables (T218)
 

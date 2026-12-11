@@ -1,0 +1,220 @@
+{
+ "generated_at": "2026-12-11T15:14:32+00:00",
+ "mode": "SIMULADO",
+ "source": "D:/16.0 - TRADING BOT/TRADINGBOT/v2/backups/pre-reconciliacion_20261211/paper.duckdb (antes de 2026-11-19T00:00:00+00:00) y velas de D:/16.0 - TRADING BOT/TRADINGBOT/v2/data",
+ "prereg": "t187_asimetria_v1",
+ "looks": [
+  28,
+  56,
+  84
+ ],
+ "seed": 216,
+ "rules": {
+  "t187b": {
+   "shape": {
+    "n": 529,
+    "days": 29,
+    "zero": 0.7107750472589792,
+    "sd": 0.11932303257545832,
+    "skew": 2.3252582475192654,
+    "q05_q95": [
+     -0.09040279366223111,
+     0.2285134987553874
+    ],
+    "sd_day_means": 0.056319503222084726,
+    "autocorr_day_means": -0.0513530001865794
+   },
+   "days": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 11,
+    "level": 0.025000000000000078,
+    "rate": 0.011,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": true,
+    "block_days": 1,
+    "pass_by_look": [
+     3,
+     6,
+     2
+    ]
+   }
+  },
+  "t187c": {
+   "shape": {
+    "n": 529,
+    "days": 29,
+    "zero": 0.7958412098298677,
+    "sd": 0.030796934430038746,
+    "skew": -2.8382842288220695,
+    "q05_q95": [
+     -0.012866456728630547,
+     0.004494853116548914
+    ],
+    "sd_day_means": 0.019019514767602493,
+    "autocorr_day_means": 0.030420190855578455
+   },
+   "days": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 55,
+    "level": 0.025000000000000078,
+    "rate": 0.055,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": false,
+    "block_days": 1,
+    "pass_by_look": [
+     25,
+     23,
+     7
+    ]
+   }
+  },
+  "t189_15m": {
+   "shape": {
+    "n": 30769,
+    "days": 64,
+    "zero": 0.010237576781825864,
+    "sd": 0.1683358950715977,
+    "skew": -8.18883075215585,
+    "q05_q95": [
+     -0.05668720133684557,
+     0.13313982981033656
+    ],
+    "sd_day_means": 0.046988333419527406,
+    "autocorr_day_means": 0.41298579323660534,
+    "saving": 0.0936216939013359
+   },
+   "weeks": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 40,
+    "level": 0.025000000000000078,
+    "rate": 0.04,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": false,
+    "block_days": 7,
+    "pass_by_look": [
+     15,
+     18,
+     7
+    ]
+   },
+   "days": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 23,
+    "level": 0.025000000000000078,
+    "rate": 0.023,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": true,
+    "block_days": 1,
+    "pass_by_look": [
+     7,
+     5,
+     11
+    ]
+   }
+  },
+  "t189_1h": {
+   "shape": {
+    "n": 158862,
+    "days": 1408,
+    "zero": 0.000572824212209339,
+    "sd": 0.12559999491926344,
+    "skew": 19.72070158040392,
+    "q05_q95": [
+     -0.02267187728538067,
+     0.045472553014306236
+    ],
+    "sd_day_means": 0.028568609768879434,
+    "autocorr_day_means": 0.31627725867805484,
+    "saving": 0.0387588999170165
+   },
+   "weeks": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 76,
+    "level": 0.025000000000000078,
+    "rate": 0.076,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": false,
+    "block_days": 7,
+    "pass_by_look": [
+     46,
+     19,
+     11
+    ]
+   },
+   "days": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 28,
+    "level": 0.025000000000000078,
+    "rate": 0.028,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": true,
+    "block_days": 1,
+    "pass_by_look": [
+     12,
+     10,
+     6
+    ]
+   }
+  },
+  "t189_4h": {
+   "shape": {
+    "n": 8781,
+    "days": 245,
+    "zero": 0.0,
+    "sd": 0.03800012538473589,
+    "skew": 16.941333283813922,
+    "q05_q95": [
+     -0.010608416656885694,
+     0.013617358625519826
+    ],
+    "sd_day_means": 0.01343337029874585,
+    "autocorr_day_means": 0.21516044165864195,
+    "saving": 0.018714419028735812
+   },
+   "weeks": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 0,
+    "level": 0.025000000000000078,
+    "rate": 0.0,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": true,
+    "block_days": 7,
+    "pass_by_look": [
+     0,
+     0,
+     0
+    ]
+   },
+   "days": {
+    "null": "ruido",
+    "reps": 1000,
+    "hits": 0,
+    "level": 0.025000000000000078,
+    "rate": 0.0,
+    "max_hits": 37,
+    "tolerance": 0.01199999999999992,
+    "passed": true,
+    "block_days": 1,
+    "pass_by_look": [
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ }
+}

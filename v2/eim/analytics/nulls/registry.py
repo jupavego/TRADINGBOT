@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from eim.analytics.nulls import NULLS, NullResult
 from eim.analytics.nulls import cases as C
 from eim.analytics.nulls import cases_apertura as P
+from eim.analytics.nulls import cases_asym as A
 from eim.analytics.nulls import cases_biblioteca as B
 from eim.analytics.nulls import cases_calib as K
 from eim.analytics.nulls import cases_regime as G
@@ -168,6 +169,19 @@ REGISTRY: tuple[Measure, ...] = (
             "«M8 mejora a M0 en datos nuevos» (T135, `t135_delta_m8`): +0,0266 R, IC [+0,0002, "
             "+0,0554], p exacta por días 0,036 a una cola; no adopta nada",
             S.ci_case, gate_reps=60),
+    Measure("t187_veredicto", "PASA de T187–T189: IC 98,33 % por bloques de día sobre 0, en las "
+            "tres miradas (la regla automática que más falla)", "T187 · T188 · T189",
+            "eim.paper.asym.verdict", "day_block_ci", "ruido", A.LEVEL_RULE,
+            "la mitad del IC en la 1.ª mirada: 0,029 R (T187b), 0,002 R (T187c), 0,077 R (T188) y "
+            "0,022 / 0,018 / 0,006 R (T189 a 15 m, 1 h y 4 h); en la 3.ª, ≈ 0,6 veces. Sin efecto "
+            "PASA el 7,4 % de las veces T189 a 1 h, el 3,9 % T187c, el 3,8 % T189 a 15 m, el 2,9 % "
+            "T187b y nunca T189 a 4 h (3 000 pre-registros; con datos de antes del 19-nov, 7,6 / "
+            "5,5 / 4,0 / 1,1 / 0 %); alguna de las cinco, el 15,4 % (admisible 12,5 %)",
+            "el «PASA» del vigía `paper.asymmetry` en sus miradas (2026-12-17, 2027-01-14 y "
+            "2027-02-11). Por esta nulidad ya no adopta nada solo (◆ 2026-12-11): se lleva al "
+            "usuario con esta cifra al lado",
+            A.rule_case, reps=1000, gate_reps=200, passes=False,
+            fix="T187: pre-registro congelado, no se arregla; el vigía solo avisa (◆ 2026-12-11)"),
 )
 
 

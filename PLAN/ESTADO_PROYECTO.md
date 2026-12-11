@@ -148,7 +148,7 @@ configuración de riesgo; la puerta de edge (T27) **NO PASA**.
 
 ## 2. Tareas en curso y su siguiente paso
 - **Qué se hace desde qué equipo:** `PLAN/CONDICIONANTES.md` (una fila por condicionante; se borra al cumplirse). La hoja de ruta lo muestra (`build_roadmap.py` → campo `where` de `status.js`). **El Vigía de tareas EIM es la sección «Vigía» de la hoja de ruta** (decisión del usuario 2026-11-19: el de claude.ai se retira); se comparte en vivo entre los dos equipos con `sincronizar_main.ps1`.
-- **T187–T189 y T194 (2026-11-18, fase 30):** la asimetría ganancias/pérdidas se mide en sombra desde el 19-nov (pre-registro `t187_asimetria_v1`, vigía `paper.asymmetry` cada hora, `GET /v2/paper/asymmetry`). Miradas que deciden: 2026-12-17, 2027-01-14 y 2027-02-11; lo de costo y riesgo que pase se adopta solo (`data/paper/asym/adopted.json`), T188 lo decide el usuario. **La fase 2 (riesgo con costos y freno gradual, nunca se detiene del todo) se encendió sola el 2026-11-28 00:00 UTC y se verificó en vivo** (`EIM_PAPER_PHASE2_FROM`; T194 ☑, `PLAN/T194.md` §Verificación).
+- **T187–T189 y T194 (2026-11-18, fase 30):** la asimetría ganancias/pérdidas se mide en sombra desde el 19-nov (pre-registro `t187_asimetria_v1`, vigía `paper.asymmetry` cada hora, `GET /v2/paper/asymmetry`). Miradas que deciden: 2026-12-17, 2027-01-14 y 2027-02-11; **desde el 2026-12-11 (◆) lo que pase solo se avisa y lo adopta el usuario**, porque la medida que decide no pasa su nulidad (T189 a 1 h da PASA sin efecto el 7,8 % de las veces frente al 2,5 %; `PLAN/notas/T187_nulidad.md`). **La fase 2 (riesgo con costos y freno gradual, nunca se detiene del todo) se encendió sola el 2026-11-28 00:00 UTC y se verificó en vivo** (`EIM_PAPER_PHASE2_FROM`; T194 ☑, `PLAN/T194.md` §Verificación).
 
 | Tarea | Estado real | Siguiente paso |
 |---|---|---|
@@ -268,6 +268,7 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
 - **La publicación externa del 2026-11-05 01:30 UTC terminó incompleta** (experiencia y paquete de ramas locales; los datos sí subieron) y `continuity check` no lo avisa: BACKLOG T125 (2026-11-05).
 
 ## 4. Decisiones vigentes del usuario (no reabrir sin preguntar)
+- **2026-12-11 (T187–T189, delegada por el usuario):** el vigía de asimetría **solo avisa**; nada se adopta solo con una medida que no pasa su nulidad (T216). Sustituye a «solo costo y riesgo se adoptan solos» de la línea siguiente.
 - **2026-11-18 (T187–T189 y T194):** las reglas nuevas de salida, tamaño y entrada se miden en sombra con pre-registro antes de adoptarse; solo costo y riesgo se adoptan solos; freno gradual con parada en 10 % y **nunca se detiene del todo** (último tramo ×0,25); lo que tenga fecha queda programado con encendido automático.
 
 - **El acierto de la entrada (T190–T193, 2026-11-18, pedido del usuario):** la dirección de cada informante se califica sin parar con lo que dijo en vivo (`GET /v2/direction/watch`, pieza `validation.direction`), con reglas congeladas en `PLAN/notas/T190_preregistro.md` (`direccion_v1`). Las sombras T192 (abstención) y T193 (pesos por acierto) solo miden; adoptar algo exige ◆ del usuario después del cierre de T31 (primera lectura 2026-11-28). No reabre T139 P1 por sí sola ni toca la síntesis, el bróker o T31.

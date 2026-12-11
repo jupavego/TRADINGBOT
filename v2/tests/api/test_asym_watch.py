@@ -1,4 +1,4 @@
-"""Vigía de asimetría (T187–T189): mide cada hora, decide en sus fechas y adopta lo que pasa."""
+"""Vigía de asimetría (T187–T189): mide cada hora, decide en sus fechas y avisa de lo que pasa."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from eim.api import asym_watch as W
+from eim.api.config import Settings
 from eim.paper.asym import prereg as P
 from eim.paper.params import ExecParams
 from tests.paper.asym.helpers import row
@@ -62,6 +63,43 @@ def test_a_look_is_taken_once_with_data_before_its_date(tmp_path, monkeypatch):
     again = json.loads((tmp_path / "paper" / "asym" / "looks.json").read_text("utf-8"))
     assert again["0"]["at"] == looks["0"]["at"]       # la mirada no se rehace
     assert not (tmp_path / "paper" / "asym" / "adopted.json").exists()
+
+
+def _passing(monkeypatch):
+    """Todas las reglas PASAN en la primera mirada."""
+    monkeypatch.setattr(W.ledger, "query", lambda *_a, **_k: _rows(12))
+    monkeypatch.setattr(W.AsymWatch, "judge", staticmethod(
+        lambda m, look, before_day=None: {r: {"state": "PASA", "why": "ok"}
+                                          for r in P.VERDICT_RULES}))
+
+
+def test_by_default_a_pass_is_told_and_not_adopted(tmp_path, monkeypatch):
+    """◆ 2026-12-11: la medida no pasa su nulidad (T216); lo que PASE lo decide el usuario."""
+    _passing(monkeypatch)
+    w = W.AsymWatch(_desk(), tmp_path)
+    entry = w.run(CP[0] + 3_600_000)
+    assert entry["verdicts"]["t187b"]["state"] == "PASA"        # el veredicto queda escrito
+    assert entry["adopt_enabled"] is False and entry["adopted"] == {}
+    assert entry["por_decidir"] == list(P.VERDICT_RULES) == w.payload()["por_decidir"]
+    assert not (tmp_path / "paper" / "asym" / "adopted.json").exists()
+
+
+def test_turned_on_it_adopts_cost_and_risk_from_then_on(tmp_path, monkeypatch):
+    _passing(monkeypatch)
+    W.AsymWatch(_desk(), tmp_path).run(CP[0] + 3_600_000)
+    later = CP[0] + 20 * P.DAY_MS + 3_600_000                   # se enciende 20 días después
+    entry = W.AsymWatch(_desk(), tmp_path, adopt=True).run(later)
+    assert set(entry["adopted"]) == set(P.AUTO_RULES) and entry["por_decidir"] == ["t188"]
+    assert {v["from_ms"] for v in entry["adopted"].values()} == {CP[0] + 21 * P.DAY_MS}
+
+
+def test_the_setting_is_off_unless_asked(monkeypatch):
+    monkeypatch.delenv("EIM_ASYM_ADOPT", raising=False)
+    assert Settings().asym_adopt is False and Settings.from_env().asym_adopt is False
+    monkeypatch.setenv("EIM_ASYM_ADOPT", "0")
+    assert Settings.from_env().asym_adopt is False
+    monkeypatch.setenv("EIM_ASYM_ADOPT", "1")
+    assert Settings.from_env().asym_adopt is True
 
 
 def test_a_failure_never_breaks_the_hooks(tmp_path, monkeypatch):

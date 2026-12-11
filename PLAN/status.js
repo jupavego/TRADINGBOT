@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-11T10:49:15",
+ "generated": "2026-12-11T13:30:50",
  "phases": [
   {
    "n": 0,
@@ -2954,7 +2954,7 @@ window.EIM_STATUS = {
     "T182"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. Ficha `PLAN/T187.md`",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. **2026-12-11: la medida que decide no pasa su nulidad** (T189 a 1 h: 7,8 % de falsos PASA frente al 2,5 %; `PLAN/notas/T187_nulidad.md`), así que **el vigía solo avisa** (◆ delegada): lo que pase lo decide el usuario. Ficha `PLAN/T187.md`",
    "effort": "medio",
    "phase": 30,
    "goal": "Medir en sombra, sobre cada operación viva del libro fijo, tres reglas del lado de la pérdida, y",
@@ -2965,10 +2965,11 @@ window.EIM_STATUS = {
     "progress": null,
     "requires": [
      "PC encendido",
-     "API en marcha"
+     "API en marcha",
+     "tu decisión ◆ si algo pasa"
     ],
     "machine": "cualquiera",
-    "needs": "Mide sola en la API (vigía cada hora); lo de costo y riesgo que pase se adopta solo"
+    "needs": "Mide sola en la API (vigía cada hora); desde el 2026-12-11 solo avisa de lo que pase (por_decidir en GET /v2/paper/asymmetry): adoptarlo es tu decisión"
    }
   },
   {
@@ -3007,7 +3008,7 @@ window.EIM_STATUS = {
     "T187"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Cada idea viva a mercado contra la misma como límite, 1 vela, la no ejecución cuenta 0 R (`maker_ab.pair_up` en `eim/paper/asym/maker_live.py`), por marco: 15 m por primera vez, 1 h/4 h confirmación en vivo de T143. Criterio de T143 §4 con ≥ 200 ideas por marco. Si pasa se adopta sola en ese marco (`ExecParams.maker_from_ms`, solo ideas posteriores, fuera de `exec_fingerprint`). Ficha `PLAN/T189.md`",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Cada idea viva a mercado contra la misma como límite, 1 vela, la no ejecución cuenta 0 R (`maker_ab.pair_up` en `eim/paper/asym/maker_live.py`), por marco: 15 m por primera vez, 1 h/4 h confirmación en vivo de T143. Criterio de T143 §4 con ≥ 200 ideas por marco. Si pasa, desde el 2026-12-11 (◆) **solo se avisa** (ver T187); adoptada, vale en ese marco y solo para ideas posteriores (`ExecParams.maker_from_ms`, fuera de `exec_fingerprint`). Ficha `PLAN/T189.md`",
    "effort": "bajo",
    "phase": 30,
    "goal": "Cada idea viva a mercado contra la misma idea como límite al precio pedido, 1 vela de vigencia",
@@ -3018,10 +3019,11 @@ window.EIM_STATUS = {
     "progress": null,
     "requires": [
      "PC encendido",
-     "API en marcha"
+     "API en marcha",
+     "tu decisión ◆ si algo pasa"
     ],
     "machine": "cualquiera",
-    "needs": "Entrada límite medida en vivo por marco; si pasa se adopta sola en ese marco"
+    "needs": "Entrada límite medida en vivo por marco; desde el 2026-12-11 solo avisa: adoptarla es tu decisión"
    }
   },
   {
@@ -3195,7 +3197,7 @@ window.EIM_STATUS = {
     "T194"
    ],
    "state": "progress",
-   "notes": "**Construida 2026-12-11 (portátil, rama `claude/t202-cierres-fecha`, sin fusionar).** El orquestador lanza cada día `python -m eim.operation.closings run` (`v2/eim/operation/closings*.py`): cada cierre cuya fecha llegó deja su informe en `v2/reports/cierres/`, sale en la Biblioteca y en el mapa, y si pide una ◆ la plantea sin tomarla. Programados T178, T31 y T135 (ya cerrados a mano: informe tardío), las miradas de T187–T189 y el aviso de T222; simulacro visto en rojo en el mapa. Gate 2026-12-11 por la cola (`20261211-143329`): **verde**, 5 088 pasan, 0 fallan y 37 omitidas. Falta fusionar y ver los tres informes escritos solos (el de T31, en `juanpablo-cpu`). Aviso: la medida que decide T187–T189 el 17-dic no tiene nulidad (BACKLOG).",
+   "notes": "**Construida 2026-12-11 (portátil, rama `claude/t202-cierres-fecha`).** El orquestador lanza cada día `python -m eim.operation.closings run` (`v2/eim/operation/closings*.py`): cada cierre cuya fecha llegó deja su informe en `v2/reports/cierres/`, sale en la Biblioteca y en el mapa, y si pide una ◆ la plantea sin tomarla. Programados T178, T31 y T135 (ya cerrados a mano: informe tardío), las miradas de T187–T189 y el aviso de T222; simulacro visto en rojo en el mapa. Gate 2026-12-11 por la cola (`20261211-143329`): **verde**, 5 088 pasan, 0 fallan y 37 omitidas. Falta fusionar y ver los tres informes escritos solos (el de T31, en `juanpablo-cpu`). El informe de las miradas de T187–T189 pregunta por cada regla que pase sin adoptarse (su medida no pasa su nulidad, PR #430).",
    "effort": "bajo",
    "phase": 32
   },
