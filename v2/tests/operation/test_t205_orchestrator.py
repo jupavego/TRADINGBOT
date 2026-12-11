@@ -64,10 +64,10 @@ def test_registry_is_consistent_and_covers_today_and_phase_32():
              "fase2_fecha", "libro_central_fecha", "vigia_calibracion", "vigia_asimetria",
              "vigia_direccion"}
     assert today <= ids
-    # T197 y T201 ya están construidas (activas); el resto de la fase 32 sigue planeado.
+    # T197, T201 y T202 ya están construidas (activas); el resto de la fase 32 sigue planeado.
     planned = {e.task for e in REGISTRY if e.state == "planeado"}
-    assert {"T198", "T199", "T200", "T202", "T203", "T204"} <= planned
-    assert {"T197", "T201"} <= {e.task for e in REGISTRY if e.state == "activo"}
+    assert {"T198", "T199", "T200", "T203", "T204"} <= planned
+    assert {"T197", "T201", "T202"} <= {e.task for e in REGISTRY if e.state == "activo"}
     assert all(e.check for e in REGISTRY)
     assert {e.host for e in REGISTRY} <= {"laptop", "juanpablo-cpu", "todos"}
 

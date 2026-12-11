@@ -42,6 +42,11 @@ export interface DigNurseryFact {
   verdict: string; motivo: string; review: number; n: number | null; d_mean: number | null
 }
 export interface DigNursery { items: DigNurseryFact[]; by_work: Record<string, Record<string, number>>; n: number; review: number | null; note: string }
+export interface Closing {
+  id: string; task: string; title: string; due: string; state: string
+  headline: string; decision: string; decided: { at: string; note: string } | null; report: string
+}
+export interface Closings { items: Closing[]; open_decisions: number; at: string | null; machine: string | null; note: string }
 export interface DigConsensus { concept: string; name: string; verdict: string; net: number; explanation: string[] }
 
 async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
@@ -56,4 +61,9 @@ export const fetchDigRefs = (p: Record<string, string>) => get<{ refs: DigRefBri
 export const fetchDigRef = (id: string) => get<DigRef>(`/refs/${encodeURIComponent(id)}`)
 export const fetchDigLearning = () => get<DigLearning>('/learning', { traces: '8' })
 export const fetchDigContradictions = () => get<{ concepts: DigConsensus[] }>('/contradictions')
+export async function fetchClosings(): Promise<Closings> {
+  const r = await fetch(`${base()}/v2/library/closings`)
+  if (!r.ok) throw new Error(r.statusText)
+  return (await r.json()) as Closings
+}
 export const fetchDigNursery = () => get<DigNursery>('/learning/nursery')

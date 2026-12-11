@@ -5142,3 +5142,13 @@ pm run build.
 - **Abierto:** BACKLOG 2026-12-10, «Puesta al día que pisaba contextos vividos» (1)–(3): al importar sigue ganando lo local aunque sea `backtest`, y las 234 filas no se reparan solas. Las dos cosas mueven los libros: ◆ del usuario.
 - **En curso:** la rama `claude/vivo-no-se-pisa`, lista para PR.
 - **Siguiente paso:** abrir el PR con permiso del usuario; al fusionarse, el despliegue automático reinicia la API.
+
+## 2026-12-11 · laptop-i6pf9ovp-fce8d9 · T202: cierres por fecha que escriben su informe solos
+
+- **Hecho:** una pasada diaria que lanza el orquestador y que, por cada cierre cuya fecha llegó, escribe un informe que no se rehace, lo enseña en la Biblioteca y late en el mapa. Programados T178, T31 y T135 (ya cerrados a mano: informe tardío), las tres miradas de T187–T189 y el aviso de las dos de T222. Si hay una ◆, el informe la plantea y queda abierta hasta `closings decidir`.
+- **Decisión de diseño:** los informes leen lo ya medido, no recalculan. T31 recalculado hoy en la portátil da 739/891 operaciones; el cierre se firmó con 685/719. Por eso el de T31 solo sale en `juanpablo-cpu`, donde está el informe fijado.
+- **Archivos:** `v2/eim/operation/{closings,closings_build,closings_cli}.py`, `v2/eim/api/library_closings.py` y `v2/tests/operation/test_t202_{closings,closing_reports}.py` (nuevos); `v2/eim/operation/orch_registry.py`, `v2/eim/observability/catalog/components_flow.py`, `v2/eim/api/main.py`, `v2/eim/web/src/{library_digital_ui,library_digital_api,obs_iso_eco_specs}.ts`, `v2/eim/web/src/library_digital.css`, `v2/tests/operation/test_t205_orchestrator.py`, `v2/docs/OPERACION.md`, `PLAN/{T202,STATUS,BACKLOG,ESTADO_PROYECTO,BITACORA}.md`.
+- **Pruebas:** Gate por la cola (`20261211-143329`): **verde**, 5 088 pasan, 0 fallan y 37 omitidas. Pasada con los datos de la portátil, escribiendo fuera del proyecto: T178 y T135 salen y las miradas de T187–T189 quedan programadas. Pantalla de la Biblioteca comprobada en el navegador con una mirada inventada. Simulacro en vivo: orquestador en «error» y sala 7 del mapa en rojo; la pasada siguiente lo quitó.
+- **Abierto:** BACKLOG T202 (1)–(4). El primero urge: la medida que decide T187–T189 (`day_block_ci`) no tiene nulidad y la primera mirada es el 2026-12-17.
+- **En curso:** la rama `claude/t202-cierres-fecha`, sin confirmar.
+- **Siguiente paso:** fusionar y comprobar en los dos equipos `python -m eim.operation.closings status`; con los tres informes escritos, T202 pasa a ☑.

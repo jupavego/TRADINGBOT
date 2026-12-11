@@ -256,6 +256,15 @@ OPERATION: tuple[Component, ...] = (
       "Sustituye a los guiones aplicar_*.cmd; si falla, queda en rojo hasta el arreglo.",
       cadence="al avanzar main",
       produces=("deploy_result",)),
+    c("operation.closings", "operation", "validacion", "service", "tray", "T202",
+      "Cierres por fecha",
+      "Cada día mira qué tareas tenían fecha de cierre y, si ya llegó, escribe su informe y lo deja "
+      "en la Biblioteca. Ámbar: hay una decisión tuya pendiente (◆). Rojo: a un cierre le falta su "
+      "dato. Solo lee: no decide ni activa nada.",
+      cadence="cada día", cadence_s=86400,
+      consumes=(("paper.asymmetry", "asymmetry"), ("operation.backup", "backup"),
+                ("operation.report", "report")),
+      produces=("closing_report",)),
     c("api.hub", "api", "analisis", "service", "api", "T08", "Difusor de la API",
       "Al cerrar cada vela corre los agentes y difunde el resultado por WebSocket a la interfaz. "
       "La API solo escucha en este equipo.", cadence="cada cierre de vela", cadence_s=3600,

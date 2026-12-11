@@ -523,11 +523,22 @@ API la huella del código es la del arranque: el código que de verdad corre, au
   [--result fail]` (en Python, `orch_journal.journal_run`); lo que ya existía se lee de su propio
   registro (`data/operation/logs/*.log`, «bien»/«FALLO»). Lo dado de alta después de su última hora
   no se exige hasta la siguiente. Las filas con `launched` las lanza la propia pasada, una vez por
-  hora programada y con o sin `EIM_ORCH_ACT` (hoy, el gate nocturno de T201). Consultas: `... status`, `... registry`, `GET /v2/orchestrator`
+  hora programada y con o sin `EIM_ORCH_ACT` (hoy, el gate nocturno de T201 y
+  los cierres por fecha de T202). Consultas: `... status`, `... registry`, `GET /v2/orchestrator`
   (incluye las fotos del otro equipo). **Simulacro:** `... drill` añade tres automatismos de mentira
   (no corrió, falló, sin efecto) juzgados con el mismo código: mapa en ámbar/rojo y aviso del icono;
   la pasada siguiente los quita. Con `EIM_ORCH_ACT=1` responde (reintento acotado por la cola de
   T126/T127, un pesado a la vez, dependencias en verde, freno de T31); nunca decide una ◆.
+- **Cierres por fecha (T202):** el orquestador lanza una vez al día (ventana desde las 03:00 UTC, 23 h)
+  `python -m eim.operation.closings run`. Por cada cierre de `eim/operation/closings_build.py` cuya fecha
+  ya llegó y sin informe en este equipo escribe `reports/cierres/<fecha>_<id>_<equipo>.{md,json}`, que no
+  se rehace nunca. Si aún falta su dato, espera 24 h y entonces falla; si su constructor se rompe, falla
+  ya. El estado queda en `data/operation/closings.json`, se ve en la Biblioteca («Cierres por fecha») y
+  en el mapa (`operation.closings`: ámbar con una ◆ por decidir, rojo con un fallo). **No decide:** la ◆
+  se cierra con `... closings decidir <id> "qué se decidió"`. Consulta: `... closings status` y
+  `GET /v2/library/closings`. Un cierre nuevo es una línea en `CLOSINGS` y una función que **lee** lo ya
+  medido, sin recalcular. Simulacro: `... closings drill` (desde un worktree, con `--data-dir` antes de
+  `drill` y `EIM_DATA_DIR` apuntando al mismo sitio: si no, el latido se queda en el worktree).
 - **Semanal (lunes UTC):** leer `reports/operation/semana_AAAA-Www.md` (se genera solo).
 - **Mensual:** auditoría de dependencias (§5) y `python -m eim.data.backup verify` sobre una copia
   antigua (prueba de restauración en una carpeta temporal: `restore <copia> --data-dir <tmp>`).

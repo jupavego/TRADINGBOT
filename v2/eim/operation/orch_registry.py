@@ -227,6 +227,16 @@ REGISTRY: tuple[Entry, ...] = (
           heavy=True, queued=True, launched=True,
           notes="De 04:00 a 10:00 UTC, en `juanpablo-cpu`: la portátil está apagada a esa hora. "
                 "Simulacro: `python -m eim.operation.jobs gate --drill`."),
+    Entry("cierres_fecha", "Cierres por fecha con informe", "T202", "todos",
+          Trigger("daily", at="03:00", grace_s=23 * HOUR), Probe("journal"),
+          Probe("json_at", "data/operation/closings.json"),
+          check="cada cierre cuya fecha ya llegó tiene su informe en `reports/cierres/`; si a uno "
+                "le falta su dato más de 24 h, la pasada falla",
+          retries=1, command=_py("eim.operation.closings", "run"), launched=True,
+          rollback="no hace falta: solo escribe informes, nunca rehace uno",
+          timeout_s=HOUR,
+          notes="Una vez al día desde las 03:00 UTC (la portátil, al encenderse). Plantea las ◆, "
+                "no las toma. Simulacro: `python -m eim.operation.closings drill`."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
     _planned("reinicio_escalonado", "Reinicio completo y escalonado", "T198",
              "todos los servicios vuelven a latir en orden, en ventana tranquila",
@@ -237,8 +247,6 @@ REGISTRY: tuple[Entry, ...] = (
     _planned("autochequeo", "Autochequeo tras cada encendido", "T200",
              "API, bróker, cantera y vigías responden tras arrancar",
              event="tras cada encendido", after=("reinicio_escalonado", "config_equipo")),
-    _planned("cierres_fecha", "Cierres por fecha con informe", "T202",
-             "cada fecha de cierre deja su informe escrito", at="00:30"),
     _planned("hoja_ruta_sola", "Hoja de ruta y condicionantes solos", "T203",
              "la hoja de ruta publicada coincide con STATUS.md", event="avanzó main",
              after=("despliegue",)),

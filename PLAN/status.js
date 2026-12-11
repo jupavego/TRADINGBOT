@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-10T19:56:43",
+ "generated": "2026-12-11T10:49:15",
  "phases": [
   {
    "n": 0,
@@ -3194,8 +3194,8 @@ window.EIM_STATUS = {
     "T178",
     "T194"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T202.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "progress",
+   "notes": "**Construida 2026-12-11 (portátil, rama `claude/t202-cierres-fecha`, sin fusionar).** El orquestador lanza cada día `python -m eim.operation.closings run` (`v2/eim/operation/closings*.py`): cada cierre cuya fecha llegó deja su informe en `v2/reports/cierres/`, sale en la Biblioteca y en el mapa, y si pide una ◆ la plantea sin tomarla. Programados T178, T31 y T135 (ya cerrados a mano: informe tardío), las miradas de T187–T189 y el aviso de T222; simulacro visto en rojo en el mapa. Gate 2026-12-11 por la cola (`20261211-143329`): **verde**, 5 088 pasan, 0 fallan y 37 omitidas. Falta fusionar y ver los tres informes escritos solos (el de T31, en `juanpablo-cpu`). Aviso: la medida que decide T187–T189 el 17-dic no tiene nulidad (BACKLOG).",
    "effort": "bajo",
    "phase": 32
   },
