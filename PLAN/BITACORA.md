@@ -5155,7 +5155,7 @@ pm run build.
 - **Sin medir:** la importación entera en D: (estimada en 40–60 min) y el servicio de verdad con este código.
 - **Al desplegar:** será la primera importación de líderes que termine en la portátil. `leaders.duckdb` pasa de 0,48 a ≈ 1,7 GB y sus copias con ella; tras el reinicio siguiente capturaría 17 líderes en vez de 7; la evaluación completa, de 35 a 79 s (SSD). El despliegue automático solo reinicia la API: el servicio de líderes toma el código cuando se relance.
 - **Archivos:** `v2/eim/data/{share_gradual,share_retry}.py` y `v2/tests/share/test_gradual.py` (nuevos), `v2/eim/data/{duck_compact,leader_service,share_auto,share_import,share_spec}.py`, `v2/eim/leaders/cli.py`, `v2/docs/{OPERACION,RUNBOOK}.md`, `PLAN/{BACKLOG,BITACORA}.md`.
-- **Pruebas:** 14 nuevas; las 10 mutaciones del arreglo que se probaron las detectan. Gate por la cola: pendiente.
+- **Pruebas:** 14 nuevas; las 10 mutaciones del arreglo que se probaron las detectan. Gate por la cola (`20261211-082311`, sobre 3a50bad): **verde**, 5 074 pasan, 0 fallan y 37 omitidas.
 - **Abierto:** BACKLOG «Líderes en bucle (2026-12-11)» (1)–(6).
 - **En curso:** la rama `claude/lideres-latido`, sin subir.
 - **Siguiente paso:** con permiso del usuario, subirla y abrir el PR; al relanzarse líderes, comprobar que aparece `import_…-leaders.json` y que el latido no se para.
