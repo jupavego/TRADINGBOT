@@ -139,6 +139,11 @@ class ObsStore:
                 part).fetchall())
         return out
 
+    def known_events(self, ids: list[str]) -> set[str]:
+        """De `ids`, los eventos que ya están indexados (los consulta quien vaya a emitirlos)."""
+        with self.lock:
+            return self.existing("events", "event_id", ids)
+
     def rows(self, table: str, cols: tuple[str, ...], key: str, ids: list[str]) -> dict:
         out: dict[str, dict[str, Any]] = {}
         for i in range(0, len(ids), _CHUNK):

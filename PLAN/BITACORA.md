@@ -5066,3 +5066,15 @@ pm run build.
 - **Abierto:** BACKLOG 2026-12-10 (1)–(5).
 - **En curso:** la rama `claude/obs-indice-danado`, con PR abierto y sin fusionar.
 - **Siguiente paso:** fusionarla (el despliegue automático reinicia la API).
+
+## 2026-12-10 · claude-code · Eventos repetidos en cada arranque y experiencia compartida parada
+
+- **Hecho:** (1) **Eventos.** `params_fingerprint` firma el volcado JSON del perfil, y `families` es un `frozenset`: su orden cambia con la semilla de hash de cada proceso. Cada arranque de la API daba otra huella a los cuatro perfiles, otro `event_id` a cada decisión del bróker simulado y, con él, una copia entera del libro (53 000 líneas, 56 MB; 0 `event_id` en común entre los pid 26476 y 25968 sobre 52 496 decisiones iguales). De los 1 388 165 eventos de la base, 931 711 (67 %) son de `paper.broker`. Ahora `families` se vuelca ordenado; al arrancar el emisor le pregunta a la base qué tiene ya (≈ 2,5 s) y no emite lo anterior a la retención de 30 días (la mitad de lo que reescribía). Si la base no responde, emite como antes.
+  (2) **Compartir.** Apartado el `shallow.lock` huérfano del 8-dic: la descarga de `juanpablo-cpu` pasó de la foto del 8-dic a la del 10-dic. `GitTransport` quita solo los candados internos de git de más de 15 min.
+- **De paso:** la misma huella inestable hacía que las fotos auditables (T118) dieran por distinta la versión de los perfiles en cada arranque.
+- **Transición:** la huella nueva es otra, así que el primer arranque con este código reemite una vez los últimos 30 días (≈ 30 000 eventos); del segundo en adelante, nada. Las copias ya guardadas no se borran: caducan por la purga de 30 días y el spool por la de 7.
+- **Archivos:** `v2/eim/paper/{params,authority_obs}.py`, `v2/eim/observability/store.py`, `v2/eim/api/main.py`, `v2/eim/data/share_git.py`, `v2/tests/observability/test_authority_e2e.py`, `v2/tests/share/test_git.py`, `v2/docs/RUNBOOK.md` §23, `PLAN/BACKLOG.md`.
+- **Pruebas:** 10 casos nuevos (5 de eventos, 5 de candados); sin el arreglo fallan el de la huella y los cuatro de candados viejos. Ruff limpio. Gate por la cola (`20261210-234350-gate-eventos-4203`): 5 012 pasadas, 37 omitidas y **1 roja ajena a esta rama**, `test_priority.py::test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios` (la misma de la entrada anterior). En vivo: la API importó a las 23:53 UTC la foto de hoy de `juanpablo-cpu` y exportó la suya a las 00:15.
+- **Abierto:** BACKLOG 2026-12-10 (2), (3) y (5).
+- **En curso:** la rama `claude/eventos-duplicados`.
+- **Siguiente paso:** fusionarla y mirar, tras el segundo arranque con ella, que el spool deja de crecer por arranque.

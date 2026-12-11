@@ -1,12 +1,14 @@
 """T61: transporte por git (repo privado) probado con un remoto local `--bare`, sin red."""
 
+import os
 import subprocess
+import time
 
 import pytest
 
 from eim.data import share
 from eim.data.share_auto import ShareAgent, make_agent, save_config
-from eim.data.share_git import GitError, GitTransport, available
+from eim.data.share_git import LOCK_STALE_S, GitError, GitTransport, available
 from tests.share.helpers import M15, T0, build, rows
 from tests.share.test_auto import Clock, machine
 
@@ -122,3 +124,51 @@ def test_config_and_cli_git_mode(tmp_path, remote, capsys, monkeypatch):
     assert share.main(["export", "--data-dir", str(b), "--api", "http://127.0.0.1:1"]) == 0
     assert "git: publicado" in capsys.readouterr().out
     assert rows(b, "paper.duckdb", "SELECT count(*) FROM paper_ctx") == [(1,)]
+
+
+def _publish(t: GitTransport, stamp: str) -> None:
+    t.pull()
+    (t.own / stamp).mkdir()
+    (t.own / stamp / "manifest.json").write_text("{}", encoding="utf-8")
+    assert t.push() is True
+
+
+@pytest.mark.parametrize("name", ["shallow.lock", "index.lock", "refs/heads/x.lock"])
+def test_a_lock_left_by_a_killed_git_does_not_stop_the_sync(tmp_path, remote, name):
+    """Un git cortado a medias deja su `.lock` y todo lo siguiente falla con «File exists»: la
+    descarga de la otra máquina estuvo dos días parada (2026-12-08 a 10)."""
+    a, b = (GitTransport(remote, tmp_path / m, m) for m in ("a", "b"))
+    _publish(a, "20261001T000000Z-api")
+    b.pull()
+    lock = b.view / "a" / ".git" / name
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text("x", encoding="utf-8")
+    old = time.time() - LOCK_STALE_S - 60
+    os.utime(lock, (old, old))
+    _publish(a, "20261002T000000Z-api")
+    b.pull()
+    assert not lock.exists()
+    assert (b.view / "a" / "20261002T000000Z-api" / "manifest.json").exists()
+
+
+def test_a_fresh_lock_is_respected(tmp_path, remote):
+    a, b = (GitTransport(remote, tmp_path / m, m) for m in ("a", "b"))
+    _publish(a, "20261001T000000Z-api")
+    b.pull()
+    lock = b.view / "a" / ".git" / "shallow.lock"
+    lock.write_text("x", encoding="utf-8")
+    _publish(a, "20261002T000000Z-api")
+    with pytest.raises(GitError, match="shallow.lock"):
+        b.pull()
+    assert lock.exists()
+
+
+def test_a_stale_lock_in_the_own_branch_does_not_stop_publishing(tmp_path, remote):
+    t = GitTransport(remote, tmp_path / "w", "m1")
+    _publish(t, "20261001T000000Z-api")
+    lock = t.own / ".git" / "index.lock"
+    lock.write_text("", encoding="utf-8")
+    old = time.time() - LOCK_STALE_S - 60
+    os.utime(lock, (old, old))
+    _publish(t, "20261002T000000Z-api")
+    assert not lock.exists()
