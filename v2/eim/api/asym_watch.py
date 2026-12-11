@@ -5,11 +5,12 @@ hora. Lee el libro fijo y la vista de la mesa principal, compara cada operación
 habría dejado con cada regla del pre-registro `t187_asimetria_v1` y guarda la revisión en
 `data/paper/asym/reviews.jsonl`. **Solo decide en las tres fechas fijas** (con los datos
 anteriores a cada una, una sola vez por fecha, en `looks.json`); el primer veredicto queda en
-`verdicts.json` y no se revisa. Lo de costo y riesgo que PASA entra solo en `adopted.json`, que la
-mesa principal aplica desde su instante (`EIM_ASYM_ADOPT=0` lo impide). Late en el mapa como
-`paper.asymmetry`.
+`verdicts.json` y no se revisa. **Lo que PASA solo se avisa** (`por_decidir`): lo adopta el usuario,
+porque la medida que decide no pasa su nulidad (T216, ◆ 2026-12-11). Con `EIM_ASYM_ADOPT=1` lo de
+costo y riesgo entra solo en `adopted.json`, que la mesa principal aplica desde su instante. Late
+en el mapa como `paper.asymmetry`.
 
-No cambia nada de la corrida de T31: mide en sombra, y lo que adopta solo vale para decisiones
+No cambia nada de la corrida de T31: mide en sombra, y lo que se adopta solo vale para decisiones
 posteriores al cierre de T31.
 """
 
@@ -71,7 +72,7 @@ def _usd(ps: list[Pair]) -> dict:
 
 
 class AsymWatch:
-    def __init__(self, desk, data_dir: Path, *, adopt: bool = True,
+    def __init__(self, desk, data_dir: Path, *, adopt: bool = False,
                  profiles: tuple[ProfileParams, ...] = PROFILES,
                  clock: Callable[[], int] = _now) -> None:
         self.desk, self.adopt_on, self.clock = desk, adopt, clock
@@ -152,7 +153,7 @@ class AsymWatch:
                     if rule not in decided and v.get("state") != RUNNING:
                         decided[rule] = v
             verdicts = adoption.settle(self.dir / "verdicts.json", decided, now)
-            adopted = adoption.adopt(self.adopted_path, verdicts, self.adopt_on)
+            adopted = adoption.adopt(self.adopted_path, verdicts, self.adopt_on, now)
             entry = clean(self._entry(m, now, verdicts, adopted))
             self.dir.mkdir(parents=True, exist_ok=True)
             with (self.dir / "reviews.jsonl").open("a", encoding="utf-8") as fh:
@@ -179,6 +180,7 @@ class AsymWatch:
                 "next_look": nxt[0] if nxt else None, "operaciones_medidas": m["n_rows"],
                 "rules": rules, "verdicts": verdicts, "adopted": adopted,
                 "adopt_enabled": self.adopt_on,
+                "por_decidir": adoption.undecided(verdicts, adopted),
                 "source": "libro fijo (universo oficial de T144) y vista de la mesa principal"}
 
     def maybe_run(self) -> bool:
