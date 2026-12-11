@@ -5056,6 +5056,16 @@ pm run build.
 - **En curso:** T197 ◐.
 - **Siguiente paso:** ver este ajuste desplegado solo en la portátil; resolver la sincronización de `juanpablo-cpu` y cerrar T197 al ver allí `deploy.json` en verde.
 
+## 2026-12-09 · Operación — `priority run batch` vuelve a mostrar la salida (rojo en `main` desde #419)
+
+- **Hecho:** al fusionar T135 (8eb9411) salió en rojo `tests/operation/test_priority.py`, que ya fallaba en `main`. Causa: `nowindow.has_console()` usaba `GetConsoleWindow()`, que da 0 también con una consola sin ventana (sesiones de Claude, trabajos de la cola); `priority run` lanzaba entonces al hijo con `CREATE_NO_WINDOW` y sin darle salida, y lo que imprimía se perdía (corría y devolvía su código). Ahora se pregunta por `GetConsoleCP()` y, sin consola de verdad (`pythonw`), el hijo recibe la salida del padre; ese segundo caso ya se perdía antes del #419.
+- **Archivos:** `v2/eim/operation/{nowindow,priority}.py`, `v2/tests/operation/{test_nowindow,test_priority}.py`, `v2/docs/RUNBOOK.md` §21, `PLAN/BACKLOG.md`.
+- **Pruebas:** 4 pruebas en rojo sin el arreglo y en verde con él. Desde `pythonw` siguen sin abrirse ventanas (medido en hijo y nieto). Gate completo verde por la cola en `8bfc607`: 5 020 pasan, 13 omitidas, 0 fallos (cuarto intento: la cola reencoló tres por memoria).
+- **Corrección:** la nota de BACKLOG decía que `watchdog.spawn_with_tail` tenía el mismo fallo; medido, no lo tiene (usa tubería).
+- **Abierto:** (1) **sin copia externa desde el 2026-12-05**: el token de `gh` de `juanpablo-cpu` no es válido (401 en las copias del 7, 8 y 9 de diciembre); hay que repetir `gh auth login`. (2) El servicio de líderes se cuelga (15 reinicios por latido detenido el 2026-12-09); la copia del 2026-12-10 01:30 UTC falló por eso (`leaders.duckdb` ausente, salida 2).
+- **En curso:** nada.
+- **Siguiente paso:** fusionar `claude/priority-salida` (con el sí del usuario; reinicia la API en los dos equipos).
+
 ## 2026-12-10 · claude-code · La API en bucle de reinicios: índice de `obs.duckdb` dañado
 
 - **Hecho:** la API moría sin traza 15–100 s después de cada arranque (72 reinicios en el día, 66 por este aborto; sin ciclos entre las 14:43 y las 21:30 UTC). Los abortos del Visor de eventos caen todos en `_duckdb.pyd`, mismo desplazamiento. Reproducido sobre una copia: muere en el `COMMIT` del indexador al hacer `INSERT OR REPLACE` en `decisions`; el FATAL de las 13:59 UTC («Failed to delete all rows from index. Only deleted 0 out of 209 rows») era el mismo daño. Los 9 197 parquet estaban bien. De dónde viene el daño no está probado: lo más probable, los cierres forzados del 9-dic con WAL pendiente.
