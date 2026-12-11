@@ -207,13 +207,17 @@ procedencia de tus filas. También sirven las variables `EIM_SHARE_GIT_URL`, `EI
 `EIM_MACHINE`.) Reinicia la API y
 el servicio de líderes (`servicio_continuo.ps1`). Desde entonces, **dentro de esos procesos**:
 - cada hora (`EIM_SHARE_IMPORT_S`) miran la nube: si otra máquina tiene una exportación nueva la **unen
-  en vivo** (bajo el cerrojo de la base, en una transacción, con copia previa en caliente en
-  `EIM_BACKUP_DIR/pre-import_…`; se conservan las 3 últimas), y si llegaron contextos o versiones nuevos
+  en vivo** (con copia previa en caliente en `EIM_BACKUP_DIR/pre-import_…`; se conservan las 3
+  últimas): la API, bajo el cerrojo de la base y en una transacción; el servicio de líderes, **poco a
+  poco** (tandas de medio segundo, `eim/data/share_gradual.py`: de una vez dejaba la captura sin
+  latido, 2026-12-11), así que una primera unión de millones de filas tarda del orden de una hora y
+  mientras dura no se renueva el tablero de líderes. Si llegaron contextos o versiones nuevos
   recalculan los veredictos de la puerta de validación sobre la **unión** de intentos;
 - cada 6 h (`EIM_SHARE_EXPORT_S`) exportan lo propio **solo si cambió** (la API: `reports`+`paper`; el
   servicio de líderes: `leaders`; en `EIM_SHARED_DIR/<máquina>/<fecha>-api|-leaders/`), y podan sus
   exportaciones antiguas (`EIM_SHARE_KEEP`, 3 por tipo);
-- un fallo (nube sin sincronizar, exportación corrupta, esquema más nuevo) se anota y se reintenta en 10 min,
+- un fallo (nube sin sincronizar, exportación corrupta, esquema más nuevo) se anota y se reintenta en 10 min
+  (20, 40… hasta una hora si se repite; un reinicio a mitad cuenta como fallo, para no repetirlo en bucle),
   sin tocar la operación. Estado y último error: `GET /v2/share/status`; informes de cada importación en
   `data/share/import_<id>.json`. `EIM_SHARE_AUTO=0` lo apaga.
 Los líderes importados empiezan a capturarse en el siguiente reinicio del servicio de líderes.

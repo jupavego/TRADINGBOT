@@ -238,7 +238,9 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
 - **Servicio de líderes**: se atascaba sin latido (~900 s) con hasta 13,5 GB de memoria; PR #169
   (evaluación incremental) desplegado el 2026-10-30 02:26 UTC lo bajó a ~0,9 GB. Vigilar. Visto el
   mismo día: caídas «código 1» cuando la copia diaria copió `leaders.duckdb` en frío mientras el
-  servicio se reiniciaba (la API retenía el archivo).
+  servicio se reiniciaba (la API retenía el archivo). Desde el 2026-12-10 23:51 UTC se reinicia en
+  bucle en la portátil: no termina de importar la experiencia de `juanpablo-cpu`. Arreglo en la
+  rama `claude/lideres-latido`, sin fusionar (BITACORA 2026-12-11).
 - Copia simulada de `0x0fac…` en pausa por «divergencia no explicada: NEAR» (antigua); las pausas
   solo se levantan a mano (`python -m eim.leaders --root <data> copy-resume 0x…`).
 - El `summary.json` de la captura HFT está congelado con el vigilante viejo (compactación de horas

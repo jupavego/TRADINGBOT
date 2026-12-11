@@ -4,11 +4,11 @@ Cada proceso que tiene abiertas sus bases corre un `ShareAgent` sobre ellas:
 - la API (`role="api"`): `reports.duckdb` + `paper.duckdb`;
 - el servicio de líderes (`role="leaders"`): `leaders.duckdb`.
 Cada `import_every_s` mira la nube: si otra máquina tiene una exportación nueva la une **en vivo**
-(bajo el cerrojo de la base, en una transacción, con copia previa en caliente); cada
+(con copia previa en caliente; de una vez o poco a poco, `share_gradual.py`); cada
 `export_every_s` exporta lo propio **si cambió** (copia coherente a una carpeta de trabajo, Parquet
 + manifest a la nube, y poda de las propias antiguas). Tras importar contextos nuevos, el
 validador recalcula los veredictos sobre la unión. Un fallo (nube sin sincronizar, exportación
-corrupta…) se anota en el estado y se reintenta; nunca detiene la operación.
+corrupta…) se anota en el estado y se reintenta (`share_retry.py`); nunca detiene la operación.
 Configuración: `EIM_SHARED_DIR`/`EIM_MACHINE` o, una vez, `python -m eim.data.share setup`
 (`data/share_config.json`). Sin carpeta compartida, no hace nada. Siempre SIMULADO.
 T196: `setup --start <ISO UTC>` (o `EIM_SHARE_FROM`) lo deja DORMIDO hasta esa fecha.
@@ -31,15 +31,16 @@ from eim.data.backup import copy_db_hot
 from eim.data.machine import machine_id
 from eim.data.share_export import export, prune_own
 from eim.data.share_git import GitTransport
-from eim.data.share_import import Export, _merge_db, discover
+from eim.data.share_gradual import unite
+from eim.data.share_import import Export, discover
 from eim.data.share_merge import prune_conflicts
 from eim.data.share_report import Report
-from eim.data.share_spec import LOG_DDL, specs_of
+from eim.data.share_retry import Retry
+from eim.data.share_spec import specs_of
 from eim.observability import hooks_service
 
 log = logging.getLogger("eim.share")
 CONFIG = "share_config.json"
-TEMP_TABLES = ("inc", "newj", "newj2")
 
 
 def load_config(data_dir: Path, env: dict | None = None) -> dict:
@@ -80,10 +81,12 @@ def save_config(data_dir: Path, shared_dir: str | None, machine: str | None = No
 
 @dataclass
 class Live:
-    """Una base abierta por este proceso: su conexión, su cerrojo y (opcional) cómo copiarla."""
+    """Una base abierta por este proceso: su conexión, su cerrojo y (opcional) cómo copiarla.
+    `gradual`: la importación se une poco a poco, sin retener el cerrojo (`share_gradual`)."""
     con: object
     lock: object
     copier: Callable[[Path], object] | None = None
+    gradual: bool = False
 
 
 class ShareAgent:
@@ -106,7 +109,8 @@ class ShareAgent:
         except (OSError, ValueError):
             self.state = {}
         self.state.setdefault("imported", {})
-        self.next_import = self.next_export = 0.0
+        self.retry = Retry(self.state, clock, import_every_s)
+        self.next_import = self.next_export = self.retry.pending()
         self.error = ""
 
     # --- calendario ---------------------------------------------------------------------
@@ -131,6 +135,8 @@ class ShareAgent:
             return
         now = self.clock()
         self.error = ""
+        self.retry.begin()
+        self._save()                    # si el proceso muere aquí dentro, el siguiente lo sabrá
         try:
             if self.transport is not None and (now >= self.next_import
                                                or now >= self.next_export):
@@ -144,10 +150,11 @@ class ShareAgent:
             if now >= self.next_export:
                 self.next_export = now + self.export_every_s
                 self.export_now()
+            self.retry.ok()
         except Exception as exc:
             self.error = f"{type(exc).__name__}: {exc}"
             log.error("compartir (%s): %s", self.role, self.error)
-            self.next_import = self.next_export = now + 600       # reintenta en 10 min
+            self.next_import = self.next_export = self.retry.failed()
         self._save()
 
     def _save(self) -> None:
@@ -181,21 +188,7 @@ class ShareAgent:
         self._backup(rep, sorted(todo))
         for db, exports in sorted(todo.items()):
             exports.sort(key=lambda e: e.machine)
-            lv = self.live[db]
-            with lv.lock:                       # los escritores esperan; todo en una transacción
-                lv.con.execute("BEGIN")
-                try:
-                    for ddl in LOG_DDL:
-                        lv.con.execute(ddl)
-                    rep.results += _merge_db(lv.con, db, exports, rep.import_id, now_ms,
-                                             self.machine)
-                    lv.con.execute("COMMIT")
-                except BaseException:
-                    lv.con.execute("ROLLBACK")
-                    raise
-                finally:
-                    for t in TEMP_TABLES:
-                        lv.con.execute(f"DROP TABLE IF EXISTS {t}")
+            rep.results += unite(self.live[db], db, exports, rep.import_id, now_ms, self.machine)
             for e in exports:
                 self.state["imported"][f"{e.machine}|{db}"] = e.path.name
         rep.write(self.data_dir)

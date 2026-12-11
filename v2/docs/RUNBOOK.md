@@ -177,7 +177,11 @@ minuto sin captura retrasa la aprobación de líderes (los días adelante solo c
    (la captura reintenta sola sin morir), disco lleno, base dañada. Con «latido detenido» mira
    también la memoria del `run` (`Get-Process -Id <pid>`): por encima de ~2 GB es que corre un
    código anterior a la evaluación incremental (2026-10-29, `docs/OPERACION.md` §6) y basta con
-   relanzarlo con el código nuevo.
+   relanzarlo con el código nuevo. Si `lideres.err.log` trae `compartir (leaders): OutOfMemoryException`
+   o el último latido es de justo antes de una carpeta `backups/pre-import_…-leaders`, es la unión de
+   la experiencia compartida con un código anterior al 2026-12-11 (§3.1 de `docs/OPERACION.md`): basta
+   con relanzarlo con el nuevo. Para cortarla mientras tanto, `EIM_SHARE_AUTO=0` (apaga también la de
+   la API).
 5. **Base dañada:** restaurar `leaders.duckdb` de la última copia que la tenga (§5; la copia
    diaria la pide al servicio). Solo si ninguna copia la tiene: renombrar `data/leaders.duckdb` y
    volver a registrar los líderes (`add 0x… --watch`), que reinicia la cuenta de días adelante.
