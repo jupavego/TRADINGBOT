@@ -24,6 +24,7 @@ from eim.api.forecast import Forecaster, build_forecast_router
 from eim.api.history import HistoryLoader
 from eim.api.leaders import LeaderDesk, build_leaders_router
 from eim.api.library import build_library_router
+from eim.api.library_closings import build_closings_router
 from eim.api.library_digital import build_library_digital_router
 from eim.api.library_learn import LearnLoop, build_learn_router
 from eim.api.live import Hub, overlays_of, synthesis_of
@@ -321,6 +322,7 @@ def create_app(
         paper.hooks.add("biblioteca", learn.maybe_run, "library.learning")
     app.state.learn = learn
     app.include_router(build_learn_router(learn))
+    app.include_router(build_closings_router(cfg.data_dir))   # T202: solo lectura
     app.include_router(build_variant_router(variants))
     app.include_router(build_nursery_router(nursery, mirror))
     app.include_router(build_paper_arb_router(store, cfg.data_dir))  # T45: pruebas en papel
