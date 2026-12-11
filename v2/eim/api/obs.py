@@ -12,6 +12,7 @@ import json
 import re
 import threading
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,21 @@ _ID = re.compile(r"^[A-Za-z0-9_.:|\-]{1,120}$")
 Page = Query(T.PAGE_MAX // 5, ge=1, le=T.PAGE_MAX)
 
 
+class LiveObs(Sequence):
+    """(conexión, cerrojo) del observatorio leídos en cada uso: `ObsStore.reconnect` abre otra
+    conexión, y con la del arranque la copia diaria falló entera («Connection already closed!»,
+    2026-12-08 y 09)."""
+
+    def __init__(self, store: ObsStore) -> None:
+        self._store = store
+
+    def __len__(self) -> int:
+        return 2
+
+    def __getitem__(self, i):
+        return (self._store.con, self._store.lock)[i]
+
+
 def build_observatory(data_dir: Path, reports: ReportStore) -> tuple[ObsStore, Indexer, dict]:
     """Almacén + indexador único + puentes de solo lectura (latidos, alertas, riesgo), y las
     bases que entran en la copia de seguridad. Lo arranca la API (`Indexer.loop`)."""
@@ -43,7 +59,7 @@ def build_observatory(data_dir: Path, reports: ReportStore) -> tuple[ObsStore, I
     indexer = Indexer(store, data_dir / "obs" / "spool", bridges=(
         ("heartbeat", heartbeat_bridge(data_dir)), ("alerts", alerts_bridge(con, lock)),
         ("risk", risk_bridge(con, lock))), guard=guard)
-    return store, indexer, {"obs.duckdb": (store.con, store.lock)}
+    return store, indexer, {"obs.duckdb": LiveObs(store)}
 
 
 def _check_id(value: str | None, what: str) -> None:

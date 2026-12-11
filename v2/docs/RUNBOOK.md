@@ -147,6 +147,12 @@ se detiene por esto.
 del aviso; casi siempre `leaders.duckdb` con el servicio de líderes colgado (no entregó la
 instantánea) → §10, y luego `python -m eim.data.backup create` (salida 0 = completa). La retención
 nunca borra la última copia completa por culpa de las incompletas.
+**La copia no termina, o la API va a tirones mientras copia** (2026-12-11): mira en este orden
+(1) el tamaño de las bases en `backups/eim_*/manifest.json` de varios días: si crecen decenas de MB al
+día, qué tabla es (`dbs.<base>.tables`); (2) si hay otra copia a la vez (`backups/pre-import_*` a medio
+escribir); (3) la carga del disco: la API hereda de la tarea programada E/S baja, y con otro programa
+usando D: lee ≈ 10 veces más despacio (medido: 1,5 MB/s frente a 12–23). Cada reinicio tira la copia
+en curso (`.eim_….partial`) y la siguiente empieza de cero.
 
 ## 9. Sospecha de clave comprometida (testnet)
 Revocar la clave en la testnet, crear otra (solo futuros, sin retiro, con restricción de IP),

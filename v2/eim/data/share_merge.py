@@ -3,7 +3,8 @@ en conflicto / incompatibles. Todo en SQL sobre la conexión de la base destino.
 
 - Identidad = clave natural (`Spec.key`). Mismas claves y mismo contenido (sin las columnas
   volátiles, que son tiempos locales) → «ya presente». Mismas claves y contenido distinto →
-  CONFLICTO: se conserva lo local, se registra en `share_conflicts` y se informa.
+  CONFLICTO: se conserva lo local, se registra en `share_conflicts` (una vez: la misma versión
+  ajena no se vuelve a apuntar en cada importación) y se informa.
 - `counter` (bitácora con `seq` local): se une por contenido y se reasigna `seq` tras el máximo
   local de cada líder.
 - Cada fila nueva queda en `share_origin` (máquina de origen).
@@ -11,9 +12,14 @@ en conflicto / incompatibles. Todo en SQL sobre la conexión de la base destino.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
+import duckdb
+
 from eim.data.share_spec import Spec
+
+log = logging.getLogger("eim.share")
 
 
 @dataclass
@@ -45,6 +51,35 @@ def local_columns(con, table: str) -> list[tuple[str, str]]:
     return [(r[0], r[1]) for r in con.execute(
         "SELECT column_name, data_type FROM duckdb_columns() WHERE database_name = "
         "current_database() AND table_name = ? ORDER BY column_index", [table]).fetchall()]
+
+
+def prune_conflicts(con) -> int:
+    """Quita de `share_conflicts` las filas repetidas (todo igual menos `import_id`; queda la
+    primera) y dice cuántas eran. Hasta el 2026-12-11 cada importación volvía a apuntar todos los
+    conflictos, ya resueltos, con su fila entera: 280 134 filas para 8 267 conflictos, el 88 % de
+    `paper.duckdb` y el 78 % de `reports.duckdb`. Cuántos hubo cada vez sigue en `import_log`.
+
+    Va en un cursor propio y sin el cerrojo de la base: leer un millar de MB tarda, y nadie más
+    escribe en esa tabla. Si no hay claves repetidas no lee las filas. Es mantenimiento: si falla
+    (memoria, disco) se anota y no impide importar."""
+    try:
+        with con.cursor() as cur:
+            if not cur.execute("SELECT count(*) FROM duckdb_tables() WHERE table_name = "
+                               "'share_conflicts' AND database_name = current_database()"
+                               ).fetchone()[0]:
+                return 0
+            total, keys = cur.execute("SELECT count(*), count(DISTINCT (tbl, key, src_machine)) "
+                                      "FROM share_conflicts").fetchone()
+            if total == keys:
+                return 0
+            return int(cur.execute(
+                "DELETE FROM share_conflicts WHERE rowid IN (SELECT rowid FROM (SELECT rowid, "
+                "row_number() OVER (PARTITION BY tbl, key, src_machine, differs, md5(remote_row) "
+                "ORDER BY import_id, rowid) AS n FROM share_conflicts) WHERE n > 1)"
+            ).fetchone()[0])
+    except duckdb.Error as exc:
+        log.warning("conflictos repetidos sin limpiar: %s: %s", type(exc).__name__, exc)
+        return 0
 
 
 def _key_str(sp: Spec, alias: str) -> str:
@@ -88,8 +123,10 @@ def merge_table(con, sp: Spec, file, columns: list[list], src: str, import_id: s
             "INSERT INTO share_conflicts SELECT ?, ?, " + _key_str(sp, "i") + ", ?, "
             f"{differs}, to_json(i) FROM inc i JOIN {tbl} t ON {km} WHERE NOT EXISTS "
             f"(SELECT 1 FROM {tbl} t2 WHERE {km.replace('t.', 't2.')} AND "
-            f"{eq.replace('t.', 't2.')}) QUALIFY row_number() OVER "
-            "(PARTITION BY " + _key_str(sp, "i") + ") = 1", [import_id, sp.name, src])
+            f"{eq.replace('t.', 't2.')}) AND (" + _key_str(sp, "i") + ", md5(to_json(i)::VARCHAR))"
+            " NOT IN (SELECT (key, md5(remote_row)) FROM share_conflicts WHERE tbl = ? AND "
+            "src_machine = ?) QUALIFY row_number() OVER (PARTITION BY " + _key_str(sp, "i")
+            + ") = 1", [import_id, sp.name, src, sp.name, src])
     if new:
         absent = f"NOT EXISTS (SELECT 1 FROM {tbl} t WHERE {km})"
         con.execute("INSERT INTO share_origin SELECT ?, " + _key_str(sp, "i") + ", ?, ? "

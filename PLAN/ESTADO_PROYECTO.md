@@ -279,7 +279,7 @@ T79–T86 (HFT), T87–T103 (multiactivo), T167–T172 (fase 27, cantera de perf
   - **T128:** la ◆ de validar con el recolector viejo se resuelve con los datos que las dos fuentes ya guardaron a la vez, sin volver a encenderlo (`PLAN/notas/T128_validacion_fuente.md`).
   - **T45:** aparcada, sin cambiar su aceptación. Solo el usuario puede crear las claves de testnet, y decidió seguir sin cuenta.
 
-- **Carga del equipo (T141, 2026-11-06):** ◆A, lo que se lanza desde las sesiones de Claude si es pesado va por la cola y con 2 procesos como máximo, en cualquier proyecto (`~/.claude/CLAUDE.md`, de este equipo: la portátil no lo tiene). ◆B, los recolectores corren con memoria 5 y E/S normal. **No subir la API antes que ellos:** ◆C, ◆D y ◆E siguen sin decidir (`PLAN/notas/T141_carga_ajena.md` §7).
+- **Carga del equipo (T141, 2026-11-06):** ◆A, lo que se lanza desde las sesiones de Claude si es pesado va por la cola y con 2 procesos como máximo, en cualquier proyecto (`~/.claude/CLAUDE.md`, de este equipo: la portátil no lo tiene). ◆B, los recolectores corren con memoria 5 y E/S normal. **No subir la API antes que ellos.** ◆C, ◆D y ◆E se decidieron que no (§8); ◆C queda **abierta otra vez desde el 2026-12-11**, porque volvieron los reinicios por latido (`PLAN/BACKLOG.md`, copia diaria).
 
 - Sin dinero real hasta superar la puerta de edge (T27) y semanas de papel (T31). Todo SIMULADO.
 - «Operaciones sugeridas» solo desde estrategias validadas por el bróker simulado (puerta T49);

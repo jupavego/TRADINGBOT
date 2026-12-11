@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import threading
 import time
 import uuid
 from collections.abc import Callable
-from contextlib import nullcontext
+from contextlib import nullcontext, suppress
 from pathlib import Path
 
 import duckdb
@@ -42,6 +43,10 @@ API_DBS = (DB_NAME, PAPER, OBS_NAME)        # las abre la API cuando está en ma
 # se espera mientras avance (`leader_snapshot.wait_snapshot`), con este tope total.
 LEADERS_WAIT_S = WAIT_S
 HOT, COLD, SNAP = "caliente", "frío", "instantánea del servicio de líderes"
+# Una copia en caliente a la vez por proceso: la diaria, la previa a una importación y la de una
+# exportación comparten el tope de memoria de DuckDB y el disco. El 2026-12-11 dos a la vez sobre
+# `paper.duckdb` dejaron `/v2/paper` minutos sin responder.
+_HOT_LOCK = threading.Lock()
 
 
 class BackupError(RuntimeError):
@@ -100,24 +105,56 @@ def in_use(src: Path) -> str | None:
     return None
 
 
-def copy_db_hot(con, lock, dst: Path) -> dict[str, int]:
-    """Copia coherente desde la conexión abierta del proceso dueño. El cerrojo de los
-    escritores solo se toma para abrir un cursor propio: la copia es UNA sentencia (una
-    transacción, instantánea MVCC de DuckDB), así que es coherente y los escritores no esperan.
-    Las filas se cuentan en la copia."""
-    with lock or nullcontext():
-        cur = con.cursor()
-    alias = "eim_backup_" + uuid.uuid4().hex[:12]   # dos copias a la vez no chocan
-    try:
-        src = cur.execute("SELECT current_database()").fetchone()[0]
-        cur.execute(f"ATTACH {sql_path(dst)} AS {alias}")
+class HotCopy:
+    """Copia coherente desde la conexión abierta del proceso dueño, en dos tiempos:
+
+    1. Al crearla fija la instantánea (transacción MVCC de DuckDB). Es inmediato, y es lo único
+       que hace con el cerrojo de los escritores: quien necesite que la base cuadre con otra cosa
+       (el estado del servicio) solo tiene que retener a los demás aquí.
+    2. `write` la vuelca a un archivo. Puede tardar minutos: nadie espera, y lo que se escriba
+       mientras tanto no entra.
+    """
+
+    def __init__(self, con, lock) -> None:
+        with lock or nullcontext():
+            self._cur = con.cursor()
+            try:
+                self._cur.execute("BEGIN TRANSACTION")
+                # BEGIN no fija nada: en DuckDB la instantánea nace al primer acceso a la base.
+                self._src = self._cur.execute(
+                    "SELECT current_database(), count(*) FROM duckdb_tables() "
+                    "WHERE database_name = current_database()").fetchone()[0]
+            except BaseException:
+                self._cur.close()
+                raise
+
+    def write(self, dst: Path) -> dict[str, int]:
+        """Vuelca la instantánea en `dst`, cierra y devuelve las filas por tabla de la copia."""
+        alias = "eim_backup_" + uuid.uuid4().hex[:12]
         try:
-            cur.execute(f'COPY FROM DATABASE "{src}" TO {alias}')
+            with _HOT_LOCK:
+                self._cur.execute(f"ATTACH {sql_path(dst)} AS {alias}")
+                try:
+                    self._cur.execute(f'COPY FROM DATABASE "{self._src}" TO {alias}')
+                    self._cur.execute("COMMIT")
+                except BaseException:
+                    with suppress(duckdb.Error):
+                        self._cur.execute("ROLLBACK")
+                    raise
+                finally:
+                    self._cur.execute(f"DETACH {alias}")
         finally:
-            cur.execute(f"DETACH {alias}")
-    finally:
-        cur.close()
-    return count_file(dst)
+            self._cur.close()
+        return count_file(dst)
+
+    def close(self) -> None:
+        """Suelta la instantánea (cerrar el cursor deshace su transacción); repetible."""
+        self._cur.close()
+
+
+def copy_db_hot(con, lock, dst: Path) -> dict[str, int]:
+    """Copia coherente desde la conexión abierta del proceso dueño (`HotCopy`, de una vez)."""
+    return HotCopy(con, lock).write(dst)
 
 
 def copy_db_cold(src: Path, dst: Path) -> dict[str, int]:
@@ -154,11 +191,14 @@ def copy_leaders_snapshot(data_dir: Path, dst: Path, wait_s: float = LEADERS_WAI
     return count_file(dst)
 
 
-def copy_db(name: str, data_dir: Path, dst: Path, live: tuple | None, *,
+def copy_db(name: str, data_dir: Path, dst: Path, live: tuple | HotCopy | None, *,
             leaders_wait_s: float = LEADERS_WAIT_S,
             sleep: Callable[[float], None] = time.sleep) -> tuple[dict[str, int], str] | None:
     """(filas por tabla, camino) de una base; None si no existe en este equipo. En uso sin forma
-    de pedírsela a su dueño (`DbBusy`), o dañada → BackupError con el motivo."""
+    de pedírsela a su dueño (`DbBusy`), o dañada → BackupError con el motivo. `live`: (conexión,
+    cerrojo) de la base abierta por este proceso, o su instantánea ya fijada (`HotCopy`)."""
+    if isinstance(live, HotCopy):
+        return live.write(dst), HOT
     if live is not None:
         return copy_db_hot(*live, dst), HOT
     src = data_dir / DBS.get(name, name)   # las mesas aparte no están en DBS: `data/<nombre>`
