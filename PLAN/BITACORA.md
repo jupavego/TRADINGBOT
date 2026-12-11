@@ -5151,7 +5151,8 @@ pm run build.
 - **Pruebas:** Gate por la cola (`20261211-143329`): **verde**, 5 088 pasan, 0 fallan y 37 omitidas. Pasada con los datos de la portátil, escribiendo fuera del proyecto: T178 y T135 salen y las miradas de T187–T189 quedan programadas. Pantalla de la Biblioteca comprobada en el navegador con una mirada inventada. Simulacro en vivo: orquestador en «error» y sala 7 del mapa en rojo; la pasada siguiente lo quitó.
 - **Después, al traer `main`:** el PR #430 midió la nulidad de la medida de T187–T189 (no pasa) y el vigía pasó a solo avisar. El informe de cada mirada pregunta ahora por **toda** regla que pase sin adoptarse, no solo por T188, y avisa de que `EIM_ASYM_ADOPT=1` las adopta todas a la vez.
 - **Abierto:** BACKLOG T202 (2)–(4). El (2) da una falsa alarma en `juanpablo-cpu` desde el lunes 2026-12-14.
-- **En curso:** la rama `claude/t202-cierres-fecha`, lista para PR.
+- **Gate con `main` dentro** (`20261211-183117`, sobre `2b9d333`): **verde**, 5 107 pasan, 0 fallan y 37 omitidas.
+- **En curso:** la rama `claude/t202-cierres-fecha`, en PR.
 - **Siguiente paso:** fusionar y comprobar en los dos equipos `python -m eim.operation.closings status`; con los tres informes escritos, T202 pasa a ☑.
 ## 2026-12-11 · laptop-i6pf9ovp-fce8d9 · T187–T189 — la medida que decide no pasa su nulidad: el vigía solo avisa
 
