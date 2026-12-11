@@ -144,7 +144,7 @@ class HotCopy:
                 finally:
                     self._cur.execute(f"DETACH {alias}")
         finally:
-            self.close()
+            self._cur.close()
         return count_file(dst)
 
     def close(self) -> None:
