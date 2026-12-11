@@ -5097,3 +5097,22 @@ pm run build.
 - **Abierto:** BACKLOG T201 (2026-12-10). `juanpablo-cpu` vuelve a traer `main` (`sync_main` y `despliegue` en verde en su foto): el condicionante de T197 parece cumplido.
 - **En curso:** la rama `claude/t201-gate-programado`, con PR abierto y sin fusionar. `main` avanzó a 9c55e25 después del gate; ya está en la rama.
 - **Siguiente paso:** fusionar `claude/priority-salida` y después T201; ver la primera corrida nocturna en `juanpablo-cpu` y cerrar.
+
+## 2026-12-11 02:18 UTC · laptop-i6pf9ovp-fce8d9 · Las 5 posiciones fantasma de T142 que quedaban en la portátil
+
+- **Hecho:** reconciliadas con `recalculo`, con permiso del usuario, las 5 operaciones congeladas desde el 2026-11-05 16:33 UTC. Son el fallo de T142: un escalón guardado a las 16:30 sin las velas de 1 min de su vela, cuando la operación ya había cerrado entre las 16:17 y las 16:22. El arreglo del 6-nov evita casos nuevos, pero no libera los anteriores, y la reconciliación de aquel día se hizo solo en `juanpablo-cpu`: `paper_protection` no viaja entre equipos (`NOT_SHARED` en `v2/eim/data/share_spec.py`).
+
+  | Perfil | Operación (`BTCUSDT:15m:…`) | Cierre (SLD, 2026-11-05) |
+  |---|---|---|
+  | Moderado | `1793892600000:base_retroceso` | 76 197,9 |
+  | Moderado | `1793893500000:base_tendencia` | 76 733,4 |
+  | Moderado | `1793895300000:ind_bb_reversion` | 76 573,4 |
+  | Agresivo | `1793895300000:contra_sintesis` | 76 545,5 |
+  | Agresivo | `1793895300000:ind_bb_reversion` | 76 545,5 |
+
+- **Efecto (SIMULADO):** el flotante de esas posiciones, limitado a su margen, restaba 3 884,88 USDT en el panel. Moderado pasa de −28,16 % a −3,88 % (capital realizado −556,38 → −388,47 USDT) y Agresivo de −29,57 % a −12,98 % (−1 331,28 → −1 297,51). Conservador y PPP, igual. El resultado oficial (T144) no cambia: 1 195 operaciones y −3 954,42 USDT. En la vista de Moderado los rechazos por `cupo` bajan de 21 a 2. Entre las 00:28 y las 02:13 UTC el libro fijo sumó 37 filas, todas `retro`; 26 cerraron el 21 y 22 de octubre, antes de la congelación, y no se ha comprobado de dónde viene cada una.
+- **Archivos:** solo esta entrada. Copia previa de `paper.duckdb` en `v2/backups/pre-reconciliacion_20261211/` (SHA-256 `30bff2609ce67e40…`, verificada al abrirla): sale de la copia diaria de las 00:01 UTC, interrumpida después, y contiene los datos de antes de reconciliar.
+- **Pruebas:** no hay cambio de código. Comprobado por la API a las 02:13 UTC: las 5 «cerrada» en el diario, ninguna posición inconsistente en el panel y ninguna congelada nueva.
+- **Abierto:** (1) quedan 4 congeladas con el motivo «la operación guardada no aparece al recalcular»: `escenario_rango` del 3-dic en Moderado, Agresivo y PPP, y `agente_price_action` del 27-nov en Moderado. No ocupan posición ni capital, pero mantienen sus avisos críticos. Las 3 primeras vienen de que la puesta al día (T182) sustituyó por `backtest` un contexto `vivo` importado; su arreglo no las libera, hay que reconciliarlas. (2) `v2/eim/operation/distortions.py` no recoge la distorsión de este equipo (2026-11-05 16:33 → 2026-12-11 02:04 UTC), que afecta a sus informes semanales. (3) La copia diaria del 11-dic se interrumpió tres veces por reinicios de la API.
+- **En curso:** las ramas `claude/vivo-no-se-pisa` (el arreglo de la puesta al día) y `claude/bitacora-reconciliacion` (esta entrada), y una sesión que investiga la copia diaria.
+- **Siguiente paso:** fusionar `claude/vivo-no-se-pisa` y, con permiso del usuario, reconciliar las 4 que quedan.
