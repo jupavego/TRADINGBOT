@@ -4,8 +4,8 @@ El `submit` que coge `runner.lock` se queda de ejecutor y vacía la cola entera,
 que corre después cuelga de su árbol y el registro de consumo lo veía con su orden: el 9-nov
 `t143-maker` (6,8 GB) salió como `submit --name gate-t143-final`, que había terminado a las
 10:38. Aquí se cruza la hora de cada muestra con `data/jobs/log`: si el árbol es el de un
-ejecutor (la orden de `eim.operation.jobs … submit` y al menos un hijo) y en ese instante corría
-un trabajo, el árbol lleva su nombre e id. Solo lee; nada sale del equipo.
+ejecutor (la orden de `eim.operation.jobs … submit` o `gate` y al menos un hijo) y en ese
+instante corría un trabajo, el árbol lleva su nombre e id. Solo lee; nada sale del equipo.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from eim.operation.usage_foreign import clean_command
 
-EXECUTOR = re.compile(r"eim\.operation\.jobs\b.*\bsubmit\b")
+EXECUTOR = re.compile(r"eim\.operation\.jobs\b.*\b(submit|gate)\b")
 _ENDS = {"termina", "reencolado_por_memoria", "interrumpido", "cancelado_por_memoria"}
 
 

@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-09T16:38:35",
+ "generated": "2026-12-10T19:56:43",
  "phases": [
   {
    "n": 0,
@@ -3160,10 +3160,29 @@ window.EIM_STATUS = {
     "T126",
     "T127"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T201.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "progress",
+   "notes": "**Construida 2026-12-10 (portátil, rama `claude/t201-gate-programado`, sin fusionar).** `python -m eim.operation.jobs gate` (`v2/eim/operation/jobs_gate.py`) encola `ruff` y toda la suite en 5 trozos, repite el que cae tras una pausa y da un veredicto: verde, rojo o incompleto (`data/jobs/gate/<corrida>.json`). El orquestador lo lanza solo cada noche en `juanpablo-cpu`, de 04:00 a 10:00 UTC (`orch_schedule.py`, fila `gate_nocturno`); simulacro visto en rojo en el mapa. Gate del 2026-12-10: 5 028 pasan y **1 roja ajena**, la de `priority run batch` que ya falla en `main` y está arreglada en `claude/priority-salida`. T116 ya se había cerrado a mano. Falta fusionar, gate verde y ver la primera noche en `juanpablo-cpu`.",
    "effort": "bajo",
-   "phase": 32
+   "phase": 32,
+   "where": [
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Tras fusionar T201: ver la primera corrida nocturna (04:00–10:00 UTC), fila «Gate nocturno por trozos» de su foto del orquestador, y cerrar T201",
+     "when": "tras fusionar"
+    }
+   ],
+   "track": {
+    "start": "2026-12-10T23:00Z",
+    "end": null,
+    "milestone": null,
+    "progress": "Construida y probada en la portátil; falta fusionar, el gate verde (la roja es de main) y la primera noche en juanpablo-cpu",
+    "requires": [
+     "PC encendido",
+     "icono de la bandeja en marcha"
+    ],
+    "machine": "juanpablo-cpu",
+    "needs": "Fusionar claude/priority-salida (arregla la prueba roja de main) y T201; la noche siguiente corre sola"
+   }
   },
   {
    "id": "T202",

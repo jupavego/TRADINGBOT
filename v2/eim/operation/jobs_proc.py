@@ -26,6 +26,13 @@ _EXTENDED_LIMITS, _PID_LIST = 9, 3
 _SUSPEND_RESUME = 0x0800
 
 
+def console_python() -> str:
+    """El Python del EIM, con consola: el icono lanza todo con `pythonw.exe`, sin salida."""
+    p = Path(sys.executable)
+    q = p.with_name("python.exe")
+    return str(q) if p.name.lower() == "pythonw.exe" and q.exists() else sys.executable
+
+
 class _BasicLimits(ctypes.Structure):
     _fields_ = [("PerProcessUserTimeLimit", ctypes.c_longlong),
                 ("PerJobUserTimeLimit", ctypes.c_longlong), ("LimitFlags", wintypes.DWORD),
