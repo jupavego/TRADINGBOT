@@ -5066,3 +5066,34 @@ pm run build.
 - **En curso:** nada.
 - **Siguiente paso:** fusionar `claude/priority-salida` (con el sí del usuario; reinicia la API en los dos equipos).
 
+## 2026-12-10 · claude-code · La API en bucle de reinicios: índice de `obs.duckdb` dañado
+
+- **Hecho:** la API moría sin traza 15–100 s después de cada arranque (72 reinicios en el día, 66 por este aborto; sin ciclos entre las 14:43 y las 21:30 UTC). Los abortos del Visor de eventos caen todos en `_duckdb.pyd`, mismo desplazamiento. Reproducido sobre una copia: muere en el `COMMIT` del indexador al hacer `INSERT OR REPLACE` en `decisions`; el FATAL de las 13:59 UTC («Failed to delete all rows from index. Only deleted 0 out of 209 rows») era el mismo daño. Los 9 197 parquet estaban bien. De dónde viene el daño no está probado: lo más probable, los cierres forzados del 9-dic con WAL pendiente.
+  (1) **Datos:** base rehecha con índices nuevos y las 10 tablas con hash idéntico al original; puesta en marcha a las 21:25 UTC. La dañada queda en `data/obs/obs.duckdb.corrupto-20261210`.
+  (2) **Código:** `PassGuard` anota en disco cada pasada a medias; tras un FATAL o tres pasadas seguidas sin terminar, el arranque rehace la base en un subproceso antes de abrirla. Con la base dañada de hoy: tres muertes y al cuarto arranque, reparada en 49 s.
+- **Archivos:** `v2/eim/observability/{repair (nuevo),indexer}.py`, `v2/eim/api/obs.py`, `v2/tests/observability/test_repair.py` (nuevo), `v2/docs/RUNBOOK.md` §22, `PLAN/BACKLOG.md`.
+- **Pruebas:** 11 nuevas en `test_repair.py`; ruff limpio. Gate por la cola (`20261210-214427-gate-obs-indice-6db4`): 5 002 pasadas, 37 omitidas y **1 roja ajena a esta rama**, `test_priority.py::test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios`: cae igual en `main` (8eb9411) y está en BACKLOG desde el 9-dic. En vivo con la base rehecha (código aún sin la protección): 69 ciclos seguidos sin fallos y ningún reinicio entre las 21:30 y las 22:52 UTC.
+- **Abierto:** BACKLOG 2026-12-10 (1)–(5).
+- **En curso:** la rama `claude/obs-indice-danado`, con PR abierto y sin fusionar.
+- **Siguiente paso:** fusionarla (el despliegue automático reinicia la API).
+
+## 2026-12-10 · claude-code · Eventos repetidos en cada arranque y experiencia compartida parada
+
+- **Hecho:** (1) **Eventos.** `params_fingerprint` firma el volcado JSON del perfil, y `families` es un `frozenset`: su orden cambia con la semilla de hash de cada proceso. Cada arranque de la API daba otra huella a los cuatro perfiles, otro `event_id` a cada decisión del bróker simulado y, con él, una copia entera del libro (53 000 líneas, 56 MB; 0 `event_id` en común entre los pid 26476 y 25968 sobre 52 496 decisiones iguales). De los 1 388 165 eventos de la base, 931 711 (67 %) son de `paper.broker`. Ahora `families` se vuelca ordenado; al arrancar el emisor le pregunta a la base qué tiene ya (≈ 2,5 s) y no emite lo anterior a la retención de 30 días (la mitad de lo que reescribía). Si la base no responde, emite como antes.
+  (2) **Compartir.** Apartado el `shallow.lock` huérfano del 8-dic: la descarga de `juanpablo-cpu` pasó de la foto del 8-dic a la del 10-dic. `GitTransport` quita solo los candados internos de git de más de 15 min.
+- **De paso:** la misma huella inestable hacía que las fotos auditables (T118) dieran por distinta la versión de los perfiles en cada arranque.
+- **Transición:** la huella nueva es otra, así que el primer arranque con este código reemite una vez los últimos 30 días (≈ 30 000 eventos); del segundo en adelante, nada. Las copias ya guardadas no se borran: caducan por la purga de 30 días y el spool por la de 7.
+- **Archivos:** `v2/eim/paper/{params,authority_obs}.py`, `v2/eim/observability/store.py`, `v2/eim/api/main.py`, `v2/eim/data/share_git.py`, `v2/tests/observability/test_authority_e2e.py`, `v2/tests/share/test_git.py`, `v2/docs/RUNBOOK.md` §23, `PLAN/BACKLOG.md`.
+- **Pruebas:** 10 casos nuevos (5 de eventos, 5 de candados); sin el arreglo fallan el de la huella y los cuatro de candados viejos. Ruff limpio. Gate por la cola (`20261210-234350-gate-eventos-4203`): 5 012 pasadas, 37 omitidas y **1 roja ajena a esta rama**, `test_priority.py::test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios` (la misma de la entrada anterior). En vivo: la API importó a las 23:53 UTC la foto de hoy de `juanpablo-cpu` y exportó la suya a las 00:15.
+- **Abierto:** BACKLOG 2026-12-10 (2), (3) y (5).
+- **En curso:** la rama `claude/eventos-duplicados`.
+- **Siguiente paso:** fusionarla y mirar, tras el segundo arranque con ella, que el spool deja de crecer por arranque.
+
+## 2026-12-10 · T201 — gate por trozos y nocturno (◐)
+
+- **Hecho:** `python -m eim.operation.jobs gate` encola `ruff` y las pruebas en 5 trozos, repite una vez el que falle tras una pausa o pierda su ejecutor y da un veredicto (verde 0, rojo 1, incompleto 3) en `data/jobs/gate/<corrida>.json`. Nunca es verde un trozo sin recuento de pruebas ni una corrida en la que el código cambió. El orquestador lanza él mismo las filas con `launched` a su hora (`orch_schedule.py`): `gate_nocturno`, de 04:00 a 10:00 UTC y solo en `juanpablo-cpu` (la portátil está apagada de 00:00 a 13:00 UTC). Lo planeado ya no avisa «no corrió» el día que se estrena. T116 no necesitaba nada: se cerró a mano el 30-nov.
+- **Archivos:** `v2/eim/operation/{jobs_gate,orch_schedule}.py` (nuevos), `v2/eim/operation/{jobs,jobs_proc,orch_cli,orch_registry,orchestrator,deploy_drill,usage_jobs}.py`, `v2/tests/operation/{test_t201_gate (nuevo),test_t205_orchestrator}.py`, `CLAUDE.md`, `v2/docs/OPERACION.md`, `PLAN/{T201,STATUS,CONDICIONANTES,ESTADO_PROYECTO,BACKLOG,BITACORA}.md`.
+- **Pruebas:** 26 nuevas en `test_t201_gate.py`. Gate con el propio comando (`20261210-232322`, sobre 659c474 más estos cambios): **rojo**, 5 028 pasan, 37 omitidas y 1 falla, `test_priority::test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios`, la misma que ya falla en `main`. Esa prueba pasa por la cola en `claude/priority-salida`. Simulacro en vivo: mapa en rojo y quitado por la pasada siguiente. Cancelación en vivo: «incompleto», código 3.
+- **Abierto:** BACKLOG T201 (2026-12-10). `juanpablo-cpu` vuelve a traer `main` (`sync_main` y `despliegue` en verde en su foto): el condicionante de T197 parece cumplido.
+- **En curso:** la rama `claude/t201-gate-programado`, con PR abierto y sin fusionar. `main` avanzó a 9c55e25 después del gate; ya está en la rama.
+- **Siguiente paso:** fusionar `claude/priority-salida` y después T201; ver la primera corrida nocturna en `juanpablo-cpu` y cerrar.

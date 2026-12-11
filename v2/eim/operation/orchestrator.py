@@ -137,7 +137,9 @@ def worst(items: list[dict]) -> str:
 # --- respuesta ------------------------------------------------------------------------------
 def default_launcher(e: Entry, cmd: tuple[str, ...], root: Path) -> bool:
     """Lanza sin esperar: lo pesado por la cola de trabajos (IDLE, de uno en uno); resto en lote."""
-    if e.heavy:
+    if e.queued:                                          # encola ella misma sus trabajos
+        argv = list(cmd)
+    elif e.heavy:
         argv = [sys.executable, "-m", "eim.operation.jobs", "--data-dir", "data", "submit",
                 "--name", f"orq-{e.id}", "--cwd", str(root), "--", *cmd]
     else:
@@ -208,7 +210,8 @@ def evaluate(data_dir: Path, root: Path, machine: str, now_ms: int,
              launcher: Launcher = default_launcher) -> dict:
     """Juzga todos los automatismos y, si `act`, responde. Devuelve la foto del estado."""
     first = _read_json(data_dir / SEEN)
-    first.update({e.id: now_ms for e in entries if e.id not in first})
+    # Lo planeado cuenta desde que deja de serlo: al estrenarse no se le exige la hora pasada.
+    first.update({e.id: now_ms for e in entries if e.id not in first or e.state == "planeado"})
     _write_json(data_dir / SEEN, first)
     marks = J.read_marks(data_dir)
     by_id = {e.id: e for e in entries}

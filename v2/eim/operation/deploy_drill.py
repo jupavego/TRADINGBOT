@@ -66,17 +66,9 @@ def simulate(machine: str) -> tuple[dict, dict]:
 
 def drill(data_dir: Path, root: Path, machine: str) -> dict:
     """Suma el ítem simulado a la foto real del orquestador y late en el mapa."""
-    from eim.operation import orchestrator as orc
+    from eim.operation.orch_cli import show_drill
     out, item = simulate(machine)
-    st = orc._read_json(data_dir / orc.STATE)
-    if st.get("items"):
-        st["items"] = [i for i in st["items"] if i.get("id") != item["id"]] + [item]
-        st["level"], st["drill"] = orc.worst(st["items"]), True
-        orc._write_json(data_dir / orc.STATE, st)
-        try:
-            orc.beat(st)
-        except Exception:                      # noqa: BLE001 — el simulacro no tumba nada
-            pass
+    shown = show_drill(data_dir, item)
     return {"at": J.now_ms(), "deploy_status": out["status"], "orchestrator_level":
             item["level"], "orchestrator_reason": item["reason_es"],
-            "message": out["message"], "shown": bool(st.get("items"))}
+            "message": out["message"], "shown": shown}

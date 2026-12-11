@@ -1,7 +1,8 @@
 """Cola de trabajos pesados (T127, entregable 2). Ejecuta un trabajo a la vez y solo con margen,
 lo pausa si la captura HFT sufre y lo reanuda cuando se recupera.
 
-    python -m eim.operation.jobs submit --name gate -- python -m pytest -q
+    python -m eim.operation.jobs submit --name lento -- python -m eim.algo
+    python -m eim.operation.jobs gate              # el gate entero, en trozos (T201)
     python -m eim.operation.jobs list
     python -m eim.operation.jobs cancel <id>
 
@@ -34,6 +35,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from eim.operation import jobs_gate
 from eim.operation import jobs_memory as mem
 from eim.operation.jobs_monitor import (  # noqa: F401 - reexportados: la cola se usa desde aquí
     ADMIT_CPU,
@@ -222,8 +224,8 @@ def submit(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str = "ba
            say: Callable[[str], None] = _say, retry_paused: int = 0,
            resume_after_s: float = RESUME_AFTER_S) -> int:
     for attempt in range(retry_paused + 1):
-        rc, j = _submit_once(data_dir, name, cmd, cwd, tier, min_ram_mb, monitor, poll_s, say,
-                             resume_after_s)
+        rc, j = submit_once(data_dir, name, cmd, cwd, tier, min_ram_mb, monitor, poll_s, say,
+                            resume_after_s)
         if rc == 0 or j is None or not j.pauses or attempt == retry_paused:
             return rc
         say(f"{name} falló tras {j.pauses} pausa(s) de la cola ({j.paused_s:.0f} s congelado): "
@@ -231,9 +233,10 @@ def submit(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str = "ba
     return rc
 
 
-def _submit_once(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str,
-                 min_ram_mb: int, monitor: Monitor | None, poll_s: float,
-                 say: Callable[[str], None], resume_after_s: float) -> tuple[int, Job | None]:
+def submit_once(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str = "batch",
+                min_ram_mb: int = 0, monitor: Monitor | None = None, poll_s: float = POLL_S,
+                say: Callable[[str], None] = _say,
+                resume_after_s: float = RESUME_AFTER_S) -> tuple[int, Job | None]:
     store = Store(data_dir)
     store.prune(time.time())
     job = store.new(name, cmd, cwd, tier, min_ram_mb)
@@ -268,10 +271,13 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--retry-paused", type=int, default=0,
                    help="repite hasta N veces si falla tras una pausa (el gate: 1)")
     s.add_argument("command", nargs=argparse.REMAINDER, help="-- orden y argumentos")
+    jobs_gate.add_arguments(sub.add_parser("gate", help="el gate entero, con un veredicto"))
     sub.add_parser("list", help="trabajos recientes")
     c = sub.add_parser("cancel", help="cancela un trabajo en cola o en marcha")
     c.add_argument("id")
     a = ap.parse_args(argv)
+    if a.cmd == "gate":
+        return jobs_gate.run_cli(a)
     store = Store(Path(a.data_dir))
     if a.cmd == "submit":
         cmd = a.command[1:] if a.command[:1] == ["--"] else a.command

@@ -13,6 +13,7 @@ Comandos desde `v2/`. `API=http://127.0.0.1:8000`. Todo POST lleva `X-EIM-Confir
 | Kill-switch activado solo | `kill_switch` (crítica) | §4 |
 | Base dañada o borrada | API no arranca, error DuckDB | §5 |
 | El proceso muere o se cuelga | `proceso_reiniciado` en el registro | §6 |
+| La API muere en bucle a los segundos de arrancar, sin traza | `proceso_reiniciado` con código `3221226505` | §22 |
 | Agentes degradados / plan vetado | `agentes_degradados`, vetos en «Plan» | §7 |
 | Copia diaria fallida | `copia_seguridad` | §8 |
 | Tablero de líderes viejo / `smart_money` sin datos | «Tablero viejo» en «Líderes», aviso «Líderes: servicio reiniciado» | §10 |
@@ -552,3 +553,23 @@ Con Windows Terminal como consola predeterminada (Windows 11), una tarea program
 - **Tareas ya registradas:** `powershell -ExecutionPolicy Bypass -File v2\scripts\ocultar_ventanas_tareas.ps1` (con `-Simular` para ver antes qué cambiaría). Solo cambia la acción; disparadores, ajustes y usuario se quedan. Corrige además rutas que apunten a una ubicación vieja de la carpeta. Registro en `data/operation/logs/ocultar_ventanas.log`. Hay que correrlo una vez en cada equipo.
 - **Ventanas que se abren y se cierran en un instante (segunda causa):** un proceso sin consola (`pythonw`, como la pasada del orquestador que lanza el icono cada 5 min, o uno lanzado con `DETACHED_PROCESS`) que lanza `git`, `python` o `powershell` le hace abrir a cada uno su propia ventana. Todo el código que lanza procesos usa `eim/operation/nowindow.py` (`creationflags=no_window_flags()`): `CREATE_NO_WINDOW` cuando el proceso no tiene consola y 0 cuando la tiene, así que en una terminal se sigue viendo la salida. Todo lanzamiento nuevo de procesos debe usarlo y, si no captura la salida del hijo, pasarle `stdout=sys.__stdout__`: con `CREATE_NO_WINDOW` y sin eso, lo que el hijo imprime se pierde (le pasó a `priority run`).
 - **No cerrar la pestaña si aparece:** cerrarla mata la pasada en curso de esa tarea (vigilante, colector…). Si sigue saliendo alguna después del arreglo, mira en el Programador de tareas cuál conserva `powershell.exe` como programa.
+
+## 22. La API muere en bucle con código 3221226505 (2026-12-10)
+`3221226505` es `0xC0000409`: un aborto nativo. No deja traza de Python ni lo ve `faulthandler`; el
+módulo culpable sale en el Visor de eventos (Aplicación, «Application Error»). Si es
+`_duckdb…pyd`, hay dos causas conocidas:
+
+- **Índice de `obs.duckdb` dañado** (2026-12-10). Señal previa en `vigilante.err.log`: «Failed to
+  delete all rows from index». Se repara **solo** en el arranque siguiente al FATAL, o al cuarto
+  si tres pasadas seguidas del indexador mueren a medias; lo dice el registro con «observatorio:
+  obs.duckdb con el índice dañado: rehecha». A mano, con la API parada:
+  `python -m eim.observability.repair data/obs/obs.duckdb`. No se pierde ninguna fila y la dañada
+  queda al lado como `obs.duckdb.corrupto-<sello>` (bórrala cuando ya no la quieras: pesa 1–2 GB).
+- **Un parquet truncado** tras un apagón (2026-11-19, 2026-12-07): aparta el `part-*.parquet` sin
+  pie `PAR1` renombrándolo a `corrupto-…`.
+
+## 23. «compartir: … .lock: File exists» (2026-12-10)
+La experiencia compartida falla en cada intento porque un `git` cortado a medias (apagón, plazo
+agotado) dejó su candado dentro de `data/share_repo/…/.git/`. Se quita **solo** en el siguiente
+intento en cuanto tiene más de 15 min (`LOCK_STALE_S`). A mano, sin ningún `git.exe` en marcha:
+borra ese `.lock` (solo el archivo que nombra el error).

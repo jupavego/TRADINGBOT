@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
+from eim.operation.jobs_proc import console_python
+
 HOSTS = ("laptop", "juanpablo-cpu", "todos")
 DAY = 86_400
 HOUR = 3_600
@@ -74,6 +76,8 @@ class Entry:
     rollback_command: tuple[str, ...] = ()  # se lanza una vez si se agotan los reintentos
     command: tuple[str, ...] = ()   # cómo relanzarlo (relativo a v2/)
     heavy: bool = False             # va por la cola de trabajos pesados (T126/T127): uno a la vez
+    queued: bool = False            # su orden ya encola sola (el gate): no se mete en la cola
+    launched: bool = False          # la lanza el orquestador a su hora (`orch_schedule.py`)
     restarts: bool = False          # reinicia/para/reconfigura servicios: respeta el freno de T31
     after: tuple[str, ...] = ()     # se lanza solo con estos en verde (orden entre dependientes)
     timeout_s: int = 6 * HOUR       # un inicio sin fin pasado esto = colgado
@@ -89,6 +93,10 @@ class Entry:
 def _ps(script: str, *args: str) -> tuple[str, ...]:
     return ("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
             "-File", f"scripts/{script}", *args)
+
+
+def _py(*args: str) -> tuple[str, ...]:
+    return (console_python(), "-m", *args)
 
 
 def _log(name: str) -> Probe:
@@ -210,6 +218,15 @@ REGISTRY: tuple[Entry, ...] = (
           timeout_s=HOUR,
           notes="Lo lanza `sincronizar_main.ps1` en cada vuelta del icono; el propio despliegue "
                 "reintenta una vez por commit. Simulacro: `python -m eim.operation.deploy drill`."),
+    Entry("gate_nocturno", "Gate nocturno por trozos", "T201", "juanpablo-cpu",
+          Trigger("daily", at="04:00", grace_s=6 * HOUR), Probe("journal"),
+          Probe("json_at", "data/operation/gate.json"),
+          check="gate verde: `ruff` y todos los trozos de las pruebas, con su recuento, sobre un "
+                "mismo commit (`data/operation/gate.json`; detalle en `data/jobs/gate/`)",
+          retries=1, command=_py("eim.operation.jobs", "gate", "--scheduled"),
+          heavy=True, queued=True, launched=True,
+          notes="De 04:00 a 10:00 UTC, en `juanpablo-cpu`: la portátil está apagada a esa hora. "
+                "Simulacro: `python -m eim.operation.jobs gate --drill`."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
     _planned("reinicio_escalonado", "Reinicio completo y escalonado", "T198",
              "todos los servicios vuelven a latir en orden, en ventana tranquila",
@@ -220,8 +237,6 @@ REGISTRY: tuple[Entry, ...] = (
     _planned("autochequeo", "Autochequeo tras cada encendido", "T200",
              "API, bróker, cantera y vigías responden tras arrancar",
              event="tras cada encendido", after=("reinicio_escalonado", "config_equipo")),
-    _planned("gate_programado", "Gate troceado y programado", "T201",
-             "veredicto del gate verde por trozos", at="04:00", heavy=True),
     _planned("cierres_fecha", "Cierres por fecha con informe", "T202",
              "cada fecha de cierre deja su informe escrito", at="00:30"),
     _planned("hoja_ruta_sola", "Hoja de ruta y condicionantes solos", "T203",
