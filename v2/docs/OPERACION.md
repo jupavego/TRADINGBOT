@@ -124,20 +124,24 @@ base, camino y segundos de cada copia, bases ausentes y commit de git. Las velas
 **Cada base por su camino** (`eim/data/backup_dbs.py`):
 | Base | En marcha la tiene | Copia en caliente |
 |---|---|---|
-| `reports.duckdb` | la API | su conexión, entre dos ciclos de operación (coherente con el estado del servicio) |
+| `reports.duckdb` | la API | su conexión: la instantánea se fija entre dos ciclos (coherente con el estado del servicio) y se vuelca con el ciclo en marcha |
 | `paper.duckdb`, `obs.duckdb` | la API | su conexión, sin frenar el ciclo |
 | `leaders.duckdb` | el servicio de líderes | se le pide una instantánea (`eim/data/leader_snapshot.py`: un archivo `data/leaders/snapshot_request-<t>.json` por pedido, atendidos en orden; la hace en una tarea aparte, sin parar la captura ni su bucle) |
 
-Si nadie la usa, cada base se copia **en frío**. La copia en caliente es una sola sentencia
-`COPY FROM DATABASE` en un cursor propio: una transacción, coherente aunque los escritores sigan
-(no se les retiene el cerrojo). Una base **en uso que no se puede pedir** (servicio de líderes
-colgado, API caída con la base retenida) o dañada **no rompe la copia**: queda *ausente con motivo*
+Si nadie la usa, cada base se copia **en frío**. La copia en caliente (`HotCopy`) va en un cursor
+propio y en dos tiempos: fijar la instantánea (una transacción, inmediato) y volcarla con
+`COPY FROM DATABASE`, coherente aunque los escritores sigan (no se les retiene el cerrojo). Hay
+**una copia en caliente a la vez** por proceso: la diaria, la previa a una importación y la de una
+exportación comparten el tope de memoria de DuckDB y el disco. Una base **en uso que no se puede pedir** (servicio de líderes
+colgado, API caída con la base retenida), dañada o que falla al copiarse **no rompe la copia**: queda *ausente con motivo*
 en el manifiesto (`absent`), la copia sale como «incompleta» y `verify` la distingue de una copia
 dañada (salida 2 = íntegra pero incompleta; 1 = dañada).
 
 - **Automática:** con el servicio de operación, una copia por día UTC en `EIM_BACKUP_DIR`, en un hilo
-  aparte: el ciclo solo espera el tramo de `reports.duckdb` + estado (`held_s` en el manifiesto y en
-  el registro `copia_seguridad`). Si falla, alerta `copia_seguridad` (una vez) y se reintenta cada
+  aparte: el ciclo solo espera a que se fije la instantánea de `reports.duckdb` y se copie el
+  estado (`held_s` en el manifiesto y en el registro `copia_seguridad`; **más de unos segundos es
+  un fallo**). Hasta el 2026-12-11 esperaba todo el volcado: 152 s el día 10 y, el 11, más de 900,
+  con lo que el vigilante mató la API. Si falla, alerta `copia_seguridad` (una vez) y se reintenta cada
   hora sin detener la operación; si sale incompleta, alerta «Copia de seguridad incompleta» con el
   motivo y no se repite ese día (corregir y lanzar `create` a mano).
 - **A demanda:** `python -m eim.data.backup create [--with-market]` o `POST /v2/backup` (cabecera
@@ -284,7 +288,10 @@ sincronización en vivo ni autenticación entre colaboradores. Nunca pongas una 
 la carpeta compartida: solo viajan Parquet + `manifest.json` (SHA-256 por archivo, commit, esquema).
 En modo automático, la unión retiene la base mientras dura: medido (T117) con datos reales, ~10 s en
 `leaders.duckdb` aunque no llegue nada nuevo y ~30 s con ~140 000 filas nuevas (la captura espera; el
-bucle sigue). Si un equipo trae mucho historial de golpe (su primera mezcla), aplícalo a mano.
+bucle sigue). Cada conflicto se apunta en `share_conflicts` **una vez** por versión de la fila ajena:
+apuntarlos todos en cada importación los llevó, del 2026-11-28 al 12-11, al 88 % de `paper.duckdb` y al
+78 % de `reports.duckdb`. La importación quita antes los repetidos que encuentre (`prune_conflicts`;
+cuántos hubo cada vez sigue en `import_log`). Si un equipo trae mucho historial de golpe (su primera mezcla), aplícalo a mano.
 
 **Rutina de cada colaborador (T117).**
 - *Una vez por equipo:* alias `--machine` **distinto** del de los demás y fijo para siempre. Antes del
