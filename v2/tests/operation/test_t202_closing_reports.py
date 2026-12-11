@@ -126,9 +126,19 @@ def test_t187_reports_the_look_and_asks_only_what_is_for_the_user(v2, monkeypatc
     asym_case(v2, {"0": look("2026-12-17T00:40:00", t188="PASA", t189_15m="PASA")}, "t189_15m")
     rep = B.asym_look(0, v2, 0)
     assert "T188 pasa su pre-registro" in rep.decision
-    assert "T189_15M adoptada sola" in "\n".join(rep.lines)
-    assert ("T189_15M** se adoptó sola" in rep.decision) is not usable
+    assert "T189_15M está adoptada" in "\n".join(rep.lines)
+    assert ("T189_15M** ya está adoptada" in rep.decision) is not usable
     assert ("no tiene nulidad pasada" in rep.decision) is not usable
+    assert "EIM_ASYM_ADOPT" not in rep.decision                  # T188 no la mueve ese interruptor
+
+
+@pytest.mark.parametrize("rule", asym.VERDICT_RULES)
+def test_t187_asks_about_every_rule_that_passes_and_nobody_adopted(v2, rule):
+    """Desde el 2026-12-11 el vigía solo avisa: lo que pasa y no se adoptó es una ◆."""
+    asym_case(v2, {"0": look("2026-12-17T00:40:00", **{rule: "PASA"})})
+    rep = B.asym_look(0, v2, 0)
+    assert f"**{rule.upper()} pasa su pre-registro**" in rep.decision
+    assert ("EIM_ASYM_ADOPT=1" in rep.decision) is (rule in asym.AUTO_RULES)
 
 
 def test_t187_does_not_ask_twice_for_what_an_earlier_look_decided(v2, monkeypatch):

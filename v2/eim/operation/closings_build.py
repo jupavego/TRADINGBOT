@@ -159,16 +159,21 @@ def asym_look(k: int, root: Path, now: int) -> Report:
     lines += [f"- {r.upper()} ya estaba decidida en la mirada {j + 1} "
               f"({looks[str(j)]['results'][r]['state']}) y no se revisa."
               for r, j in sorted(firm.items()) if j < k]
-    lines += [f"- {r.upper()} adoptada sola, desde el {iso(v['from_ms'])}."
+    lines += [f"- {r.upper()} está adoptada desde el {iso(v['from_ms'])}."
               for r, v in sorted(adopted.items()) if firm.get(r, k) <= k]
-    ask = [f"**{r.upper()} pasa su pre-registro** y no se adopta sola: ¿se adopta?"
-           for r in asym.USER_RULES if r in new and res[r]["state"] == PASS]
-    mine = sorted(r.upper() for r in adopted if r in new)
+    passed = [r for r in asym.VERDICT_RULES if r in new and res[r]["state"] == PASS]
+    waiting = [r for r in passed if r not in adopted]
+    ask = [f"**{r.upper()} pasa su pre-registro** y el vigía solo avisa: ¿se adopta?"
+           for r in waiting]
+    mine = ", ".join(r.upper() for r in passed if r in adopted)
     if mine and not usable:
-        ask.append(f"**{', '.join(mine)}** se adoptó sola: ¿se mantiene mientras se mide?")
+        ask.append(f"**{mine}** ya está adoptada: ¿se mantiene?")
+    if any(r in asym.AUTO_RULES for r in waiting):
+        ask.append("Hoy no se puede adoptar una sola regla: `EIM_ASYM_ADOPT=1` adopta todas las "
+                   "de costo y riesgo que pasen.")
     if ask and not usable:
-        ask.append("La medida no tiene nulidad pasada, y según T216 así no sostiene una decisión: "
-                   "antes hay que medirla.")
+        ask.append("La medida no tiene nulidad pasada: según T216, que una regla pase no basta "
+                   "para adoptarla (`PLAN/notas/T187_nulidad.md`).")
     head = "; ".join(f"{s}: {', '.join(rs)}" for s, rs in sorted(by.items()))
     return Report(f"Mirada {k + 1} de la asimetría — {head}", tuple(lines),
                   {"look": k + 1, "states": {r: v.get("state") for r, v in res.items()},
