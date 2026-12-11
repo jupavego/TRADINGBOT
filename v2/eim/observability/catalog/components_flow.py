@@ -288,7 +288,7 @@ VALIDATION: tuple[Component, ...] = (
     c("paper.asymmetry", "paper", "validacion", "engine", "api", "T187", "Vigía de asimetría",
       "Cada hora compara cada operación viva con lo que habría dejado con las reglas de T187–T189 "
       "(pérdida acotada, una idea un riesgo, peso sin rasguños, corredor y entrada límite). Decide "
-      "solo en tres fechas fijas y adopta sola lo de costo y riesgo que pase.",
+      "solo en tres fechas fijas y avisa de lo que pase: adoptarlo lo decide el usuario.",
       cadence="cada hora", cadence_s=3600,
       consumes=(("paper.broker", "paper_trade"),), produces=("asymmetry",)),
     c("validation.direction", "validation", "validacion", "engine", "api", "T191",

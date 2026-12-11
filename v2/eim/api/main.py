@@ -286,7 +286,7 @@ def create_app(
         paper.hooks.add("calibracion", calib_watch.maybe_run, "forecast.calibration")
     app.state.calib_watch = calib_watch
     app.include_router(build_calibration_router(store, forecaster, calib_watch))
-    # T187–T189: vigía de asimetría cada hora (sombras, miradas fijas y adopción de la fase 3)
+    # T187–T189: vigía de asimetría cada hora (sombras y miradas fijas; avisa, no adopta)
     asym_watch = (AsymWatch(paper, cfg.data_dir, adopt=cfg.asym_adopt)
                   if source is None and cfg.paper else None)
     if asym_watch is not None:

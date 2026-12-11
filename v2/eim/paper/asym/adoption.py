@@ -2,10 +2,12 @@
 
 - `settle`: el primer veredicto de cada regla que no sea EN CURSO queda en `verdicts.json` y ya
   no cambia (si no, bastaría con seguir mirando hasta que pase).
-- `adopt`: las reglas de costo y riesgo (`prereg.AUTO_RULES`) con veredicto PASA entran en
-  `adopted.json` con su instante: el siguiente 00:00 UTC después del veredicto y nunca antes del
-  cierre de T31. Solo valen para decisiones posteriores a ese instante: los libros no se
-  reescriben hacia atrás. T188 no se adopta nunca aquí (lo decide el usuario).
+- `adopt`: si está encendida (`EIM_ASYM_ADOPT=1`; desde el 2026-12-11 el vigía **solo avisa**),
+  las reglas de costo y riesgo (`prereg.AUTO_RULES`) con veredicto PASA entran en `adopted.json`
+  con su instante: el siguiente 00:00 UTC después del veredicto —o de cuando se encienda, si es
+  más tarde— y nunca antes del cierre de T31. Solo valen para decisiones posteriores a ese
+  instante: los libros no se reescriben hacia atrás. T188 no se adopta nunca aquí.
+- `undecided`: las que PASAN y nadie ha adoptado, que son las que se llevan al usuario.
 - `exec_params_with` y `profiles_with`: la mesa principal las aplica en cada cálculo de la vista
   (las corridas aparte no: miden otra cosa).
 
@@ -61,8 +63,13 @@ def instant_after(t: int) -> int:
     return max(nxt, P.T31_CLOSE_MS)
 
 
-def adopt(path: Path, verdicts: Mapping[str, dict], enabled: bool = True) -> dict:
-    """Añade a `adopted.json` las reglas automáticas con PASA. Nunca quita nada."""
+def adopt(path: Path, verdicts: Mapping[str, dict], enabled: bool = True,
+          now: int | None = None) -> dict:
+    """Añade a `adopted.json` las reglas automáticas con PASA. Nunca quita nada.
+
+    El instante sale del veredicto, o de `now` si la adopción se enciende después: una regla que
+    esperó la decisión del usuario no cambia lo decidido mientras tanto.
+    """
     adopted = read_json(path)
     if not enabled:
         return adopted
@@ -71,12 +78,19 @@ def adopt(path: Path, verdicts: Mapping[str, dict], enabled: bool = True) -> dic
         v = verdicts.get(rule)
         if rule in adopted or not v or v.get("state") != PASS:
             continue
-        adopted[rule] = {"from_ms": instant_after(int(v["at"])), "verdict_at": int(v["at"]),
+        at = int(v["at"])
+        adopted[rule] = {"from_ms": instant_after(max(at, now or at)), "verdict_at": at,
                          "why": v.get("why", ""), "prereg": P.VERSION}
         changed = True
     if changed:
         write_json(path, adopted)
     return adopted
+
+
+def undecided(verdicts: Mapping[str, dict], adopted: Mapping[str, dict]) -> list[str]:
+    """Las reglas que PASAN y no están adoptadas: esperan la decisión del usuario."""
+    return [r for r in P.VERDICT_RULES
+            if r not in adopted and (verdicts.get(r) or {}).get("state") == PASS]
 
 
 def instants(adopted: Mapping[str, dict]) -> dict[str, int]:
