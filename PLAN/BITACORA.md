@@ -5133,3 +5133,12 @@ pm run build.
 - **Abierto:** BACKLOG «Copia diaria (2026-12-11)» (1)–(5); el primero, ◆C de T141, es decisión del usuario.
 - **En curso:** la rama `claude/copia-diaria`.
 - **Siguiente paso:** fusionarla y comprobar al día siguiente que la copia está completa, con `held_s` de pocos segundos. Sin fusionar, el riesgo vuelve con la copia siguiente, desde las 00:00 UTC del 12-dic.
+## 2026-12-10 · claude-code · La puesta al día ya no pisa lo vivido en el otro equipo
+
+- **Hecho:** la puesta al día (T182) decide al empezar qué velas faltan y guardaba con `INSERT OR REPLACE`; si a mitad del lote la experiencia compartida importaba esas mismas velas decididas en vivo en el otro equipo, el lote las sustituía por las suyas (`backtest`). Al dejar de ser vividas, sus operaciones salían de los libros y la protección las congelaba como «inconsistente». Ahora `PaperStore.save` lo impide en la propia sentencia (`ON CONFLICT … DO UPDATE … WHERE`): un `backtest` no sustituye nunca a un `vivo` de la misma clave. Los demás reemplazos siguen igual (versión nueva de un contexto, `vivo` sobre `backtest`). `save` devuelve si guardó y el contador del lote ya no suma lo descartado.
+- **Alcance del daño:** en la copia `eim_20261210-141226`, 234 contextos, todos BTCUSDT 15m, pisados en cinco mañanas seguidas (30-nov a 4-dic, 08–09 h locales: al encender la portátil coinciden los dos procesos).
+- **Archivos:** `v2/eim/data/paper_store.py`, `v2/eim/paper/generate.py`, `v2/tests/paper/test_catchup_race.py` (nuevo), `PLAN/BACKLOG.md`.
+- **Pruebas:** 7 casos nuevos: el lote con una importación real a mitad (en serie y repartido) y qué reemplaza a qué. Sin el arreglo fallan los dos del lote y los dos de `backtest` sobre `vivo`. Ruff limpio. Gate por la cola (`20261211-020126`): **verde**, 5 050 pasan, 0 fallan y 37 omitidas. La corrida anterior solo tuvo en rojo `test_priority::test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios`, ajena y ya corregida en `main`.
+- **Abierto:** BACKLOG 2026-12-10, «Puesta al día que pisaba contextos vividos» (1)–(3): al importar sigue ganando lo local aunque sea `backtest`, y las 234 filas no se reparan solas. Las dos cosas mueven los libros: ◆ del usuario.
+- **En curso:** la rama `claude/vivo-no-se-pisa`, lista para PR.
+- **Siguiente paso:** abrir el PR con permiso del usuario; al fusionarse, el despliegue automático reinicia la API.
