@@ -15,12 +15,10 @@ Una copia es una carpeta `eim_AAAAMMDD-HHMMSS/` con:
 - `multiactivo/` (T102, `eim/data/backup_multiasset.py`): el registro de instrumentos, la base del
   escáner global (con el registro de intentos de T95) y sus resúmenes publicados; si el escáner
   está en marcha, su base queda ausente con motivo en `manifest.json["multiasset"]`.
-- `dvol/`: el índice DVOL de Deribit (T165). Siempre, aunque sea redescargable: son ~1,7 MB
-  frente a los ~90 MB de las velas, y congelarlo es lo que hace repetible la medición de T165
-  si Deribit alguna vez cambia o recorta su historia.
-- `options/`: las tomas de las cadenas de opciones de Deribit (T213). Siempre: a diferencia del
-  DVOL **no se pueden volver a descargar** (Deribit no publica la cadena pasada), y su volumen se
-  midió antes de programar el colector (presupuesto de `eim/data/options_chain.py`).
+- `dvol/`: el índice DVOL de Deribit (T165). Siempre (~1,7 MB): congelarlo hace repetible la
+  medición de T165 si Deribit cambia o recorta su historia.
+- `options/`: las cadenas de opciones de Deribit (T213). Siempre: **no se pueden volver a
+  descargar** (Deribit no publica la cadena pasada).
 - `market/` (opcional, `--with-market`): velas/funding en parquet; se pueden volver a descargar.
 - `manifest.json`: SHA-256 y tamaño de cada archivo, filas por tabla de cada base, camino y
   segundos de cada copia, bases ausentes, commit de git.
@@ -46,6 +44,8 @@ from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 
+import duckdb
+
 from eim.data.backup_dbs import (
     API_DBS,
     DB_NAME,
@@ -57,6 +57,7 @@ from eim.data.backup_dbs import (
     PAPER,
     BackupError,
     DbBusy,
+    HotCopy,
     copy_db,
     copy_db_cold,
     copy_db_hot,
@@ -64,7 +65,7 @@ from eim.data.backup_dbs import (
     sha256,
 )
 from eim.data.backup_multiasset import copy_multiasset
-from eim.data.backup_restore import complete, copy_tree, restore, summary, verify
+from eim.data.backup_restore import complete, copy_state, copy_tree, restore, summary, verify
 from eim.data.local_api import DEFAULT_API, post_local
 from eim.operation.nowindow import flags as no_window_flags
 
@@ -86,9 +87,7 @@ def _git_commit() -> str | None:
                              text=True, timeout=5, creationflags=no_window_flags())
     except (OSError, subprocess.SubprocessError):
         return None
-    if out.returncode != 0:
-        return None
-    return out.stdout.strip() or None
+    return (out.stdout.strip() or None) if out.returncode == 0 else None
 
 
 def create(data_dir: Path, dest_root: Path, *, con=None, lock: threading.Lock | None = None,
@@ -100,11 +99,11 @@ def create(data_dir: Path, dest_root: Path, *, con=None, lock: threading.Lock | 
 
     `con`/`lock`: conexión abierta de `reports.duckdb`; `extra_dbs` = {nombre: (conexión,
     cerrojo)} de las demás bases que tiene abiertas este proceso (paper, observatorio y los
-    libros de las mesas aparte: `paper_t143.duckdb`, `paper_cantera.duckdb`). `hold`
-    (el ciclo de operación) se retiene SOLO mientras se copian `reports.duckdb` y el estado del
-    servicio, que deben ser coherentes entre sí; líderes, paper y observatorio se copian antes,
-    sin él. `strict`: una base de la API en uso sin su conexión → BackupError al empezar (la CLI
-    se la pide entonces a la API); si no, queda ausente con motivo."""
+    libros de las mesas aparte). `hold` (el ciclo de operación) se retiene SOLO mientras se fija
+    la instantánea de `reports.duckdb` y se copia el estado del servicio, coherentes entre sí;
+    el volcado va con el ciclo en marcha (retenido entero, el 2026-12-11 paró el latido y el
+    vigilante mató la API). `strict`: una base de la API en uso sin su conexión → BackupError al
+    empezar (la CLI se la pide entonces a la API); si no, queda ausente con motivo."""
     t_start = time.perf_counter()
     wait = LEADERS_WAIT_S if leaders_wait_s is None else leaders_wait_s
     live = dict(extra_dbs or {})
@@ -117,8 +116,7 @@ def create(data_dir: Path, dest_root: Path, *, con=None, lock: threading.Lock | 
     stamp = datetime.fromtimestamp(clock(), UTC).strftime("%Y%m%d-%H%M%S")
     out, n = dest_root / f"{PREFIX}{stamp}", 1
     while out.exists():                          # dos copias en el mismo segundo
-        n += 1
-        out = dest_root / f"{PREFIX}{stamp}-{n}"
+        out, n = dest_root / f"{PREFIX}{stamp}-{n + 1}", n + 1
     tmp = dest_root / f".{out.name}.partial"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
@@ -130,17 +128,17 @@ def create(data_dir: Path, dest_root: Path, *, con=None, lock: threading.Lock | 
         try:
             got = copy_db(name, data_dir, tmp / name, live.get(name), leaders_wait_s=wait,
                           sleep=sleep)
-        except BackupError as e:
+        except (BackupError, duckdb.Error) as e:
             if strict and name in API_DBS and isinstance(e, DbBusy):
                 raise
-            absent[name] = str(e)
+            absent[name] = str(e)     # una base que falla no se lleva por delante a las demás
+            (tmp / name).unlink(missing_ok=True)                # ni deja media copia
             return
         if got is not None:
             dbs[name] = {"tables": got[0], "via": got[1],
                          "seconds": round(time.perf_counter() - t0, 2)}
 
-    # Mesas aparte (T143, T168): sin nombre fijo. Las que la API presta abiertas y, además, las
-    # que haya en `data/`, para que la copia en frío (servicios parados) tampoco las deje fuera.
+    # Mesas aparte (T143, T168): las que la API presta abiertas y las que haya en `data/` (frío).
     extra = sorted({n for n in live if n not in DBS} |
                    {p.name for p in data_dir.glob(DESKS_GLOB)})
     try:
@@ -148,12 +146,13 @@ def create(data_dir: Path, dest_root: Path, *, con=None, lock: threading.Lock | 
             take(name)
         with hold or nullcontext():
             t_hold = time.perf_counter()
-            take(DB_NAME)
-            if (data_dir / "kill_switch.json").exists():
-                (tmp / "state").mkdir(exist_ok=True)
-                shutil.copy2(data_dir / "kill_switch.json", tmp / "state" / "kill_switch.json")
-            copy_tree(data_dir / "operation", tmp / "state" / "operation")
+            if DB_NAME in live:
+                live[DB_NAME] = HotCopy(*live[DB_NAME])
+            copy_state(data_dir, tmp / "state")
             held_s = round(time.perf_counter() - t_hold, 2)
+        take(DB_NAME)
+        for p in sorted((data_dir / "operation").glob("*/")):         # registros: sin retener
+            copy_tree(p, tmp / "state" / "operation" / p.name)
         copy_tree(data_dir / "micro_hft" / "qc", tmp / "state" / "micro_hft_qc", "*.json")
         copy_tree(data_dir / "dvol", tmp / "dvol")   # T165: pequeño, va siempre
         copy_tree(data_dir / "options", tmp / "options")  # T213: irrepetible, va siempre
@@ -175,6 +174,8 @@ def create(data_dir: Path, dest_root: Path, *, con=None, lock: threading.Lock | 
                                            encoding="utf-8")
         tmp.replace(out)
     except BaseException:
+        if isinstance(got := live.get(DB_NAME), HotCopy):
+            got.close()
         shutil.rmtree(tmp, ignore_errors=True)
         raise
     prune(dest_root, keep)

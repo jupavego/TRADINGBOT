@@ -93,6 +93,18 @@ def copy_tree(src: Path, dst: Path, pattern: str = "*") -> None:
             shutil.copy2(p, q)
 
 
+def copy_state(data_dir: Path, dst: Path) -> None:
+    """Lo que debe cuadrar con `reports.duckdb`: el kill-switch y el estado del servicio (los
+    archivos sueltos de `operation/`; sus carpetas son registros y se copian aparte)."""
+    op = data_dir / "operation"
+    files = [(data_dir / "kill_switch.json", dst / "kill_switch.json"),
+             *((p, dst / "operation" / p.name) for p in sorted(op.glob("*")))]
+    for p, q in files:
+        if p.is_file() and not p.name.endswith(".tmp"):
+            q.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, q)
+
+
 def restore(backup: Path, data_dir: Path,
             clock: Callable[[], float] = time.time) -> list[str]:
     """Restaura en `data_dir` las bases de la copia, el kill-switch y el estado del servicio.
