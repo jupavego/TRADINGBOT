@@ -60,10 +60,12 @@ def by_id(state: dict) -> dict:
 def test_registry_is_consistent_and_covers_today_and_phase_32():
     assert problems() == []
     ids = {e.id for e in REGISTRY}
-    today = {"sync_main", "copia_externa", "ab_m8_semanal", "cantera_informe", "retencion_lideres",
+    today = {"sync_main", "copia_externa", "cantera_informe", "retencion_lideres",
              "fase2_fecha", "libro_central_fecha", "vigia_calibracion", "vigia_asimetria",
              "vigia_direccion"}
     assert today <= ids
+    # Retiradas al quitarse su tarea programada: con la fila activa darían «no corrió» en falso.
+    assert not {"ab_m8_semanal"} & ids                       # T135, cerrada el 2026-12-09
     # T197, T201 y T202 ya están construidas (activas); el resto de la fase 32 sigue planeado.
     planned = {e.task for e in REGISTRY if e.state == "planeado"}
     assert {"T198", "T199", "T200", "T203", "T204"} <= planned
