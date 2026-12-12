@@ -159,11 +159,16 @@ REGISTRY: tuple[Entry, ...] = (
           Trigger("interval", every_s=HOUR, grace_s=2 * HOUR), _log("dvol.log"),
           check="la pasada horaria deja «bien» con sus filas", retries=1,
           command=_ps("dvol_colector.ps1")),
-    Entry("opciones", "Colector de opciones de Deribit", "T213", "juanpablo-cpu",
+    # T213 instaló su tarea solo en la portátil (PLAN/STATUS.md T213; T214: «en `juanpablo-cpu`
+    # no hay tomas»). Con la fila en `juanpablo-cpu` daba «no corrió» allí cada hora y la
+    # portátil, que sí la corre, no la vigilaba (visto el 2026-12-12).
+    Entry("opciones", "Colector de opciones de Deribit", "T213", "laptop",
           Trigger("interval", every_s=HOUR, grace_s=2 * HOUR), _log("opciones.log"),
           Probe("newest", "data/options/*/*/*.jsonl.gz", max_age_s=3 * HOUR),
           check="una toma nueva en `data/options/` cada hora", retries=1,
-          command=_ps("opciones_colector.ps1")),
+          command=_ps("opciones_colector.ps1"),
+          notes="Tarea de Windows «EIM - colector de opciones de Deribit (T213)», solo en la "
+                "portátil."),
     Entry("fase2_fecha", "Encendido por fecha de la fase 2", "T194", "todos",
           Trigger("date", date="2026-11-28T00:00:00Z", grace_s=DAY), Probe("journal"),
           check="cumplido y verificado en vivo el 2026-11-28 (PLAN/T194.md §Verificación)"),

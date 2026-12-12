@@ -49,7 +49,10 @@ def _copy(src: Path, dst: Path) -> int:
 
 def _git_state(repo: Path, dest: Path) -> list[str]:
     notes, budget = [], MAX_UNTRACKED
-    g = dest / "git"
+    # Absoluta: `git -C <raíz del clon>` resolvería una relativa contra la raíz, no contra `v2/`
+    # (la carpeta de copias por defecto es `backups`, relativa a `v2/`). Así el *bundle* fallaba
+    # cada noche con «Unable to create …/TRADINGBOT/backups/…» y las ramas sin subir no viajaban.
+    g = dest.resolve() / "git"
     g.mkdir(parents=True, exist_ok=True)
     lines = [git(repo, "status", "-b", "--porcelain"), git(repo, "worktree", "list")]
     for w in worktrees(repo):

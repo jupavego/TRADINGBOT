@@ -4,6 +4,7 @@ acotada, latido en el mapa, estado para el icono y espejo entre equipos (remoto 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -72,6 +73,30 @@ def test_registry_is_consistent_and_covers_today_and_phase_32():
     assert {"T197", "T201", "T202"} <= {e.task for e in REGISTRY if e.state == "activo"}
     assert all(e.check for e in REGISTRY)
     assert {e.host for e in REGISTRY} <= {"laptop", "juanpablo-cpu", "todos"}
+
+
+def test_options_collector_is_judged_on_the_laptop_that_runs_it(tmp_path):
+    """T213 instaló su tarea solo en la portátil: en `juanpablo-cpu`, sin tomas ni registro, la
+    fila daba «no corrió a su hora» cada hora (2026-12-12). Allí es de otro equipo; en la
+    portátil se exige y, con su toma de la hora, queda en verde."""
+    [opc] = [e for e in REGISTRY if e.id == "opciones"]
+    assert opc.host == "laptop"
+    root = tmp_path / "v2"
+    data = root / "data"
+    (data / "operation" / "logs").mkdir(parents=True)
+    orc._write_json(data / orc.SEEN, {"opciones": 0})
+    cpu = by_id(orc.evaluate(data, root, "juanpablo-cpu", NOW, (opc,)))["opciones"]
+    assert (cpu["level"], cpu["reason"]) == ("gris", "otro_equipo")
+    laptop = by_id(orc.evaluate(data, root, "laptop-i6pf9ovp-ab12c3", NOW, (opc,)))["opciones"]
+    assert (laptop["level"], laptop["reason"]) == ("aviso", "no_corrio")    # sí se vigila
+    (data / "operation" / "logs" / "opciones.log").write_text(
+        f"{iso(NOW - 600_000)} bien: BTC filas=956\n", encoding="utf-8")
+    snap = data / "options" / "BTC" / "2026-12-03" / "11.jsonl.gz"
+    snap.parent.mkdir(parents=True)
+    snap.write_bytes(b"x")
+    os.utime(snap, (NOW / 1000 - 600, NOW / 1000 - 600))
+    laptop = by_id(orc.evaluate(data, root, "laptop-i6pf9ovp-ab12c3", NOW, (opc,)))["opciones"]
+    assert (laptop["level"], laptop["reason"]) == ("verde", "ok")
 
 
 def test_registry_is_written_as_json(tmp_path, monkeypatch):
