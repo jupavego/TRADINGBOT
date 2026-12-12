@@ -5182,3 +5182,12 @@ pm run build.
 - **Abierto:** BACKLOG T202 (2026-12-11) (3)–(4).
 - **En curso:** la rama `claude/happy-torvalds-fe75fe`, en un PR sin fusionar.
 - **Siguiente paso:** fusionar antes del lunes 2026-12-14 02:30 UTC. Después, la foto del orquestador de `juanpablo-cpu` ya no debe listar «Informe semanal del A/B de M8».
+
+## 2026-12-11 · juanpablo-cpu · T197 — cerrada (☑): el despliegue automático corre solo en los dos equipos
+
+- **Hecho:** comprobados los cuatro criterios de `PLAN/T197.md`. En `juanpablo-cpu`, `T197.json` se aplicó el 2026-12-09 a las 21:35 UTC (`data/operation/deploy/applied.json`, 7 pasos; la raíz ya estaba limpia) y `data/operation/deploy/history.jsonl` suma 14 despliegues seguidos en «ok». El último, `0f7cd55→cfa8bb9` (#433) a las 01:15 UTC del 12-dic, cambiaba Python: reinició la API solo y `/v2/health` responde 200. La portátil tiene su fila «despliegue» en verde en la foto del orquestador (`peers.json`, 22:15 UTC del 11-dic). Las dos fotos llevan `sync_main` en verde: el condicionante del 09-dic («`juanpablo-cpu` no sincroniza `main`») ya no aplicaba. Raíz sin `.cmd` en los dos.
+- **Archivos:** `PLAN/{T197,STATUS,CONDICIONANTES,ESTADO_PROYECTO,BITACORA}.md` y `PLAN/status.js`. Se borraron las dos filas de T197 en CONDICIONANTES. No se tocó código.
+- **Pruebas:** vale como gate el nocturno de T201 (`20261211-040435`, sobre `d7c7cad`, que contiene T197): **5 067 pasan, 0 fallan y 13 omitidas**. No se lanzó nada a mano.
+- **Abierto:** visto de paso en la foto del orquestador de `juanpablo-cpu`, sin relación con T197: «Copia externa» (T125) en rojo con salida 2 y «Opciones» (T213) en aviso por no correr a su hora.
+- **En curso:** la rama `claude/t197-cierre`, en un PR sin fusionar.
+- **Siguiente paso:** fusionar el PR. T198, T199, T203 y T204 (fase 32) ya no esperan a T197.

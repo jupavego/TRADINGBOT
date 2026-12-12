@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-11T16:55:41",
+ "generated": "2026-12-11T20:36:18",
  "phases": [
   {
    "n": 0,
@@ -3087,29 +3087,10 @@ window.EIM_STATUS = {
     "T205",
     "T116"
    ],
-   "state": "progress",
-   "notes": "**Construida 2026-12-09 (PR #421); desplegada sola en la portátil, falta `juanpablo-cpu`.** Portátil, 21:32–21:35 UTC, sin ningún `.cmd`: `90c3df2→e4d4d60`, web compilada, 5 guiones apartados de la raíz, API reiniciada, `/v2/health`, `/v2/orchestrator` y orquestador en verde, simulacro en rojo «falló» en el orquestador. `juanpablo-cpu` no trae `main` (su `sync_main` sale «falló» en la foto del orquestador desde ≈ 20:54 UTC): despliega solo en cuanto vuelva a sincronizar. `sincronizar_main.ps1` lanza en cada vuelta `python -m eim.operation.deploy run` (`v2/eim/operation/deploy*.py`): desde el último commit desplegado del equipo hace `npm install`/`npm run build` si cambió la web, aplica una vez por equipo los archivos `v2/deploy/<tarea>.json` (solo `python -m eim.…`, comprobaciones HTTP/archivo), reinicia la API si cambió Python y comprueba `/v2/health`; si falla, se queda en el último bueno, reintenta una vez y queda en rojo. Resultado en `data/operation/deploy.json`, fila `despliegue` del orquestador (activa) y `operation.deploy` en el mapa. `v2/deploy/T197.json` aparta los guiones viejos de la raíz y hace el simulacro de fallo. 16 pruebas en `tests/operation/test_t197_deploy.py`. Ficha `PLAN/T197.md`.",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-11: cada avance de `main` se despliega solo en los dos equipos, sin ningún `.cmd`.** `juanpablo-cpu` aplicó `T197.json` el 09-dic a las 21:35 UTC (`data/operation/deploy/applied.json`; la raíz ya estaba limpia) y lleva 14 despliegues seguidos en «ok»; el último, `0f7cd55→cfa8bb9` (#433, 01:15 UTC del 12-dic), reinició la API solo por cambiar Python y `/v2/health` da 200. La portátil, sola desde el 09-dic (5 guiones apartados, simulacro en rojo «falló»); su foto del orquestador marca «despliegue» en verde a las 22:15 UTC del 11-dic. Gate: el nocturno de T201 sobre `d7c7cad`, que ya contiene T197 (5 067 pasan, 0 fallan). Mecanismo: `sincronizar_main.ps1` → `python -m eim.operation.deploy run` (`v2/eim/operation/deploy*.py`), archivos `v2/deploy/<tarea>.json`, resultado en `data/operation/deploy.json`, fila `despliegue` del orquestador y `operation.deploy` en el mapa. 16 pruebas en `tests/operation/test_t197_deploy.py`. Ficha `PLAN/T197.md`.",
    "effort": "medio",
-   "phase": 32,
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Su sincronización con main falla (fila «Sincronizar con main» en rojo en la foto del orquestador desde ≈ 20:54 UTC del 09-dic): leer el mensaje de v2\\data\\operation\\sync_main.json y resolverlo (sin red/credenciales, cambios sin confirmar o archivos sin rastrear que se pisarían). Al volver a traer main, T197 se despliega solo (≤ 10 min)",
-     "when": "ya"
-    }
-   ],
-   "track": {
-    "start": "2026-12-09T21:00Z",
-    "end": null,
-    "milestone": null,
-    "progress": "Portátil: desplegado solo y en verde (21:35 UTC) · juanpablo-cpu: pendiente (no sincroniza main)",
-    "requires": [
-     "PC encendido",
-     "icono de la bandeja en marcha"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Nada a mano: al fusionar, cada equipo despliega solo en ≤ 10 min. Se cierra al leer v2/data/operation/deploy.json en verde en los dos (en juanpablo-cpu, fila «despliegue» de su foto del orquestador)"
-   }
+   "phase": 32
   },
   {
    "id": "T198",
