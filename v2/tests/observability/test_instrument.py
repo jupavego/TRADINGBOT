@@ -232,7 +232,9 @@ def test_services_leave_heartbeat_real_cadence_and_errors(rig, spool, monkeypatc
     asyncio.run(sup.run(max_cycles=1))
     ev = _events(spool)
     hb = [e for e in ev if e["kind"] == "heartbeat" and e["component_id"] == "operation.supervisor"]
-    assert len(hb) == 3 and "interval_s" in hb[1]["detail"] and hb[2]["status"] == "degraded"
+    # cada `run` late también al empezar (2026-12-14): 1 + 2 vueltas, luego 1 + 1 fallida
+    assert len(hb) == 5 and "interval_s" in hb[1]["detail"] and hb[-1]["status"] == "degraded"
+    assert [e["status"] for e in hb[:4]] == ["ok"] * 4
     cyc = [e for e in ev if e["kind"] == "heartbeat" and e["component_id"] == "operation.cycle"]
     assert len(cyc) == 2 and cyc[0]["duration_ms"] > 0
     err = [e for e in ev if e["kind"] == "alert" and e["status"] == "error"]

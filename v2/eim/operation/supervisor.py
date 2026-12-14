@@ -274,6 +274,10 @@ class Supervisor:
     async def run(self, max_cycles: int | None = None) -> None:
         op, st = self.op, self.op.status
         st["state"] = "operando"
+        try:    # 2026-12-14: latido al empezar; un arranque lento no gasta el plazo del 1.er ciclo
+            op.heartbeat()
+        except Exception as e:  # noqa: BLE001 - el bucle no debe morir
+            hooks_service.service_error("operation.supervisor", e, mode=op.desk.mode)
         n = 0
         while max_cycles is None or n < max_cycles:
             n += 1
