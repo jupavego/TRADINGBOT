@@ -71,13 +71,29 @@ def test_heartbeat_always_denied_warns_and_keeps_cycling(rig, monkeypatch):
     assert run(rig) == [1.0, 1.0, 1.0]                      # sin espera creciente
     st = rig.op.status
     assert st["cycles"] == 3 and st["failures"] == 0 and st["state"] == "detenido"
-    assert calls["denied"] == 9                             # 3 intentos por ciclo
+    assert calls["denied"] == 12                            # 3 intentos: al empezar y por ciclo
     ev = events(rig)
     assert [e["event"] for e in ev].count("ciclo") == 3
     warns = [e for e in ev if e["event"] == "latido_fallido"]
-    assert len(warns) == 3 and {w["level"] for w in warns} == {"warn"}
+    assert len(warns) == 4 and {w["level"] for w in warns} == {"warn"}
     assert warns[0]["error"].startswith("PermissionError")
     assert not (rig.root / "operation" / "heartbeat.json").exists()
+
+
+def test_heartbeat_is_written_before_the_first_cycle(rig, monkeypatch):
+    """Incidente 2026-12-14: tras 2,5 días suspendido, la API tardó 11–13 min en arrancar con D:
+    saturado y el vigilante (900 s desde el lanzamiento) la mató dos veces durante el primer
+    ciclo, que se perdía entero. El bucle late al empezar: el primer ciclo tiene su plazo."""
+    hb, seen, real_step = rig.root / "operation" / "heartbeat.json", [], rig.op.step
+
+    def step():
+        seen.append(heartbeat_t(hb))
+        return real_step()
+
+    monkeypatch.setattr(rig.op, "step", step)
+    assert run(rig, cycles=1) == [1.0]
+    assert seen == [rig.now()]
+    assert json.loads(hb.read_text(encoding="utf-8"))["cycles"] == 1
 
 
 def test_errors_outside_the_cycle_do_not_kill_the_loop(rig, monkeypatch):
