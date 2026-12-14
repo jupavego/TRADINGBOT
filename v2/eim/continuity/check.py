@@ -224,6 +224,15 @@ def _figures(r: Report, v2: Path) -> None:
         r.add({"ok": OK, "warn": WARN}[level], "cifras", text, action)
 
 
+def _verification(r: Report, v2: Path, data_dir: Path) -> None:
+    """T217: el último gate de este equipo, y si es del código de este checkout."""
+    from eim.operation import jobs_close
+    if not (Path(data_dir) / "jobs").exists():
+        data_dir = jobs_close.data_dir_for(v2)      # desde un worktree: la cola del principal
+    for level, text, action in jobs_close.audit(data_dir, v2):
+        r.add({"ok": OK, "warn": WARN}[level], "verificación", text, action)
+
+
 def _safety(r: Report, env: dict) -> None:
     mode = env.get("EIM_EXECUTION", "off")
     keys = sorted(k for k in env if k.startswith("EIM_") and k.endswith(("_KEY", "_SECRET")))
@@ -252,6 +261,7 @@ def run(v2: Path, data_dir: Path, backup_dir: Path, *, network: bool = True,
         r.add(WARN, "central", "comprobación sin red: no se consultó la fuente central")
     _tasks(r, v2.parent / "PLAN")
     _figures(r, v2)
+    _verification(r, v2, data_dir)
     _safety(r, env)
     return r
 

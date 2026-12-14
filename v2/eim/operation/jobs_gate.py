@@ -10,8 +10,13 @@ En un worktree, con la cola del checkout principal (una sola por equipo):
 
 Encola `ruff` y luego todas las pruebas de `tests/` en `--parts` trozos, uno detrás de otro: una
 pausa de la cola solo obliga a repetir su trozo, y entre trozo y trozo pasan los trabajos de
-otros. Un trozo se repite una vez si falló tras una pausa (T116) o si murió su ejecutor. Usa
-siempre el Python del EIM que lo lanza, nunca el del sistema.
+otros. Un trozo se repite una vez si falló tras una pausa (T116) o si murió su ejecutor. Corre
+con el Python del `.venv` del proyecto (`jobs_ident.py`, T217), nunca con el del sistema: si no lo
+encuentra, no encola nada y sale con 2.
+
+**El gate verde es su veredicto firmado** `data/jobs/verdict/gate-<corrida>.json` (T217,
+`jobs_verdict.py`), con la huella del código probado: es lo que leen el cierre de tareas y
+`continuity check` (`jobs_close.py`).
 
 Veredicto (`data/jobs/gate/<corrida>.json`) y código de salida:
 - **verde** (0): todos los trozos terminaron bien y cada uno dejó el recuento de sus pruebas.
@@ -24,7 +29,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
 import sys
 import tempfile
 import time
@@ -32,17 +36,19 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from pathlib import Path
 
-from eim.operation import nowindow
+from eim.operation import jobs_ident as ident
+from eim.operation import jobs_verdict as V
 from eim.operation import orch_journal as J
-from eim.operation.jobs_proc import console_python
+from eim.operation.jobs_ident import _git
 from eim.operation.jobs_store import CANCELLED, INTERRUPTED, Job
 
 GREEN, RED, INCOMPLETE = "verde", "rojo", "incompleto"
 EXIT = {GREEN: 0, RED: 1, INCOMPLETE: 3}
+REJECTED = 2                                # sin Python del proyecto: no se encola (T217)
 PARTS, TRIES, KEEP_RUNS = 5, 2, 30
 ENTRY_ID = "gate_nocturno"                  # su fila en el orquestador (T205)
 RESULT = "operation/gate.json"              # último veredicto de la corrida programada
-CODE = ("eim", "tests", "pyproject.toml")   # lo que no puede cambiar a mitad de corrida
+CODE = ident.CODE                           # lo que no puede cambiar a mitad de corrida
 
 Submit = Callable[[str, list[str]], tuple[int, Job | None]]
 
@@ -62,16 +68,6 @@ def split(files: list[Path], parts: int, cwd: Path) -> list[list[str]]:
         out[(2 * done + size) * len(out) // (2 * total)].append(f.relative_to(cwd).as_posix())
         done += size
     return [p for p in out if p]
-
-
-def _git(cwd: Path, *args: str) -> str:
-    try:
-        r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=60,
-                           encoding="utf-8", errors="replace", check=False,
-                           creationflags=nowindow.flags())
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    return r.stdout.strip() if r.returncode == 0 else ""
 
 
 def fingerprint(cwd: Path) -> str:
@@ -161,25 +157,25 @@ def _save(path: Path, d: dict) -> None:
     tmp.replace(path)
 
 
-def run_gate(data_dir: Path, cwd: Path, submit: Submit, parts: int = PARTS) -> dict:
-    """Corre el gate entero y devuelve su veredicto, que deja en disco tras cada trozo."""
+def run_gate(data_dir: Path, cwd: Path, submit: Submit, parts: int = PARTS,
+             python: str | None = None) -> dict:
+    """Corre el gate entero y devuelve su veredicto, que deja en disco tras cada trozo y, al
+    final, firmado. `ident.Unresolved` si no hay Python del proyecto (no encola nada)."""
     data_dir, cwd = Path(data_dir).resolve(), Path(cwd).resolve()
+    py = python or ident.resolve_cmd(["python"], cwd)[0]
     out, at = data_dir / "jobs" / "gate", time.time()
     run = time.strftime("%Y%m%d-%H%M%S", time.gmtime(at))
     out.mkdir(parents=True, exist_ok=True)
     for old in sorted(out.glob("2*"))[:-KEEP_RUNS * (PARTS + 1)]:
         old.unlink(missing_ok=True)
-    py, files, before = console_python(), suite_files(cwd), fingerprint(cwd)
+    files, before = suite_files(cwd), fingerprint(cwd)
     todo: list[tuple[str, list[str], Path | None]] = [
         ("ruff", [py, "-m", "ruff", "check", "eim", "tests"], None)]
     for n, chunk in enumerate(split(files, parts, cwd) if files else [], 1):
         xml = out / f"{run}-{n}.xml"
         todo.append((f"pruebas-{n}", [py, "-m", "pytest", "-q", f"--junitxml={xml}", *chunk], xml))
     v = {"version": 1, "run": run, "at": at, "cwd": str(cwd), "python": py,
-         "commit": _git(cwd, "rev-parse", "HEAD"), "branch": _git(cwd, "rev-parse", "--abbrev-ref",
-                                                                  "HEAD"),
-         "dirty": bool(_git(cwd, "status", "--porcelain", "--", *CODE)),
-         "files": len(files), "expected": len(todo), "parts": []}
+         **ident.identity(cwd), "files": len(files), "expected": len(todo), "parts": []}
     try:
         for name, cmd, xml in todo:
             part = run_part(name, cmd, xml, submit)
@@ -190,6 +186,9 @@ def run_gate(data_dir: Path, cwd: Path, submit: Submit, parts: int = PARTS) -> d
                 break                                   # con otro código, ya no da veredicto
     finally:
         _save(out / f"{run}.json", verdict(v))
+        code = {k: v[k] for k in ("commit", "branch", "tree", "dirty")}
+        cmd = [py, "-m", "eim.operation.jobs", "gate", "--cwd", str(cwd), "--parts", str(parts)]
+        V.save(data_dir, V.of_gate(v, code, ident.machine(data_dir), cmd, EXIT[v["status"]]))
     return v
 
 
@@ -262,6 +261,10 @@ def run_cli(a) -> int:
     def gate() -> dict:
         v = run_gate(data, cwd, lambda name, cmd: jobs.submit_once(data, name, cmd, cwd), a.parts)
         print(v["message"])
-        print(f"Veredicto: {data.resolve() / 'jobs' / 'gate' / (v['run'] + '.json')}")
+        print(f"Veredicto firmado: {data.resolve() / V.DIR / ('gate-' + v['run'] + '.json')}")
         return v
-    return scheduled(data, gate) if a.scheduled else EXIT[gate()["status"]]
+    try:
+        return scheduled(data, gate) if a.scheduled else EXIT[gate()["status"]]
+    except ident.Unresolved as e:
+        print(f"GATE NO ENCOLADO · {e}")
+        return REJECTED

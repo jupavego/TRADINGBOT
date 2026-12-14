@@ -8,6 +8,9 @@ Si el plan no cambió, no reescribe status.js (así `git pull` no se bloquea por
 Además publica roadmap.html y status.js en la carpeta viva que sirve el acceso directo del escritorio,
 salvo desde una rama que no contiene `origin/main` (pisaría la hoja de ruta con estados viejos).
 El archivo roadmap.html lo relee solo cada pocos segundos (funciona abierto con doble clic).
+T217: si la rama marca ☑ tareas que no lo están en `origin/main`, exige el gate verde del código que
+se va a fusionar (su veredicto firmado, `v2/eim/operation/jobs_close.py`); sin él falla (código 1)
+sin escribir nada.
 """
 import json
 import re
@@ -181,6 +184,23 @@ def previous_plan(path: Path) -> tuple[list, list] | None:
         return None
 
 
+def verdict_ok() -> bool:
+    """T217: una tarea no pasa a ☑ sin el gate verde del código que se va a fusionar. Fuera de un
+    checkout del EIM (sin `v2/eim`) no hay nada que comprobar."""
+    v2 = PLAN.parent / "v2"
+    if not (v2 / "eim" / "operation" / "jobs_close.py").exists():
+        return True
+    sys.path.insert(0, str(v2))
+    try:
+        from eim.operation.jobs_close import check_closing
+        ok, msg = check_closing(v2)
+    finally:
+        sys.path.remove(str(v2))
+    if msg:
+        print(msg, file=sys.stdout if ok else sys.stderr)
+    return ok
+
+
 def main() -> int:
     status = PLAN / "STATUS.md"
     conds = conditions()
@@ -208,6 +228,8 @@ def main() -> int:
         print("ERROR: " + ", ".join(undeclared) + " no declaran fase: la segunda línea de su "
               "PLAN/Txx.md debe empezar por «Fase N · …» (o falta el archivo). El tablero no "
               "sabría dónde dibujarlas; status.js no se toca", file=sys.stderr)
+        return 1
+    if not verdict_ok():
         return 1
     phases, unnamed = build_phases(tasks)
     out = PLAN / "status.js"

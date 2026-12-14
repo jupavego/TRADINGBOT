@@ -5,6 +5,12 @@ al cerrar una sesión que cambie algo de esta página; el detalle por tarea sigu
 lo aplazado en `BACKLOG.md` y el registro de sesiones en `BITACORA.md`. Para comprobar un equipo:
 `python -m eim.continuity check` (desde `v2/`; procedimientos en `v2/docs/CONTINUIDAD.md`).
 
+> **Gate verde desde T217 (2026-12-14):** ya no es un código de salida ni una línea de consola, sino el
+> veredicto firmado `v2/data/jobs/verdict/gate-<corrida>.json` de la cola del checkout principal, con la
+> huella del código probado. Se corre con `python -m eim.operation.jobs gate` (Python del `.venv`; desde un
+> worktree, la misma orden); `... jobs verdict` dice si vale para el código actual, `PLAN/build_roadmap.py`
+> no deja pasar a ☑ una tarea sin él y `continuity check` avisa si el último es de otro código.
+
 ## 0. Traspaso del 2026-11-18: seguir con otra cuenta desde el PC de Santivego
 
 > **Al día del 2026-11-18, 15:20 UTC (léase esto primero; lo de abajo es el plan del traspaso, que ya no se siguió).**
