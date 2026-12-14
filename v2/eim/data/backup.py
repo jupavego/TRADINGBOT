@@ -212,9 +212,9 @@ def prune(dest_root: Path, keep: int, now_s: float | None = None) -> list[Path]:
 
 
 def due_today(dest_root: Path, now_s: float) -> bool:
-    """¿Falta la copia del día UTC? (para la copia diaria automática del servicio)."""
-    day = datetime.fromtimestamp(now_s, UTC).strftime("%Y%m%d")
-    return not any(p.name.startswith(f"{PREFIX}{day}") for p in listing(dest_root))
+    """¿Falta la copia COMPLETA del día UTC? Una con bases ausentes no cuenta (2026-12-14)."""
+    day = f"{PREFIX}{datetime.fromtimestamp(now_s, UTC):%Y%m%d}"
+    return not any(p.name.startswith(day) and complete(p) for p in listing(dest_root))
 
 
 def _print_summary(s: dict, head: str) -> None:
