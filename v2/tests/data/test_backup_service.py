@@ -16,6 +16,7 @@ from eim.data.leader_service import LeaderService
 from eim.data.leader_snapshot import request_snapshot
 from eim.data.leader_store import LeaderStore
 from eim.operation import alerts as A
+from eim.operation.supervisor import BACKUP_RETRY_MS
 from tests.data.backup_helpers import ROWS, T0, data, holding
 from tests.leaders.helpers import FakeInfo
 from tests.local_client import LocalClient
@@ -65,9 +66,31 @@ def test_daily_backup_runs_beside_the_cycle_and_alerts_when_incomplete(tmp_path,
         op.step()
         (alert,) = [a for a in rig.sent if a.kind == A.BACKUP]
         assert alert.title == "Copia de seguridad incompleta" and B.LEADERS in alert.detail
-        assert len(B.listing(op.backup_dir)) == 1                # no se repite ese día
+        assert len(B.listing(op.backup_dir)) == 1          # dentro de la espera: no se repite
+        rig.advance(BACKUP_RETRY_MS)             # mismo día UTC: la incompleta no es la del día
+        op.step()
+        op._backup_thread.join(30)
+        rig.advance(60_000)
+        op.step()
+        assert [B.complete(p) for p in B.listing(op.backup_dir)] == [False, True]
+        assert any(a.kind == A.BACKUP and a.resolved for a in rig.sent)
     finally:
         rig.close()
+
+
+def test_incomplete_copy_does_not_block_the_days_complete_copy(tmp_path):
+    """2026-12-14: `continuity publish` con la API caída dejó una copia sin paper, reports ni
+    obs; contarla como «la del día» habría dejado el día sin copia completa."""
+    d, bk = data(tmp_path), tmp_path / "bk"
+    with holding(d / B.PAPER, "hold"):                     # la API tiene paper abierta
+        bad = B.create(d, bk, strict=False, clock=lambda: T0)
+    assert B.PAPER in B.summary(bad)["absent"] and not B.complete(bad)
+    assert B.due_today(bk, T0 + 60)                        # una incompleta no bloquea
+    good = B.create(d, bk, clock=lambda: T0 + 120)
+    assert not B.due_today(bk, T0 + 180) and B.due_today(bk, T0 + 86_400)
+    assert B.listing(bk) == [bad, good]                    # la incompleta se conserva
+
+
 def test_cli_delegates_to_the_api_and_flags_an_api_older_than_t115(tmp_path, monkeypatch,
                                                                     capsys):
     d, bk = data(tmp_path), tmp_path / "bk"

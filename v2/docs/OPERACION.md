@@ -143,7 +143,10 @@ dañada (salida 2 = íntegra pero incompleta; 1 = dañada).
   un fallo**). Hasta el 2026-12-11 esperaba todo el volcado: 152 s el día 10 y, el 11, más de 900,
   con lo que el vigilante mató la API. Si falla, alerta `copia_seguridad` (una vez) y se reintenta cada
   hora sin detener la operación; si sale incompleta, alerta «Copia de seguridad incompleta» con el
-  motivo y no se repite ese día (corregir y lanzar `create` a mano).
+  motivo y también se reintenta cada hora: solo una copia **completa** cuenta como la del día. Una
+  incompleta de ese día (del servicio o de `continuity publish` con la API caída, como el
+  2026-12-14) no impide la completa; se conserva tal cual (`list` la marca «(incompleta)») y la
+  poda nunca la deja empujar fuera a la última completa.
 - **A demanda:** `python -m eim.data.backup create [--with-market]` o `POST /v2/backup` (cabecera
   `X-EIM-Confirm: backup`). La CLI copia en frío; si una base de la API está en uso, se la pide a la
   API (que pide a su vez la de líderes a su servicio); si la API no responde, copia en frío lo que
