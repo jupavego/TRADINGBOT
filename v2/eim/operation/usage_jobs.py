@@ -18,7 +18,7 @@ from pathlib import Path
 
 from eim.operation.usage_foreign import clean_command
 
-EXECUTOR = re.compile(r"eim\.operation\.jobs\b.*\b(submit|gate)\b")
+EXECUTOR = re.compile(r"eim\.operation\.jobs\b.*\b(submit|gate|requeue)\b")   # T217: requeue
 _ENDS = {"termina", "reencolado_por_memoria", "interrumpido", "cancelado_por_memoria"}
 
 

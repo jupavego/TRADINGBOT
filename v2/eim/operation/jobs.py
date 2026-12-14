@@ -5,11 +5,20 @@ lo pausa si la captura HFT sufre y lo reanuda cuando se recupera.
     python -m eim.operation.jobs gate              # el gate entero, en trozos (T201)
     python -m eim.operation.jobs list
     python -m eim.operation.jobs cancel <id>
+    python -m eim.operation.jobs requeue <id>       # otra vez la misma orden (T217)
+    python -m eim.operation.jobs verdict [<id>]     # el veredicto firmado (T217)
 
-`submit` encola, espera a que termine su trabajo y devuelve su código de salida. Si no hay
-ejecutor (cerrojo `data/jobs/runner.lock`), lo hace él y vacía la cola entera; si lo hay,
-espera su turno y toma el relevo si aquel muere. El trabajo corre en IDLE (`--tier batch`) o
-BELOW_NORMAL (`service`), con todo su árbol en un objeto de Windows (`jobs_proc.py`).
+`submit` encola, espera a que termine su trabajo y devuelve su código de salida (si no terminó,
+3; cancelado, 130; rechazado, 2: `jobs_end.py`). Si no hay ejecutor (cerrojo
+`data/jobs/runner.lock`), lo hace él y vacía la cola entera; si lo hay, espera su turno y toma el
+relevo si aquel muere. El trabajo corre en IDLE (`--tier batch`) o BELOW_NORMAL (`service`), con
+todo su árbol en un objeto de Windows (`jobs_proc.py`).
+
+- **Intérprete (T217, `jobs_ident.py`):** `python`, `pytest` y `ruff` corren con los del `.venv`
+  del proyecto (también desde un worktree); si no lo encuentra, el encolado se rechaza.
+- **Veredicto (T217, `jobs_verdict.py`):** cada trabajo deja `data/jobs/verdict/<id>.json`
+  firmado (commit, huella del código, equipo, orden, rc, pruebas, pausas, motivo del final). Lo
+  que cuenta es eso, no el código de salida, que se pierde por el camino.
 
 - **Admisión:** RAM libre ≥ 2 GB (o lo que pida `--min-ram-mb`), CPU del equipo ≤ 80 % y
   ninguna presión en la captura. Si pide más RAM de la que tiene el equipo, falla sin esperar.
@@ -29,14 +38,15 @@ BELOW_NORMAL (`service`), con todo su árbol en un objeto de Windows (`jobs_proc
 
 from __future__ import annotations
 
-import argparse
 import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-from eim.operation import jobs_gate
+from eim.operation import jobs_end as end
+from eim.operation import jobs_ident as ident
 from eim.operation import jobs_memory as mem
+from eim.operation import jobs_verdict as V
 from eim.operation.jobs_monitor import (  # noqa: F401 - reexportados: la cola se usa desde aquí
     ADMIT_CPU,
     ADMIT_RAM_MB,
@@ -80,6 +90,7 @@ class Runner:
         self.stuck: dict[str, int] = {}                  # reencolados seguidos sin pedir más
         self.deadline: dict[str, float] = {}             # tope de espera tras reencolarlo
         self.asked: dict[str, int] = {}                  # lo que pidió al encolarlo
+        self.code: dict[str, dict] = {}                  # huella del código al arrancar (T217)
 
     def log(self, job: Job, what: str, **detail) -> None:
         self.store.save(job)
@@ -89,10 +100,7 @@ class Runner:
                  + (f" ({extra})" if extra else ""))
 
     def drain(self) -> None:
-        for j in self.store.all():                       # restos de un ejecutor que murió
-            if j.state in (RUNNING, PAUSED):
-                j.state, j.ended, j.note = INTERRUPTED, time.time(), "murió el ejecutor anterior"
-                self.log(j, "interrumpido")
+        end.orphans(self.store, self.log, end.claim(self.store))   # restos de uno que murió
         while (job := self.store.next_pending()) is not None:
             self.run_one(job)
 
@@ -102,6 +110,7 @@ class Runner:
         peak = self.peaks.get(job.id, 0.0)
         self.log(job, "termina", estado=state, rc=rc, dur_s=dur, pausas=job.pauses,
                  pausado_s=round(job.paused_s, 1), pico_ram_mb=peak)
+        end.write_verdict(self.store, job, self.code.pop(job.id, None), self.say)
         asked = self.asked.get(job.id, job.min_ram_mb)
         if (hint := mem.over_asked(peak, asked, ADMIT_RAM_MB)) is not None:
             self.log(job, "pidio_menos_ram", pidio_mb=asked, pico_ram_mb=peak,
@@ -133,6 +142,8 @@ class Runner:
         self.asked.setdefault(job.id, job.min_ram_mb)
         if not self.admit(job):
             return
+        if job.id not in self.code:
+            self.code[job.id] = ident.identity(Path(job.cwd))
         try:
             proc = self.spawn(job.cmd, Path(job.cwd), self.store.out_path(job), job.tier)
         except (OSError, ValueError) as e:
@@ -148,8 +159,10 @@ class Runner:
             proc.kill()
             self.requeue(job, rq)
             return
-        except BaseException:
+        except BaseException as e:
             proc.kill()
+            job.note = (f"se detuvo su ejecutor ({type(e).__name__}); "
+                        f"reencolar: jobs requeue {job.id}")
             self.finish(job, INTERRUPTED, None)
             raise
         finally:
@@ -223,6 +236,12 @@ def submit(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str = "ba
            min_ram_mb: int = 0, monitor: Monitor | None = None, poll_s: float = POLL_S,
            say: Callable[[str], None] = _say, retry_paused: int = 0,
            resume_after_s: float = RESUME_AFTER_S) -> int:
+    try:
+        cmd = ident.resolve_cmd(cmd, cwd)
+    except ident.Unresolved as e:
+        say(f"Encolado rechazado: {e}")
+        V.echo(f"VEREDICTO: ninguno · {name} · encolado rechazado (rc={end.REJECTED})")
+        return end.REJECTED
     for attempt in range(retry_paused + 1):
         rc, j = submit_once(data_dir, name, cmd, cwd, tier, min_ram_mb, monitor, poll_s, say,
                             resume_after_s)
@@ -239,6 +258,7 @@ def submit_once(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str 
                 resume_after_s: float = RESUME_AFTER_S) -> tuple[int, Job | None]:
     store = Store(data_dir)
     store.prune(time.time())
+    V.prune(data_dir, time.time())
     job = store.new(name, cmd, cwd, tier, min_ram_mb)
     say(f"Trabajo {job.id} en cola; salida en {store.out_path(job)}")
     while True:
@@ -252,47 +272,18 @@ def submit_once(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str 
         time.sleep(min(poll_s, 2.0))
     if j is None:
         say("El trabajo desapareció de la cola.")
-        return 3, None
+        V.echo(V.line(None))
+        return end.UNFINISHED, None
     tail = store.out_path(j).read_text("utf-8", errors="replace").splitlines()[-15:]
     say("\n".join(tail))
-    return (j.rc if j.rc is not None else (130 if j.state == CANCELLED else 3)), j
+    path = Path(data_dir) / V.DIR / f"{j.id}.json"
+    V.echo(V.line(V.read(data_dir, path), path))          # al final y por stdout (T217)
+    return end.exit_code(j), j
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="eim.operation.jobs", description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data-dir", default="data")
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("submit", help="encola una orden y espera a que termine")
-    s.add_argument("--name", required=True)
-    s.add_argument("--tier", choices=("batch", "service"), default="batch")
-    s.add_argument("--cwd", default=".")
-    s.add_argument("--min-ram-mb", type=int, default=0)
-    s.add_argument("--retry-paused", type=int, default=0,
-                   help="repite hasta N veces si falla tras una pausa (el gate: 1)")
-    s.add_argument("command", nargs=argparse.REMAINDER, help="-- orden y argumentos")
-    jobs_gate.add_arguments(sub.add_parser("gate", help="el gate entero, con un veredicto"))
-    sub.add_parser("list", help="trabajos recientes")
-    c = sub.add_parser("cancel", help="cancela un trabajo en cola o en marcha")
-    c.add_argument("id")
-    a = ap.parse_args(argv)
-    if a.cmd == "gate":
-        return jobs_gate.run_cli(a)
-    store = Store(Path(a.data_dir))
-    if a.cmd == "submit":
-        cmd = a.command[1:] if a.command[:1] == ["--"] else a.command
-        if not cmd:
-            ap.error("falta la orden: submit --name N -- <orden> [args]")
-        return submit(Path(a.data_dir), a.name, cmd, Path(a.cwd), a.tier, a.min_ram_mb,
-                      retry_paused=a.retry_paused)
-    if a.cmd == "cancel":
-        ok = store.cancel(a.id)
-        print("cancelación pedida" if ok else "no está en cola ni en marcha")
-        return 0 if ok else 1
-    for j in store.all()[-30:]:
-        dur = "" if j.started is None else f"{(j.ended or time.time()) - j.started:7.0f} s"
-        print(f"{j.id:40} {j.state:17} {dur:>9} pausas={j.pauses} rc={j.rc}")
-    return 0
+    from eim.operation.jobs_cli import main as cli
+    return cli(argv)
 
 
 if __name__ == "__main__":

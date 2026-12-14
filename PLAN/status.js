@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-11T20:36:18",
+ "generated": "2026-12-14T17:25:51",
  "phases": [
   {
    "n": 0,
@@ -3382,8 +3382,8 @@ window.EIM_STATUS = {
     "T127",
     "T205"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** Hoy una sesión puede declarar el gate verde **sin que haya corrido una sola prueba**: `20261126-054149-gate-t213-3ed6` salió con **código 0** con el trabajo `fallido` **rc=1** y `No module named pytest` (corrió con el Python del sistema porque `python` no resuelve al venv con `--cwd` en un worktree), y `20261126-064802-gate-t213b-a340` quedó `fallido` **rc=None** tras 10 786 s al morir la sesión que lo encoló. Pide que `submit` propague el rc, que la cola resuelva el intérprete o rechace el encolado, un **veredicto firmado** por trabajo (`data/jobs/verdict/<id>.json`: commit, árbol, rc, nº de pruebas, duración, pausas) como única definición de «gate verde», distinguir `interrumpido` de `fallido` con reencolado, y que el cierre de tareas y `continuity check` lo lean. Ficha `PLAN/T217.md`.",
+   "state": "done",
+   "notes": "**☑ Hecha 2026-12-14 (`laptop-i6pf9ovp-fce8d9`, rama `claude/t217-veredicto`): gate verde por la cola con su veredicto firmado `gate-20261214-214115` (5145 pasan, 0 fallan, 37 omitidas; 44 min, 3 pausas), el primero que cierra una tarea.** `submit` devuelve el rc del trabajo (3 sin terminar, 130 cancelado, 2 rechazado) y su última línea es el veredicto; `python`/`pytest`/`ruff` corren con el `.venv` del proyecto, también desde un worktree, o el encolado se rechaza (`eim/operation/jobs_ident.py`, `EIM_PYTHON`); cada trabajo y cada gate dejan `data/jobs/verdict/<id>.json` firmado con HMAC (commit, rama, huella por contenido de `eim/` `tests/` `docs/` `pyproject.toml`, equipo, orden, intérprete, rc, pruebas, duración, pausas, motivo; `jobs_verdict.py`); `interrumpido` con su causa y `jobs requeue <id>` (`jobs_end.py`, `jobs_cli.py`); `build_roadmap.py` no deja pasar a ☑ sin el gate verde del código que se fusiona y `continuity check` lo audita (`jobs_close.py`). De paso, la causa de BACKLOG T147 (4): `addopts = \"-q\"` + `-q` = `-qq`, que oculta el recuento de pytest. Pruebas `tests/operation/test_t217_{verdict,close}.py`. El primer gate salió ROJO (`gate-20261214-204338`: faltaba documentar `EIM_PYTHON`) y quedó registrado. Ficha `PLAN/T217.md`.",
    "effort": "medio",
    "phase": 33
   },

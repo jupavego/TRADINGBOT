@@ -4,6 +4,7 @@ orquestador. Nada llama a la red ni a la cola real del equipo."""
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -56,6 +57,12 @@ def fake(*plan):
 
 OK = (0, DONE, 0, XML.format(""))
 RUFF = (0, DONE, 0, None)
+
+
+@pytest.fixture(autouse=True)
+def _python(monkeypatch):
+    """El Python del proyecto es el que corre la suite, haya o no `.venv` (T217)."""
+    monkeypatch.setenv("EIM_PYTHON", sys.executable)
 
 
 @pytest.fixture()
