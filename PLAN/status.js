@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-15T10:40:42",
+ "generated": "2026-12-15T11:30:00",
  "phases": [
   {
    "n": 0,
@@ -2958,7 +2958,7 @@ window.EIM_STATUS = {
     "T182"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. **2026-12-11: la medida que decide no pasa su nulidad** (T189 a 1 h: 7,8 % de falsos PASA frente al 2,5 %; `PLAN/notas/T187_nulidad.md`), así que **el vigía solo avisa** (◆ delegada): lo que pase lo decide el usuario. Ficha `PLAN/T187.md`",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. **2026-12-11: la medida que decide no pasa su nulidad** (T189 a 1 h: 7,8 % de falsos PASA frente al 2,5 %; `PLAN/notas/T187_nulidad.md`), así que **el vigía solo avisa** (◆ delegada): lo que pase lo decide el usuario. Ficha `PLAN/T187.md` **2026-12-15:** el vigía ya calcula la sensibilidad «solo la portátil» de la enmienda de T196 (`eim/paper/asym/sensitivity.py`); va al lado, queda escrita en cada mirada y no decide.",
    "effort": "medio",
    "phase": 30,
    "goal": "Medir en sombra, sobre cada operación viva del libro fijo, tres reglas del lado de la pérdida, y",
@@ -3608,7 +3608,7 @@ window.EIM_STATUS = {
   }
  ],
  "backlog": {
-  "task": 91,
+  "task": 92,
   "expires": {
    "2027-01-13": 1,
    "2027-01-31": 6,

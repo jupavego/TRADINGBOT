@@ -150,6 +150,22 @@ def test_t187_does_not_ask_twice_for_what_an_earlier_look_decided(v2, monkeypatc
     assert "T188 ya estaba decidida en la mirada 1 (PASA)" in "\n".join(rep.lines)
 
 
+def test_t187_puts_the_laptop_only_figure_beside_without_asking(v2):
+    """La sensibilidad de la enmienda de T196 se lee de la mirada; nunca abre una ◆."""
+    d = look("2026-12-17T00:40:00")
+    asym_case(v2, {"0": d})
+    assert "no la dejó escrita" in "\n".join(B.asym_look(0, v2, 0).lines)
+    d["sensibilidad"] = {"decide": False, "t189": "T189 no la tiene", "rules": {
+        "t187b": {"n": 512, "days": 28, "delta": 0.0123, "ci": [0.001, 0.02]}}}
+    asym_case(v2, {"0": d})
+    rep = B.asym_look(0, v2, 0)
+    assert "| T187B | 512 (700) | +0,0123 | [+0,0010; +0,0200] |" in rep.lines
+    assert "No decide" in "\n".join(rep.lines) and rep.decision == ""
+    d["sensibilidad"] = {"decide": False, "rules": {}, "why": "se calcula en la portátil"}
+    asym_case(v2, {"0": d})
+    assert "se calcula en la portátil." in "\n".join(B.asym_look(0, v2, 0).lines)
+
+
 def test_t187_says_so_when_a_look_was_skipped(v2):
     asym_case(v2, {"1": look("2027-01-14T00:40:00")})
     assert "no se hizo" in B.asym_look(0, v2, 0).headline
