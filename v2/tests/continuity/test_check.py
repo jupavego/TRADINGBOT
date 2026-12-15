@@ -107,6 +107,27 @@ def test_tasks_and_unpublished_code_are_reported(tmp_path, clone):
     assert any("solo en este equipo" in t for lvl, t in _levels(r, "código") if lvl == C.WARN)
 
 
+def test_too_many_open_tasks_and_backlog_lines_without_state_warn(tmp_path, clone):
+    """T220: el tope está escrito en CONDICIONANTES.md; sin esa línea no se comprueba nada."""
+    plan = clone / "PLAN"
+    (plan / "BACKLOG.md").write_text(
+        "- [→ T01] con tarea\n- suelta\n- [caduca 2026-01-01 · reabre: algo] vieja\n",
+        encoding="utf-8")
+    cap = plan / "CONDICIONANTES.md"
+    cap.write_text("**Tope de tareas en curso (◐): 1.** Abrir otra…\n", encoding="utf-8")
+
+    def warns():
+        r = C.run(clone / "v2", tmp_path / "vacio", tmp_path / "bk", network=False)
+        return [t for lvl, t in _levels(r, "tareas") if lvl == C.WARN], r.facts["backlog"]
+
+    texts, facts = warns()
+    assert texts == ["1 líneas de BACKLOG sin estado válido: BACKLOG.md:2",
+                     "1 líneas de BACKLOG vencidas: BACKLOG.md:3"]
+    assert facts == {"task": 1, "expires": {"2026-01-01": 1}, "untagged": 1, "archived": 0}
+    cap.write_text("**Tope de tareas en curso (◐): 0.**\n", encoding="utf-8")
+    assert warns()[0][0] == "1 tareas en curso (◐) y el tope es 0: T02"
+
+
 def _operating(d, ago_s=0.0):
     """Latido de la operación: reciente, como con la API viva o sin puerto."""
     hb = d / "operation" / "heartbeat.json"

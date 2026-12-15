@@ -31,7 +31,7 @@ Rutas relativas a `v2/` salvo indicación. Tamaños y filas medidos en `laptop-i
 | `eim/calibration/versions` | Versiones de calibración | alta | git |
 | `eim/validation/versions` | Criterios de la puerta de validación | alta | git |
 | `reports` | Informes generados versionados (puerta de edge, escuadrón, A/B…) | alta | git; lo no versionado (`reports/operation/`, informe semanal del servicio) va en los extras de la copia externa |
-| `../PLAN` | Tareas (`STATUS.md`), `BACKLOG.md`, notas, `ESTADO_PROYECTO.md`, `BITACORA.md` | crítica | git |
+| `../PLAN` | Tareas (`STATUS.md`), `BACKLOG.md` y su archivo `BACKLOG_ARCHIVO.md`, notas, `ESTADO_PROYECTO.md`, `BITACORA.md` | crítica | git |
 | `../CLAUDE.md` | Protocolo de sesión de Claude y reglas | alta | git |
 | `../.claude/skills` | Skills del proyecto | media | git |
 | `~/.claude/projects` | Memoria de Claude **de este equipo** (carpeta por ruta del clon) | media | extras de la copia externa; lo duradero está en `PLAN/ESTADO_PROYECTO.md` |

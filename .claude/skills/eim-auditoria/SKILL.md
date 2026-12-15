@@ -224,7 +224,8 @@ siendo «la vista» de T210) se dice en una línea, sin convertirlo en hallazgo 
 5. **Cerrar** (en un worktree propio si hay que escribir en `PLAN/`, nunca en la carpeta principal):
    - una entrada corta al final de `PLAN/BITACORA.md` (fecha, 3 cifras clave con su Δ, hallazgos, ◆);
    - cada hallazgo accionable → una tarea `PLAN/Txx.md` de la fase 25 o una línea en `PLAN/BACKLOG.md`
-     bajo T159 (regla del usuario: los diagnósticos acaban en el plan, no en una lista suelta);
+     bajo T159 con su estado delante, `[→ Txx]` o `[caduca AAAA-MM-DD · reabre: …]` (T220; regla del
+     usuario: los diagnósticos acaban en el plan, no en una lista suelta);
    - si algo cambió en §0 o §1 de esta skill, actualízala en el mismo PR;
    - si la tarea produjo una cifra que **sostiene una decisión vinculante**, entra en el inventario
      (`v2/reports/cifras/inventario.json`: valor, unidad, fecha, commit, comando exacto, datos,

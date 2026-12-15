@@ -2,12 +2,14 @@
 
     python -m eim.continuity check [--offline] [--json]   # al llegar a un equipo
     python -m eim.continuity publish [--no-share]          # al irse (y cada día, tarea de Windows)
+    python -m eim.continuity backlog [--task Txx]         # estado de cada línea de BACKLOG (T220)
     python -m eim.continuity offsite list
     python -m eim.continuity offsite push [carpeta-de-copia]
     python -m eim.continuity offsite pull [--machine ID] [--backup eim_…]
 
 Salida de `check`: 0 LISTO, 2 CON AVISOS, 1 NO SINCRONIZADO. `publish`: 0 todo bien, 2 algún
-paso falló (queda en `data/continuity/publish.jsonl`). Variables: `EIM_DATA_DIR`,
+paso falló (queda en `data/continuity/publish.jsonl`). `backlog`: 1 si una línea no tiene estado
+(las vencidas solo se listan). Variables: `EIM_DATA_DIR`,
 `EIM_BACKUP_DIR`, `EIM_OFFSITE_REPO` (repo privado de datos), `EIM_OFFSITE_KEEP` (7).
 """
 
@@ -19,7 +21,7 @@ import os
 import sys
 from pathlib import Path
 
-from eim.continuity import check, offsite, publish
+from eim.continuity import backlog, check, offsite, publish, tasks
 from eim.data.backup import listing
 from eim.data.backup_restore import complete
 from eim.data.local_api import DEFAULT_API
@@ -85,6 +87,8 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="¿este equipo está al día? (no modifica nada)")
     c.add_argument("--offline", action="store_true", help="sin red (no consulta la central)")
     c.add_argument("--json", action="store_true")
+    b = sub.add_parser("backlog", help="líneas de PLAN/BACKLOG.md sin estado, vencidas y por tarea")
+    b.add_argument("--task", default=None, metavar="Txx", help="las asignadas a esa tarea")
     p = sub.add_parser("publish", help="copia + copia externa + experiencia + aviso de código")
     p.add_argument("--no-share", action="store_true", help="sin exportar la experiencia")
     p.add_argument("--keep", type=int, default=int(env.get("EIM_OFFSITE_KEEP", "7")))
@@ -107,6 +111,11 @@ def main(argv: list[str] | None = None) -> int:
                               "facts": r.facts}, ensure_ascii=False, indent=1, default=str)
                   if a.json else check.render(r))
             return r.verdict[1]
+        if a.cmd == "backlog":
+            text, rc = backlog.report(tasks.read(V2.parent / "PLAN").backlog, backlog.utc_today(),
+                                      a.task)
+            print(text)
+            return rc
         if a.cmd == "publish":
             print(f"publicando el estado de este equipo en {a.repo}…", flush=True)
             res = publish.publish(V2, a.data_dir, a.backup_dir, repo=a.repo,

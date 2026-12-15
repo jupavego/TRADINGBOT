@@ -14,7 +14,10 @@ sin escribir nada.
 T203: un condicionante puede llevar su comprobación (5.ª columna de CONDICIONANTES.md); lo ya
 cumplido (`v2/data/operation/conditions.json`) no sale en la carpeta viva. La pasada automática
 `python -m eim.operation.roadmap run` usa este archivo para leer STATUS.md y CONDICIONANTES.md.
+T220: publica el recuento de BACKLOG por estado y avisa (no bloquea) de las líneas sin estado, las
+vencidas y las ◐ por encima del tope (`v2/eim/continuity/tasks.py`).
 """
+import importlib
 import json
 import re
 import shutil
@@ -35,13 +38,16 @@ TRACK_ROW = re.compile(r"^\|\s*(T\d+)\s*\|" + r"\s*([^|]*?)\s*\|" * 7 + r"\s*$")
 TRACK_KEYS = ("start", "end", "milestone", "progress", "requires", "machine", "needs")
 
 
+def read_lines(name: str) -> list[str]:
+    """Líneas de un archivo del plan (ninguna si no existe)."""
+    f = PLAN / name
+    return f.read_text(encoding="utf-8").splitlines() if f.exists() else []
+
+
 def tracking() -> dict[str, dict]:
     """Seguimiento de cada tarea en curso (tabla «Seguimiento» de PLAN/CONDICIONANTES.md)."""
-    f = PLAN / "CONDICIONANTES.md"
     out: dict[str, dict] = {}
-    if not f.exists():
-        return out
-    for ln in f.read_text(encoding="utf-8").splitlines():
+    for ln in read_lines("CONDICIONANTES.md"):
         if m := TRACK_ROW.match(ln.strip()):
             vals = [None if v in ("", "—", "-") else v.replace("`", "") for v in m.groups()[1:]]
             row = dict(zip(TRACK_KEYS, vals, strict=True))
@@ -57,11 +63,8 @@ def cond_key(task: str, machine: str, check: str) -> str:
 
 def conditions() -> dict[str, list[dict]]:
     """Condicionantes por tarea de CONDICIONANTES.md (qué y desde qué equipo; `check`, `key`)."""
-    f = PLAN / "CONDICIONANTES.md"
     out: dict[str, list[dict]] = {}
-    if not f.exists():
-        return out
-    for ln in f.read_text(encoding="utf-8").splitlines():
+    for ln in read_lines("CONDICIONANTES.md"):
         if m := COND_ROW.match(ln.strip()):
             tid, machine, text, when, check = m.groups()
             row = {"machine": machine.strip("` "), "text": text.replace("`", ""), "when": when}
@@ -99,11 +102,7 @@ def hide_fulfilled(tasks: list, hidden: dict[str, dict]) -> list:
 
 
 def head_info(task_id: str) -> dict:
-    f = PLAN / f"{task_id}.md"
-    if not f.exists():
-        return {}
-    lines = f.read_text(encoding="utf-8").splitlines()
-    info = {}
+    lines, info = read_lines(f"{task_id}.md"), {}
     if len(lines) > 1:
         if m := re.search(r"Esfuerzo:\s*([\wáéíóú-]+)", lines[1]):
             info["effort"] = m.group(1)
@@ -118,17 +117,11 @@ def head_info(task_id: str) -> dict:
 
 def phase_names() -> dict[int, str]:
     """Número → nombre, de la tabla «Fases y orden» de 00_MASTER.md (vacío si no existe)."""
-    f = PLAN / "00_MASTER.md"
-    if not f.exists():
-        return {}
-    text = f.read_text(encoding="utf-8")
-    start = text.find("## Fases y orden")
-    if start < 0:
-        return {}
-    end = text.find("\n## ", start + 1)
-    names: dict[int, str] = {}
-    for ln in text[start:end if end > 0 else None].splitlines():
-        if m := PHASE_ROW.match(ln):
+    names, inside = {}, False
+    for ln in read_lines("00_MASTER.md"):
+        if ln.startswith("## "):
+            inside = ln.startswith("## Fases y orden")
+        elif inside and (m := PHASE_ROW.match(ln)):
             names.setdefault(int(m.group(1)), m.group(2).strip())
     return names
 
@@ -216,22 +209,31 @@ def read_payload(path: Path) -> dict | None:
 
 
 def render(payload: dict) -> str:
-    """Texto de status.js para un objeto `{generated, phases, tasks}`."""
+    """Texto de status.js para un objeto `{generated, phases, tasks, backlog}`."""
     return "window.EIM_STATUS = " + json.dumps(payload, ensure_ascii=False, indent=1) + ";\n"
 
 
-def verdict_ok() -> bool:
-    """T217: una tarea no pasa a ☑ sin el gate verde del código que se va a fusionar. Fuera de un
-    checkout del EIM (sin `v2/eim`) no hay nada que comprobar."""
+def from_v2(module: str, name: str, *args, default=None):
+    """`eim.<module>.<name>(*args)` de este checkout; `default` fuera de uno (sin `v2/eim`)."""
     v2 = PLAN.parent / "v2"
-    if not (v2 / "eim" / "operation" / "jobs_close.py").exists():
-        return True
+    if not (v2 / "eim" / (module.replace(".", "/") + ".py")).exists():
+        return default
     sys.path.insert(0, str(v2))
     try:
-        from eim.operation.jobs_close import check_closing
-        ok, msg = check_closing(v2)
+        return getattr(importlib.import_module(f"eim.{module}"), name)(*args)
     finally:
         sys.path.remove(str(v2))
+
+
+def backlog() -> tuple[dict | None, list[str]]:
+    """T220: recuento de BACKLOG por estado y avisos del contrapeso del plan."""
+    return from_v2("continuity.tasks", "for_roadmap", PLAN, default=(None, []))
+
+
+def verdict_ok() -> bool:
+    """T217: una tarea no pasa a ☑ sin el gate verde del código que se va a fusionar."""
+    ok, msg = from_v2("operation.jobs_close", "check_closing", PLAN.parent / "v2",
+                      default=(True, ""))
     if msg:
         print(msg, file=sys.stdout if ok else sys.stderr)
     return ok
@@ -268,14 +270,14 @@ def main() -> int:
         return 1
     if not verdict_ok():
         return 1
-    out = PLAN / "status.js"
+    out, (lines, notices) = PLAN / "status.js", backlog()
     done = sum(t["state"] == "done" for t in tasks)
-    if (p := read_payload(out)) and (p["tasks"], p["phases"]) == (tasks, phases):
-        # Sin cambios no se reescribe: la marca de hora dejaría status.js «modificado» (`git pull`).
+    if (p := read_payload(out)) and (p["tasks"], p["phases"], p.get("backlog")) == (
+            tasks, phases, lines):
         print(f"status.js sin cambios: {len(tasks)} tareas, {done} hechas")
     else:
         payload = {"generated": datetime.now().isoformat(timespec="seconds"), "phases": phases,
-                   "tasks": tasks}
+                   "tasks": tasks, "backlog": lines}
         out.write_text(render(payload), encoding="utf-8")
         print(f"status.js: {len(tasks)} tareas, {done} hechas, {len(phases)} fases")
     if unnamed:
@@ -284,10 +286,13 @@ def main() -> int:
     if lost := orphans(tasks, phases):
         print("AVISO: el tablero no dibuja " + ", ".join(lost) + " (¿roadmap.html trae otra vez "
               "una lista `var PHASES` a mano? Quítala: las fases salen de status.js)")
+    for text in notices:
+        print("AVISO: " + text)
     if "--no-publish" not in sys.argv:
         publish(tasks)
     return 0
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="replace")      # redirigida en Windows (cp1252) no hay «→» ni «◐»
     sys.exit(main())

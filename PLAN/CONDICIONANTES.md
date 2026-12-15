@@ -32,6 +32,20 @@ pasar), solo de lectura: `http /v2/RUTA` (la API local responde) o `http /v2/RUT
 | T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 | — |
 | T97 | laptop | En pausa por tu decisión del 2026-11-26 (sin proveedor de acciones aprobado, ◆2 de T88): se decide con el informe de la revisión de T96 de ese día (`TRADINGBOT/_revision_t96.md`). Si dice «ARRANCAR T96», se te pregunta el proveedor y T97 arranca; si no, sigue en pausa con T96 (`PLAN/notas/T97_pausa.md`) | 2026-12-29 | — |
 
+## El contrapeso del plan (T220)
+
+**Tope de tareas en curso (◐): 8.** Abrir la novena exige antes cerrar una o devolverla a ☐ (lo
+hecho no se pierde: queda en su ficha y en la BITÁCORA). Cuentan todas, también las que solo esperan
+una fecha. El número se cambia en esta línea, que es la que leen `python -m eim.continuity check` y
+`python PLAN/build_roadmap.py`: los dos avisan al pasarse, ninguno bloquea.
+
+**Un diagnóstico acaba en una tarea o en una línea con fecha, nunca en una lista suelta** (regla del
+usuario). Vale para auditorías, retrospectivas, revisiones de código y lo visto de paso: o una ficha
+`PLAN/Txx.md`, o una línea de `PLAN/BACKLOG.md` con su estado delante (`[→ Txx]` o
+`[caduca AAAA-MM-DD · reabre: …]`). `python -m eim.continuity backlog` falla si una línea no lo tiene
+y lista las vencidas; `build_roadmap.py`, que se corre al cerrar, lo avisa nombrando la línea.
+Lo que toca una decisión vinculante no se archiva sin el usuario: queda como `◆ archivar`.
+
 ## Seguimiento de las tareas en curso
 
 Lo que muestra la sección «Vigía» de cada tarea en curso: avance, fechas, requisitos, equipo y qué

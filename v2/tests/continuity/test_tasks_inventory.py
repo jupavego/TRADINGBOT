@@ -19,7 +19,7 @@ def test_tasks_and_latest_session_by_date(tmp_path):
         encoding="utf-8")                      # tras una unión de git: no cronológico
     t = tasks.read(tmp_path)
     assert (t.count("hecha"), t.count("en curso"), t.count("pendiente")) == (1, 1, 2)
-    assert t.by_state["en curso"] == [("T02", "B")] and t.backlog_lines == 2
+    assert t.by_state["en curso"] == [("T02", "B")] and len(t.backlog.items) == 2
     assert t.last_session.startswith("2026-10-30 04:00") and t.next_step == "subir"
 
 
