@@ -242,15 +242,22 @@ REGISTRY: tuple[Entry, ...] = (
                 "no las toma. Simulacro: `python -m eim.operation.closings drill`."),
     Entry("composicion_diaria", "Composición del libro con sus avisos", "T219", "todos",
           Trigger("daily", at="03:20", grace_s=20 * HOUR), Probe("journal"),
-          Probe("newest", "reports/audit/composicion_*.json", max_age_s=2 * DAY),
-          check="informe `reports/audit/composicion_<fecha>.{json,md}` con el reparto, la "
-                "concentración, las contabilidades comparadas y la independencia; la nota de su "
-                "fin dice cuántos avisos hubo y cuáles (un aviso no es un fallo)",
-          retries=1, command=_py("eim.analytics.audit", "--composicion"), launched=True,
-          rollback="no hace falta: solo lee la API y escribe su informe",
+          Probe("newest", "reports/audit/composicion_*.json", max_age_s=2 * DAY), retries=1,
+          check="informe del día; un aviso no es un fallo", rollback="no hace falta: solo lee",
+          command=_py("eim.analytics.audit", "--composicion"), launched=True, timeout_s=HOUR),
+    Entry("hoja_ruta_sola", "Hoja de ruta y condicionantes solos", "T203", "todos",
+          Trigger("interval", every_s=300, grace_s=25 * 60),
+          Probe("json_at", "data/operation/roadmap.json"),
+          check="la hoja de ruta viva (`data/roadmap_live/`) se rehace desde STATUS.md y, "
+                "releída, coincide con él sin ningún condicionante cumplido a la vista; lo que "
+                "cumple su comprobación queda en `data/operation/conditions.json` y en su bitácora",
+          retries=1, command=_py("eim.operation.roadmap", "run"),
+          rollback="no hace falta: no toca archivos versionados y cada vuelta rehace la carpeta "
+                   "viva desde main",
           timeout_s=HOUR,
-          notes="Una vez al día desde las 03:20 UTC (la portátil, al encenderse); necesita la API "
-                "en marcha. Solo describe: sus avisos no abren ni cierran nada (T145 D)."),
+          notes="La lanza `sincronizar_main.ps1` en cada vuelta del icono (cada 5 min y al "
+                "avanzar main, antes del despliegue). Lo cumplido en el otro equipo llega por el "
+                "espejo del orquestador. Simulacro: `python -m eim.operation.roadmap drill`."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
     _planned("reinicio_escalonado", "Reinicio completo y escalonado", "T198",
              "todos los servicios vuelven a latir en orden, en ventana tranquila",
@@ -261,9 +268,6 @@ REGISTRY: tuple[Entry, ...] = (
     _planned("autochequeo", "Autochequeo tras cada encendido", "T200",
              "API, bróker, cantera y vigías responden tras arrancar",
              event="tras cada encendido", after=("reinicio_escalonado", "config_equipo")),
-    _planned("hoja_ruta_sola", "Hoja de ruta y condicionantes solos", "T203",
-             "la hoja de ruta publicada coincide con STATUS.md", event="avanzó main",
-             after=("despliegue",)),
     _planned("diagnosticos_raiz", "Diagnósticos al registro y raíz limpia", "T204",
              "la raíz del repo queda limpia y los diagnósticos en el registro del vigilante",
              every_s=DAY, after=("autochequeo",)),

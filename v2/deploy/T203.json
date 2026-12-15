@@ -1,0 +1,10 @@
+{
+  "task": "T203",
+  "summary": "Estrena la hoja de ruta que se mantiene sola: rehace la carpeta viva con la pasada nueva (STATUS.md y condicionantes con comprobación) y comprueba que dejó su resultado.",
+  "steps": [
+    {"kind": "python", "args": ["-m", "eim.operation.roadmap", "run"], "timeout_s": 600}
+  ],
+  "checks": [
+    {"kind": "file", "path": "data/operation/roadmap.json", "max_age_s": 1800}
+  ]
+}

@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-14T21:44:44",
+ "generated": "2026-12-14T21:57:11",
  "phases": [
   {
    "n": 0,
@@ -2678,7 +2678,9 @@ window.EIM_STATUS = {
     {
      "machine": "juanpablo-cpu",
      "text": "Traer main y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama cantera/espejo de Santivego/eim-shared-data; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar mirror_publish.error vacío en GET /v2/nursery",
-     "when": "ya"
+     "when": "ya",
+     "check": "http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0",
+     "key": "T171|juanpablo-cpu|http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0"
     }
    ]
   },
@@ -2699,7 +2701,9 @@ window.EIM_STATUS = {
     {
      "machine": "juanpablo-cpu",
      "text": "Comprobar el primer informe real (v2/reports/nursery/) y que los hechos se ven en la Biblioteca (tras reiniciar la API)",
-     "when": "2026-12-18"
+     "when": "2026-12-18",
+     "check": "archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0",
+     "key": "T172|juanpablo-cpu|archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0"
     }
    ],
    "track": {
@@ -3170,8 +3174,8 @@ window.EIM_STATUS = {
     "T205",
     "T197"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T203.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "done",
+   "notes": "**Hecha 2026-12-14 (portátil, rama `claude/t203-hoja-ruta-sola`).** En cada vuelta del icono, `sincronizar_main.ps1` lanza `python -m eim.operation.roadmap run` (`v2/eim/operation/roadmap*.py`): rehace la hoja de ruta viva desde `STATUS.md` y la relee (fila `hoja_ruta_sola` del orquestador, componente `operation.roadmap` del mapa; `v2/deploy/T203.json` la estrena al fusionar). Un condicionante con «Comprobación» (5.ª columna de `CONDICIONANTES.md`; `v2/eim/operation/conditions.py`) sale solo del Vigía al cumplirse en su equipo y llega al otro por el espejo; `... roadmap plegar` lo pasa a la BITÁCORA en una rama. Ya la llevan T172 y T171. Simulacro visto en rojo en el mapa (portátil). Gate por la cola `20261215-022017` sobre `2f24f69`: **verde**, 5 203 pasan, 0 fallan y 37 omitidas.",
    "effort": "bajo",
    "phase": 32
   },
@@ -3417,8 +3421,8 @@ window.EIM_STATUS = {
     "T159",
     "T145"
    ],
-   "state": "done",
-   "notes": "**HECHA 2026-12-15 (laptop; gate verde `gate-20261215-014641`, 5 182 pasan).** La composición ya se mide sola: cada auditoría trae §8 y cuatro líneas de consola (`COMPOSICIÓN`, `INDEPENDENCIA`, `CONTABILIDADES`, `AVISOS (T219)`) y el orquestador la repite cada día (`composicion_diaria`, 03:20 UTC → `python -m eim.analytics.audit --composicion` → `reports/audit/composicion_<fecha>.md`). Reparto y concentración (cuota del dominante, HHI por n y por riesgo, Δ desde la anterior) por lado, marco, perfil, estrategia, apalancamiento y régimen; riesgo vivo de las posiciones abiertas; avisos con umbral en código (`drift.py`: perfil ≥ 7 d sin abrir con ≥ 100 rechazos, un lado > 85 % en 7 d o ≥ 7 d ausente, riesgo vivo > 60 % en un marco o > 40 % en una estrategia; `accounts.py`: fichas > 50 USDT y > 1 % del capital frente al libro, `accounting` ≠ libro); independencia efectiva (`independence.py`). Primera lectura real: **4 avisos** — conservador 47 d sin abrir con 666 rechazos en 7 d, el 84 % del riesgo vivo en una idea (`ind_supertrend` 4h corta en tres perfiles, que da el aviso del marco y el de la estrategia), fichas −1 800 frente a libro −4 305 USDT (501 frente a 1 183 operaciones: cobertura; `accounting` cuadra al céntimo); 1 221 operaciones = 907 ideas = 602 decisiones = 67 apuestas direccionales, muestra efectiva ≈ 396. Describe, no corrige (T145 D); no toca `ExecParams.htf`, `vetoes.py`, `params_fingerprint`, el libro ni T31. Pruebas `tests/analytics/test_t219_composition.py` (14). **Antes:** **Abierta 2026-11-26 (fase 33, aprobada por el usuario).** T215 hizo que **el lado** se mida solo; falta el resto de la composición, que hoy puede apartarse del diseño durante semanas sin aviso: 652 de 726 cortas (89,8 %) con **15 días sin una sola larga** (lo detectó el usuario), conservador **plano desde el 2026-11-01** (7 operaciones, 5 568 rechazos), las fichas del panel en otra contabilidad que el libro oficial (**−5 057,1 frente a −2 584,7 USDT**) y cuatro perfiles que son **una apuesta con cuatro tamaños** (T210). Pide perfil de composición y concentración por lado, marco, perfil, estrategia, apalancamiento y régimen; avisos con umbral en el código; comparación entre contabilidades publicada; e independencia efectiva. Describe, no corrige (T145 D). Ficha `PLAN/T219.md`.",
+   "state": "pending",
+   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** T215 hizo que **el lado** se mida solo; falta el resto de la composición, que hoy puede apartarse del diseño durante semanas sin aviso: 652 de 726 cortas (89,8 %) con **15 días sin una sola larga** (lo detectó el usuario), conservador **plano desde el 2026-11-01** (7 operaciones, 5 568 rechazos), las fichas del panel en otra contabilidad que el libro oficial (**−5 057,1 frente a −2 584,7 USDT**) y cuatro perfiles que son **una apuesta con cuatro tamaños** (T210). Pide perfil de composición y concentración por lado, marco, perfil, estrategia, apalancamiento y régimen; avisos con umbral en el código; comparación entre contabilidades publicada; e independencia efectiva. Describe, no corrige (T145 D). Ficha `PLAN/T219.md`.",
    "effort": "bajo",
    "phase": 33
   },

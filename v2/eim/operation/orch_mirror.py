@@ -3,7 +3,8 @@
 Cada equipo publica su foto (`state.json` resumido) en la rama `orquestador/<equipo>` del repo
 privado de la experiencia compartida (el de T117/T196 y el espejo de la cantera: un commit raíz y
 `push --force`, el servidor solo guarda la última foto) y trae las de los demás a
-`data/operation/orchestrator/peers.json`. Como mucho una vez cada `EIM_ORCH_MIRROR_S` segundos
+`data/operation/orchestrator/peers.json`; la foto lleva también los condicionantes que el equipo
+comprobó cumplidos (T203). Como mucho una vez cada `EIM_ORCH_MIRROR_S` segundos
 (900 por defecto). `EIM_ORCH_MIRROR=0` lo apaga. Un fallo (sin red, sin permiso) queda en
 `mirror.error` de `peers.json` y se reintenta en la pasada siguiente: nunca tumba al orquestador.
 """
@@ -78,7 +79,12 @@ def sync(data_dir: str | Path, state: dict, now_ms: int, env: Mapping[str, str] 
     me = state["machine"]
     peers, err = dict(cur.get("peers") or {}), ""
     try:
-        _git(url, base, me).publish(compact(state, now_ms))
+        payload = compact(state, now_ms)
+        # T203: los condicionantes que este equipo comprobó cumplidos, para que el otro también
+        # los quite de su hoja de ruta (`conditions.peers_fulfilled`).
+        from eim.operation.conditions import local_fulfilled
+        payload["conditions"] = local_fulfilled(data_dir)
+        _git(url, base, me).publish(payload)
         for m in remote_machines(url):
             if m != me:
                 peers[m] = _git(url, base, m).fetch()

@@ -24,9 +24,11 @@
     «Arrancar servicio» (reinicio completo: T198).
   - Si cambiaron las dependencias de Python, lo avisa: hay que correr `actualizar_colaborador.ps1`.
   Resultado del despliegue en `v2/data/operation/deploy.json` (fila «despliegue» del orquestador).
-  - Con main igual a GitHub (al día o recién avanzado), deja `v2/data/roadmap_live/` idéntica a
-    `PLAN/roadmap.html`, `status.js` y `CONDICIONANTES.md`: así los dos colaboradores ven la misma
-    hoja de ruta, como mucho 5 min después de fusionar en GitHub.
+  - Con main igual a GitHub (al día o recién avanzado), y antes del despliegue, rehace
+    `v2/data/roadmap_live/` desde `PLAN/STATUS.md` y `CONDICIONANTES.md` (T203, `python -m
+    eim.operation.roadmap run`): los dos colaboradores ven la misma hoja de ruta, como mucho 5 min
+    después de fusionar en GitHub, y los condicionantes que cumplen su comprobación salen solos
+    del Vigía.
   Deja el resultado en `v2/data/operation/sync_main.json` (lo lee el icono de la bandeja para
   avisar) y una línea por vuelta en `v2/data/operation/logs/sync_main.log`. Git va sin preguntas:
   si pide credenciales, falla y lo registra en vez de quedarse esperando.
@@ -81,9 +83,24 @@ function Terminar([string]$estado, [string]$mensaje) {
 }
 
 function Publicar-HojaDeRuta {
-  # Hoja de ruta compartida: con main igual a GitHub, la carpeta viva que sirve el icono
-  # (roadmap.html, status.js y CONDICIONANTES.md) queda idéntica en todos los equipos. Copia solo
-  # lo que difiere, así que se repara sola aunque la vuelta que trajo el cambio fuera de otra versión.
+  # Hoja de ruta compartida: con main igual a GitHub, la carpeta viva que sirve el icono queda
+  # igual en todos los equipos. Devuelve el texto para el mensaje ("" si no cambió nada).
+  # T203: la rehace `python -m eim.operation.roadmap run` desde PLAN/STATUS.md (no copia un
+  # status.js que una rama pudo dejar atrasado): evalúa las comprobaciones de CONDICIONANTES.md,
+  # quita del Vigía lo ya cumplido (aquí o en el otro equipo) y relee lo publicado para comprobar
+  # que coincide con STATUS.md (`v2/data/operation/roadmap.json`, fila «hoja_ruta_sola» del
+  # orquestador). Sin el Python del EIM, copia como antes solo lo que difiere.
+  $py = Join-Path $raiz "v2\.venv\Scripts\python.exe"
+  if (Test-Path $py) {
+    $ErrorActionPreference = "Continue"
+    $env:PYTHONIOENCODING = "utf-8"
+    Push-Location (Join-Path $raiz "v2")
+    try { $out = @(& $py -m eim.operation.roadmap run 2>&1 | ForEach-Object { "$_" }) } catch { $out = @("[error] $_") } finally { Pop-Location }
+    $linea = ("" + ($out | Where-Object { $_ -match '^\[' } | Select-Object -Last 1)).Trim()
+    if ($linea -match '^\[publicada\]') { $res.roadmap = $true; return "hoja de ruta actualizada" }
+    if ($linea -match '^\[(error|aviso)\]') { return "hoja de ruta: $linea" }
+    return ""
+  }
   $vivo = Join-Path $raiz "v2\data\roadmap_live"
   $copiados = 0
   try {
@@ -96,9 +113,9 @@ function Publicar-HojaDeRuta {
       Copy-Item -LiteralPath $src -Destination $dst -Force
       $copiados++
     }
-  } catch { return $false }
-  if ($copiados -gt 0) { $res.roadmap = $true }
-  return ($copiados -gt 0)
+  } catch { return "" }
+  if ($copiados -gt 0) { $res.roadmap = $true; return "hoja de ruta actualizada" }
+  return ""
 }
 
 function Desplegar([string]$desde) {
@@ -154,7 +171,8 @@ try {
   }
   if ($antes -eq $remoto) {
     $res.to = $res.from
-    $hr = if (Publicar-HojaDeRuta) { " Hoja de ruta actualizada." } else { "" }
+    $hr = Publicar-HojaDeRuta
+    $hr = if ($hr) { " " + $hr.Substring(0, 1).ToUpper() + $hr.Substring(1) + "." } else { "" }
     $dep = Desplegar ""
     $dp = if ($res.deploy -and $res.deploy -ne "nada") { " Despliegue: $dep" } else { "" }
     Terminar "up_to_date" "Al día con GitHub (main $($res.from)).$hr$dp"
@@ -165,7 +183,8 @@ try {
   if ($LASTEXITCODE -ne 0) { Terminar "error" "git no pudo avanzar main (¿archivos sin rastrear que se pisarían?). Revisa con 'git status'." }
 
   $extra = @()
-  if (Publicar-HojaDeRuta) { $extra += "hoja de ruta actualizada" }
+  $hr = Publicar-HojaDeRuta
+  if ($hr) { $extra += $hr }
   $extra += "despliegue: " + (Desplegar $antes)
 
   $msg = "main actualizado: $($res.commits) commits nuevos ($($res.from) -> $($res.to))."

@@ -7,19 +7,30 @@ tarea programada (`ESTADO_PROYECTO.md` §0: «Lo que vive solo en `juanpablo-cpu
 
 Es información compartida: al fusionarse en `main`, el icono de la bandeja de cada equipo la trae
 en ≤ 5 min (`v2/scripts/sincronizar_main.ps1`) y la publica en la hoja de ruta, así que los dos
-colaboradores ven lo mismo. Para añadir o quitar un condicionante, se edita aquí, se corre
-`python PLAN/build_roadmap.py` y se fusiona.
+colaboradores ven lo mismo. Para añadir o quitar un condicionante, se edita aquí y se fusiona: la
+hoja de ruta viva se rehace sola desde este archivo y `STATUS.md` en cada vuelta del icono (T203;
+`python PLAN/build_roadmap.py` sigue siendo lo que refresca `PLAN/status.js` en la rama).
 
 Una fila por condicionante. Al cumplirse, se borra la fila (queda en la BITÁCORA). Columnas:
-tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o «ya»).
+tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o «ya») · comprobación.
 
-| Tarea | Equipo | Condicionante | Fecha |
-|---|---|---|---|
-| T172 | juanpablo-cpu | Comprobar el primer informe real (`v2/reports/nursery/`) y que los hechos se ven en la Biblioteca (tras reiniciar la API) | 2026-12-18 |
-| T66 | juanpablo-cpu | Medir la muestra etiquetada (`python -m eim.video.visual eval`): RapidOCR y el entorno de motores (`C:\eim-localai`) solo están allí | cuando haya ≥ 40 etiquetas |
-| T171 | juanpablo-cpu | Traer `main` y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama `cantera/espejo` de `Santivego/eim-shared-data`; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar `mirror_publish.error` vacío en `GET /v2/nursery` | ya |
-| T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 |
-| T97 | laptop | En pausa por tu decisión del 2026-11-26 (sin proveedor de acciones aprobado, ◆2 de T88): se decide con el informe de la revisión de T96 de ese día (`TRADINGBOT/_revision_t96.md`). Si dice «ARRANCAR T96», se te pregunta el proveedor y T97 arranca; si no, sigue en pausa con T96 (`PLAN/notas/T97_pausa.md`) | 2026-12-29 |
+**Comprobación (T203, opcional; «—» si no hay):** si la lleva, cada vuelta del icono la mira en su
+equipo (`cualquiera`: en los dos) desde su fecha. La primera vez que pasa, el condicionante queda
+cumplido, sale del Vigía en los dos equipos y deja su línea en la bitácora automática
+(`v2/data/operation/conditions_log.jsonl`); `python -m eim.operation.roadmap plegar`, en una rama,
+borra su fila de aquí y la anota en `BITACORA.md`. Formas (varias separadas por « ; », todas deben
+pasar), solo de lectura: `http /v2/RUTA` (la API local responde) o `http /v2/RUTA CAMPO OP VALOR`
+(CAMPO con puntos, OP `== != >= <= > <`, VALOR un literal JSON: `""`, `null`, `40`, `"texto"`) ·
+`archivo PATRÓN` (un archivo nuevo desde la fecha; patrón relativo a `v2/`) · `cuenta PATRÓN OP N`
+· `python -m eim.…` (sale con 0). Estado: `python -m eim.operation.roadmap status`.
+
+| Tarea | Equipo | Condicionante | Fecha | Comprobación |
+|---|---|---|---|---|
+| T172 | juanpablo-cpu | Comprobar el primer informe real (`v2/reports/nursery/`) y que los hechos se ven en la Biblioteca (tras reiniciar la API) | 2026-12-18 | `archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0` |
+| T66 | juanpablo-cpu | Medir la muestra etiquetada (`python -m eim.video.visual eval`): RapidOCR y el entorno de motores (`C:\eim-localai`) solo están allí | cuando haya ≥ 40 etiquetas | — |
+| T171 | juanpablo-cpu | Traer `main` y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama `cantera/espejo` de `Santivego/eim-shared-data`; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar `mirror_publish.error` vacío en `GET /v2/nursery` | ya | `http /v2/nursery mirror_publish.error == "" ; http /v2/nursery mirror_publish.last_ok_ms > 0` |
+| T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 | — |
+| T97 | laptop | En pausa por tu decisión del 2026-11-26 (sin proveedor de acciones aprobado, ◆2 de T88): se decide con el informe de la revisión de T96 de ese día (`TRADINGBOT/_revision_t96.md`). Si dice «ARRANCAR T96», se te pregunta el proveedor y T97 arranca; si no, sigue en pausa con T96 (`PLAN/notas/T97_pausa.md`) | 2026-12-29 | — |
 
 ## Seguimiento de las tareas en curso
 
