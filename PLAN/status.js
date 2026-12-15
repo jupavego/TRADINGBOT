@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-15T13:18:51",
+ "generated": "2026-12-15T14:02:47",
  "phases": [
   {
    "n": 0,
@@ -3162,8 +3162,8 @@ window.EIM_STATUS = {
     "T178",
     "T194"
    ],
-   "state": "progress",
-   "notes": "**Construida 2026-12-11 (portátil, rama `claude/t202-cierres-fecha`).** El orquestador lanza cada día `python -m eim.operation.closings run` (`v2/eim/operation/closings*.py`): cada cierre cuya fecha llegó deja su informe en `v2/reports/cierres/`, sale en la Biblioteca y en el mapa, y si pide una ◆ la plantea sin tomarla. Programados T178, T31 y T135 (ya cerrados a mano: informe tardío), las miradas de T187–T189 y el aviso de T222; simulacro visto en rojo en el mapa. Gate 2026-12-11 por la cola, con `main` dentro (`20261211-183117`, sobre `2b9d333`): **verde**, 5 107 pasan, 0 fallan y 37 omitidas. Falta fusionar y ver los tres informes escritos solos (el de T31, en `juanpablo-cpu`). El informe de las miradas de T187–T189 pregunta por cada regla que pase sin adoptarse (su medida no pasa su nulidad, PR #430).",
+   "state": "done",
+   "notes": "**Construida 2026-12-11 (portátil, rama `claude/t202-cierres-fecha`).** El orquestador lanza cada día `python -m eim.operation.closings run` (`v2/eim/operation/closings*.py`): cada cierre cuya fecha llegó deja su informe en `v2/reports/cierres/`, sale en la Biblioteca y en el mapa, y si pide una ◆ la plantea sin tomarla. Programados T178, T31 y T135 (ya cerrados a mano: informe tardío), las miradas de T187–T189 y el aviso de T222; simulacro visto en rojo en el mapa. Gate 2026-12-11 por la cola, con `main` dentro (`20261211-183117`, sobre `2b9d333`): **verde**, 5 107 pasan, 0 fallan y 37 omitidas. **Cerrada el 2026-12-15:** los tres informes se escribieron solos en `v2/reports/cierres/` (T178 y T135, vistos en la portátil; el de T31, en `juanpablo-cpu`, confirmado por el usuario). El informe de las miradas de T187–T189 pregunta por cada regla que pase sin adoptarse (su medida no pasa su nulidad, PR #430).",
    "effort": "bajo",
    "phase": 32
   },
@@ -3274,16 +3274,7 @@ window.EIM_STATUS = {
    "state": "done",
    "notes": "**HECHA 2026-12-14 (laptop; gate verde `gate-20261214-232106`, 5 168 pasan).** Cada E[R] de perfil o de semana sale con su **dmd corregida por la agrupación por día** (ICC 0,091, ≈ 24 operaciones por día: la de un ΔE[R] semanal es ≈ 0,24–0,27 R/op, no los 0,121 del diagnóstico) y dice «dentro del ruido» cuando queda por debajo: informe semanal (sección «La utilidad, con su potencia») y auditoría (§1, consola `SEMANA (T210)`, `DESDE` con dmd). Partición topes completos / resto (207 topes −12 564 USDT frente a +8 505), lado (89,6 % cortas) y correlación diaria (ρ̄ +0,24, ≈ 2 de 3); el panel declara que fichas y curva son la vista y pone la oficial al lado (curva discontinua). Nulidades `t210_giro_semana` y `t210_er_cero` pasan; guardia en `tests/operation/test_t210_publish.py`. Código en `v2/eim/paper/utility_{read,book}.py`, `operation/report_utility.py`, `analytics/audit/utility.py`, `web/src/paper_official.ts`. **Antes:** **Abierta 2026-11-23 (pedido del usuario: fase de retroalimentación por el cambio de tendencia en la utilidad de los cuatro perfiles). Diagnóstico HECHO, criterios 1–4 sin empezar.** No hay un cambio de tendencia: hay dos y se cancelan (11-17 → 11-20 **+655,4 USDT**; 11-21 → 11-22 **−625,9**) y los pone el número de topes completos (7 en 154 operaciones frente a 19 en 67; un tope = 5,6 ganancias, −64,6 frente a +11,5 USDT). El giro **no es medible**: ΔE[R] W46 → W47 = +0,0485 ± 0,0845 (t = 1,12) con una diferencia mínima detectable de 0,121 R/op (harían falta ≈ 12 semanas). Los cuatro perfiles son **una apuesta con cuatro tamaños** (587 de 643 operaciones cortas, 91 %). Descartados despliegue (`cost_params` idéntico en las 643), costo (plano 0,11–0,14 R) y pérdidas aparcadas (−38,8 USDT flotantes, solo moderado); la rotación del aprendiz explica ~30 % del ΔE[R] y el resto es el camino del BTC. Conservador está **plano desde el 11-01** (7 operaciones, 5 568 rechazos «en observación») y las fichas del panel siguen en otra contabilidad que el libro oficial (−5 057,1 frente a −2 584,7; agresivo −34,5 % frente a −17,0 %). Diagnóstico `PLAN/notas/T210_utilidad_perfiles.md`; ficha `PLAN/T210.md`.",
    "effort": "bajo",
-   "phase": 25,
-   "track": {
-    "start": "2026-11-23T00:00Z",
-    "end": null,
-    "milestone": null,
-    "progress": "Diagnóstico hecho; criterios 1–4 sin empezar",
-    "requires": [],
-    "machine": "cualquiera",
-    "needs": "Empezar los criterios de PLAN/T210.md (diagnóstico en PLAN/notas/T210_utilidad_perfiles.md)"
-   }
+   "phase": 25
   },
   {
    "id": "T211",
@@ -3608,12 +3599,12 @@ window.EIM_STATUS = {
   }
  ],
  "backlog": {
-  "task": 93,
+  "task": 91,
   "expires": {
    "2027-01-13": 1,
    "2027-01-31": 6,
-   "2027-02-28": 22,
-   "2027-03-31": 44,
+   "2027-02-28": 23,
+   "2027-03-31": 45,
    "2027-05-18": 5,
    "2027-06-30": 22,
    "2027-08-05": 1

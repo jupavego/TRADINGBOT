@@ -5316,3 +5316,12 @@ pm run build.
 - **Abierto:** quedan 9 tareas ◐ con el tope en 8. T202 se puede cerrar al ver en `juanpablo-cpu` el informe de T31 (`v2/reports/cierres/2026-11-27_t31_papel_*.md`).
 - **En curso:** nada.
 - **Siguiente paso:** T67 ya tiene T65; le falta T66 (40 fotogramas etiquetados).
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T202 ☑ — cierre: los tres informes se escribieron solos
+
+- **Hecho:** T202 cerrada. Su único criterio pendiente era ver los informes de T31, T178 y T135 generados solos en `v2/reports/cierres/`. Los de T178 y T135 están en la portátil desde el 2026-12-11; el de T31 solo sale en `juanpablo-cpu` y **lo confirmó el usuario**, no esta sesión.
+- **BACKLOG:** las dos líneas que apuntaban a T202 y siguen vivas pasan a llevar fecha y disparador (alarma de T178 ◆3 y lo que T202 dejó fuera).
+- **Pruebas:** solo cambia `PLAN/`; vale `gate-20261215-170346`, verde sobre este código (5 248 pasan, 0 fallan).
+- **Abierto:** nada propio de T202. Quedan 8 tareas ◐, justo el tope.
+- **En curso:** nada.
+- **Siguiente paso:** primera mirada de T187–T189 el 2026-12-17 00:00 UTC; su informe lo escribe esta misma pieza.
