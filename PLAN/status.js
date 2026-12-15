@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-14T19:11:51",
+ "generated": "2026-12-14T21:57:11",
  "phases": [
   {
    "n": 0,
@@ -2678,7 +2678,9 @@ window.EIM_STATUS = {
     {
      "machine": "juanpablo-cpu",
      "text": "Traer main y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama cantera/espejo de Santivego/eim-shared-data; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar mirror_publish.error vacío en GET /v2/nursery",
-     "when": "ya"
+     "when": "ya",
+     "check": "http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0",
+     "key": "T171|juanpablo-cpu|http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0"
     }
    ]
   },
@@ -2699,7 +2701,9 @@ window.EIM_STATUS = {
     {
      "machine": "juanpablo-cpu",
      "text": "Comprobar el primer informe real (v2/reports/nursery/) y que los hechos se ven en la Biblioteca (tras reiniciar la API)",
-     "when": "2026-12-18"
+     "when": "2026-12-18",
+     "check": "archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0",
+     "key": "T172|juanpablo-cpu|archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0"
     }
    ],
    "track": {
@@ -3170,8 +3174,8 @@ window.EIM_STATUS = {
     "T205",
     "T197"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T203.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "done",
+   "notes": "**Hecha 2026-12-14 (portátil, rama `claude/t203-hoja-ruta-sola`).** En cada vuelta del icono, `sincronizar_main.ps1` lanza `python -m eim.operation.roadmap run` (`v2/eim/operation/roadmap*.py`): rehace la hoja de ruta viva desde `STATUS.md` y la relee (fila `hoja_ruta_sola` del orquestador, componente `operation.roadmap` del mapa; `v2/deploy/T203.json` la estrena al fusionar). Un condicionante con «Comprobación» (5.ª columna de `CONDICIONANTES.md`; `v2/eim/operation/conditions.py`) sale solo del Vigía al cumplirse en su equipo y llega al otro por el espejo; `... roadmap plegar` lo pasa a la BITÁCORA en una rama. Ya la llevan T172 y T171. Simulacro visto en rojo en el mapa (portátil). Gate por la cola `20261215-022017` sobre `2f24f69`: **verde**, 5 203 pasan, 0 fallan y 37 omitidas.",
    "effort": "bajo",
    "phase": 32
   },
