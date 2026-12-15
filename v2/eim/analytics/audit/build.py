@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import statistics
 
-from eim.analytics.audit import kpis, levers, nullity
+from eim.analytics.audit import kpis, levers, nullity, utility
 from eim.analytics.audit import sides as sides_mod
 
 
@@ -90,4 +90,5 @@ def build(rows: list[dict], now_ms: int, generated_at: str, *,
              "opportunities": opps, "triggers": trig, "nursery": nursery or {}, "nulls": nul,
              "literature": literature or {}}       # T232: la línea de la biblioteca
     audit["deltas"] = levers.deltas(audit, prev)
+    utility.annotate_deltas(audit["deltas"], book, (prev or {}).get("book"))   # T210: su dmd
     return audit

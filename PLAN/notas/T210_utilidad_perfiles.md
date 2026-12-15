@@ -86,6 +86,13 @@ Las cifras que lo sostienen:
 - Conclusión: **una lectura semanal de la utilidad por perfil no tiene potencia**. Es la cuarta trampa
   de T175 en otra forma (leer una cifra por su número de operaciones y no por su muestra efectiva), y
   es exactamente lo que invita a hacer la curva del panel.
+- **Corrección al implementar T210 (2026-12-14):** las cifras de arriba suponen operaciones
+  independientes, y no lo son. Las que cierran el mismo día comparten el camino del BTC: en el libro
+  oficial del 2026-12-14 la ICC de `r` por día es 0,091 con ≈ 24 operaciones por día (efecto de
+  diseño ≈ 3,1; error típico 1,70× el supuesto). La dmd real de dos semanas es **≈ 0,24 R/op**, no
+  0,121, y lo que haría falta para ver +0,0485 es más que las 12 semanas citadas. La conclusión no
+  cambia, se refuerza. Con el control sin corregir, la nulidad da giro sin efecto el 18 % de las
+  veces (`t210_giro_semana`, `v2/docs/MEDIDAS.md` trampa 8).
 
 ## 5. Dos cosas que hay que saber antes del cierre de T31
 

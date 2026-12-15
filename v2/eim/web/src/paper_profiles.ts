@@ -2,6 +2,7 @@
 import { adaptivePanel } from './paper_adaptive'
 import { esc, nf, pct, pct0, usd, utc } from './paper_fmt'
 import { protectionPanel } from './paper_protect'
+import { erText, lensNote, official, splitText, viewTag } from './paper_official'
 import type { LadderStats, PaperSummary, ProfileView } from './paper_types'
 
 const num = (p: ProfileView, k: string): number => Number(p.params[k])
@@ -31,7 +32,13 @@ export function profilesTab(v: PaperSummary, price: number | null = null): strin
     row('Memoria (vida media)', (p) => `${nf(fb(p, 'half_life'), 0)} operaciones`) +
     row('Pausa si', (p) => `exp. + ${nf(fb(p, 'z_pause'), 1)}·EE < 0`) +
     '</tbody></table>'
+  const vt = viewTag(v)
+  const off = (f: (o: NonNullable<ReturnType<typeof official>>) => string) => (p: ProfileView): string => {
+    const o = official(v, p.id)
+    return o ? f(o) : '—'
+  }
   const res = `<table class="pp-t pp-rules"><thead><tr><th></th>${ps.map((p) => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>` +
+    `<tr><th colspan="${ps.length + 1}" class="pp-lens-h">Vista recalculada del bróker${vt}</th></tr>` +
     row('Capital (equity = saldo + flotante)', (p) => `${nf(p.equity)} USDT`) +
     row('Saldo realizado (balance)', (p) => `${nf(p.balance)} USDT`) +
     row('Rentabilidad (sobre equity)', (p) => `<span class="${p.return_pct >= 0 ? 'up' : 'down'}">${pct(p.return_pct)}</span>`) +
@@ -44,9 +51,18 @@ export function profilesTab(v: PaperSummary, price: number | null = null): strin
     row('Reforzadas', (p) => String(states(p, v, 'reforzada'))) +
     row('Más le aporta', (p) => top(p, names, 1)) +
     row('Más le resta', (p) => top(p, names, -1)) +
+    // T210: la cifra oficial de cada perfil, al lado y con su potencia y su partición
+    `<tr><th colspan="${ps.length + 1}" class="pp-lens-h">Oficial · T144 (libro fijo, sin <code>retro</code>)</th></tr>` +
+    row('PnL realizado (oficial)', off((o) => `<span class="${o.pnl_usdt >= 0 ? 'up' : 'down'}">${usd(o.pnl_usdt, 0)} USDT</span>`)) +
+    row('Rentabilidad (sobre capital inicial)', off((o) => pct(o.return_pct ?? null))) +
+    row('Drawdown máx. (curva oficial)', off((o) => (o.dd?.pct === null || o.dd?.pct === undefined ? '—' : pct(-o.dd.pct)))) +
+    row('Operaciones · acierto', off((o) => `${o.n} · ${pct0(o.win_rate)}`)) +
+    row('E[R] (con su dmd)', off((o) => erText(o))) +
+    row('Topes completos (n · USDT)', off((o) => splitText(o)[0])) +
+    row('El resto (n · USDT)', off((o) => splitText(o)[1])) +
     '</tbody></table>'
   return `<div class="pp-two"><section class="pp-scroll"><h4 class="sh">Reglas</h4>${rules}</section>` +
-    `<section class="pp-scroll"><h4 class="sh">Resultado</h4>${res}</section></div>` +
+    `<section class="pp-scroll"><h4 class="sh">Resultado</h4>${lensNote(v)}${res}</section></div>` +
     protectionPanel(v, price) + adaptivePanel(v, price) + ladderPanel(ps) +
     `<p class="muted pp-note">Los perfiles reciben las mismas ideas; cambian el filtro, el tamaño y cuánto confían en lo aprendido. ` +
     `${esc(v.sources.costs)}. Funding: ${esc(v.sources.funding)}. El tamaño usa el capital realizado en el momento de la señal. ` +

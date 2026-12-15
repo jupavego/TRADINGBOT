@@ -14,6 +14,7 @@ from pathlib import Path
 from eim.data.collectors import hft_ops
 from eim.execution.sim_broker import SimBroker
 from eim.operation.report_costs import cost_lines
+from eim.operation.report_utility import pm, split_cell, utility_lines
 
 
 def fee_rate(svc) -> float:
@@ -52,7 +53,7 @@ def render_md(rep: dict) -> str:
         f"> {acc['note']}",
         "",
     ]
-    lines += official_lines(rep)
+    lines += official_lines(rep) + utility_lines(rep)
     lines += [
         "## Vista: corrida de operación (NO es la cifra oficial)",
         "",
@@ -123,18 +124,22 @@ def official_lines(rep: dict) -> list[str]:
            f"{dec.get('decided', '')}", ""]
     if not off.get("available", True):
         return out + [off.get("note", "sin libro disponible"), ""]
-    out += ["| Alcance | Operaciones en el tramo | Cuentan | R medio | IC95 % | Acierto "
-            "| R total | PnL (USDT) |", "|---|--:|--:|--:|--:|--:|--:|--:|"]
+    # T210: cada E[R] con su dmd y cada utilidad con su partición topes completos / el resto
+    out += ["| Alcance | Operaciones en el tramo | Cuentan | R medio | dmd | IC95 % | Acierto "
+            "| R total | PnL (USDT) | Topes completos (n · USDT) | Resto (n · USDT) |",
+            "|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|"]
     ci = off.get("ci95")
     out.append(
         f"| **TOTAL (universo oficial)** | {t.get('n_total', 0)} | **{off.get('n', 0)}** | "
-        f"{_f(off.get('mean_r'))} | {'—' if not ci else f'{ci[0]:+.2f} … {ci[1]:+.2f}'} | "
+        f"{_f(off.get('mean_r'))} | {pm(off.get('mde_r'))} | "
+        f"{'—' if not ci else f'{ci[0]:+.2f} … {ci[1]:+.2f}'} | "
         f"{_f(off.get('win_rate'), '{:.0%}')} | {_f(off.get('total_r'))} | "
-        f"{_f(off.get('pnl_usdt'), '{:+,.2f}')} |")
+        f"{_f(off.get('pnl_usdt'), '{:+,.2f}')} | {' | '.join(split_cell(off))} |")
     for pid, b in (off.get("by_profile") or {}).items():
-        out.append(f"| {pid} | — | {b['n']} | {_f(b.get('mean_r'))} | — | "
+        out.append(f"| {pid} | — | {b['n']} | {_f(b.get('mean_r'))} | "
+                   f"{pm(b.get('mde_r'))} | — | "
                    f"{_f(b.get('win_rate'), '{:.0%}')} | {_f(b.get('total_r'))} | "
-                   f"{_f(b.get('pnl_usdt'), '{:+,.2f}')} |")
+                   f"{_f(b.get('pnl_usdt'), '{:+,.2f}')} | {' | '.join(split_cell(b))} |")
     why = t.get("excluded_why", {})
     fuera = t.get("n_total", 0) - t.get("n_counted", 0)
     out += ["", f"**Quedan fuera {fuera} de {t.get('n_total', 0)}:** " + (

@@ -28,7 +28,7 @@ nivel y esas repeticiones (al 5 %: ≤ 31 de 400, ≤ 67 de 1 000).
 ## El registro (`eim/analytics/nulls/registry.py`)
 
 Cada medida declara nombre, módulo y función, nulidad, nivel, mínimo detectable, qué decide y con
-qué oportunidades de la auditoría sale. Su caso (`cases.py`, `cases_calib.py`) arma una base
+qué oportunidades de la auditoría sale. Su caso (`cases.py`, `cases_calib.py`, `cases_utility.py`…) arma una base
 sintética con la **forma** de los datos reales y llama a la **función real**, sin copiarla.
 
 - `tests/analytics/test_t216_nulls.py` recorre el registro en cada gate y **falla** si una medida
@@ -52,7 +52,7 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
 - **Auditoría** (`python -m eim.analytics.audit`): columna «Nulidad (T216)» en las oportunidades,
   una línea junto a la calibración, al contraste de los lados y al signo de las puertas, la §7
   con el registro entero y la línea `NULIDAD:` de la consola.
-- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada más reciente es `nulidad_2026-12-11.md`). Lo medido al implementar T216 está en
+- **Estado de hoy**: la corrida más reciente de `v2/reports/nulls/` (la versionada más reciente es `nulidad_2026-12-14.md`). Lo medido al implementar T216 está en
   `PLAN/notas/T216_nulidad.md`.
 
 ## Trampas que la nulidad ya cazó
@@ -98,6 +98,13 @@ cambios en funciones auxiliares: eso lo cubre el gate, que vuelve a correr cada 
    arregla: desde el 2026-12-11 (◆) el vigía solo avisa (`PLAN/notas/T187_nulidad.md`). Lección: el
    bloque tiene que ser más largo que la racha, y una medida que **adopta sola** pasa su nulidad
    antes de encenderse, no después.
+8. **Una dmd que supone operaciones independientes** (T210): las del libro cierran ≈ 24 por día y
+   comparten el camino del BTC (ICC 0,091 en el libro del 2026-12-14). Con un choque común por día
+   de esa forma, la lectura «el ΔE[R] semanal supera su dmd» sin corregir da giro sin efecto el
+   **18 %** de las veces y «el E[R] se distingue de 0» el **14 %**, frente al 5 % prometido; con el
+   efecto de diseño 1 + (n̄ − 1)·ICC, el 0,75 % y el 3,25 % (`t210_giro_semana` y `t210_er_cero`,
+   corrida del 2026-12-14: 3/400 y 13/400). Lección: la unidad independiente es el día, no la
+   operación; la dmd real de una semana es ≈ 0,24–0,27 R/op, el doble de la que se citaba.
 
 ## Las cifras que cierran decisiones, re-derivables (T218)
 

@@ -127,6 +127,8 @@ export interface BalanceWindow {
 /** T195: qué es cada lente del balance; la oficial (T144) manda. */
 export interface BalanceLens {
   default: 'oficial' | 'todo'; universe: string; labels: Record<'oficial' | 'todo', string>; error: string
+  /** T210: de qué lente salen `profiles[]` y su curva (la vista: «todo»), y la nota que lo dice. */
+  profiles?: 'oficial' | 'todo'; profiles_note?: string
 }
 
 export interface Insight { tone: 'good' | 'bad' | 'warn' | 'info'; text: string }
@@ -215,7 +217,27 @@ export interface Accounting {
   pnl_usdt?: number | null; floor_trades?: number; from_t?: number | null; to_t?: number | null
   dd?: { usdt: number; base_usdt: number | null; pct: number | null; base: string }
   retro_excluded?: { n: number; pnl_excluded: number; total_r_excluded: number; why: string }
-  by_profile?: Record<string, { n: number; pnl_usdt: number; total_r: number; win_rate: number | null; mean_r: number | null }>
+  by_profile?: Record<string, OfficialProfile>
+  /** T210: potencia del E[R], partición topes/resto, lado y correlación diaria entre perfiles. */
+  mde_r?: number | null; verdict?: string; ci95_day?: [number, number] | null; icc?: number
+  split?: StopSplit; power_note?: string
+  sides?: { n: number; short: number; long: number; short_share: number | null; long_share: number | null }
+  daily_corr?: {
+    n_days: number; eligible: string[]; mean_rho: number | null; n_eff: number | null; note: string
+    pairs: { a: string; b: string; rho: number | null }[]; active_days: Record<string, number>
+  }
+}
+/** T210: topes completos (`SL`, toda la posición al stop inicial) frente al resto. */
+export interface StopSplit {
+  stops: { n: number; pnl_usdt: number }; rest: { n: number; pnl_usdt: number }
+  stop_mean_usdt: number | null; win_mean_usdt: number | null; wins_per_stop: number | null; definition: string
+}
+/** Un perfil en el universo oficial (T144), con su potencia, su partición y su curva (T210). */
+export interface OfficialProfile {
+  n: number; pnl_usdt: number; total_r: number; win_rate: number | null; mean_r: number | null
+  mde_r?: number | null; verdict?: string; ci95_day?: [number, number] | null; split?: StopSplit
+  return_pct?: number | null; return_base?: string
+  dd?: { usdt: number; pct: number | null; base: string }; curve?: [number, number][]
 }
 
 /** Respuesta de `/v2/paper/trades`: la lista puede ser solo las más recientes de `total`. */
