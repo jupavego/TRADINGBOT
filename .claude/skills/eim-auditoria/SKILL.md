@@ -115,8 +115,20 @@ vale decir «las lentas sí distinguen»: era el mismo artefacto con el signo a 
 giros es justo lo que haría inmedible cualquier puerta alternativa (T139 P1).
 
 **Quinta trampa, de T210: leer una diferencia semanal sin su diferencia mínima detectable.** Con la
-varianza de la escalera (sd ≈ 0,46 R), una semana solo distingue ≈ 0,12 R/op: cualquier Δ menor que eso
-se informa como «dentro del ruido» y no se convierte en hallazgo, ni al alza ni a la baja.
+varianza de la escalera (sd ≈ 0,46 R) y operaciones independientes una semana distinguiría ≈ 0,12 R/op,
+pero **no lo son**: las de un mismo día comparten el camino del BTC (ICC 0,091 con ≈ 24 por día,
+efecto de diseño ≈ 3,1), así que la dmd real de un ΔE[R] semanal es **≈ 0,24–0,27 R/op** y la de
+un E[R] de perfil ≈ 0,09–0,11. Cualquier Δ menor se informa «dentro del ruido» y no se convierte en
+hallazgo, ni al alza ni a la baja. Desde T210 la herramienta lo trae hecho: dmd junto a cada E[R]
+(tablas de §1 y consola), la tabla «últimos 7 días frente a los 7 anteriores» por perfil, la dmd
+del cambio desde la auditoría anterior (`DESDE …: all.e_r +0.046 (dmd ±0.109: ruido)`) y, en el
+semanal, la sección «La utilidad, con su potencia» (nulidades `t210_giro_semana` y `t210_er_cero`).
+Un E[R] **frente a 0** no se lee así: una pérdida que su IC por días separa de 0 sale «frágil», no
+«ruido» (2026-12-14: −0,064 R/op, IC por días −0,118 … −0,010, dmd ±0,078). El IC 95 % de siempre
+supone operaciones independientes y es ≈ 1,7× estrecho; el bueno es el «por días». Y antes de
+leer una utilidad por perfil, mira su **partición**: 207 topes completos (`SL`) dejaron −12 564 USDT
+y el resto +8 505 (1 tope ≈ 6,6 ganancias); el signo lo ponen los topes, no la ventaja. Los
+perfiles no son cuatro muestras: 90 % cortas y ρ̄ diaria +0,24 (≈ 2 independientes de 3).
 
 **Sexta trampa, de T215: contar el sesgo como si fuera la causa.** El desequilibrio es del veto, no de
 las estrategias (la sombra genera 39 % de largos), y en una ventana en que el lado largo rinde peor,
@@ -183,8 +195,8 @@ con cuidado un «sí» justo.
    - `◆` → pregunta al usuario, con la cifra y la vía; no la implementes.
    - `cerrada` → se informa en una línea, sin proponer nada.
    - `esperar` → anota cuánto falta (p. ej. n de la variante).
-4. **Profundizar solo si** hay una oportunidad nueva, un disparador nuevo o «cerca», o el E[R] de
-   los últimos 7 días sale del IC de la línea base. Dónde mirar, y nada más:
+4. **Profundizar solo si** hay una oportunidad nueva, un disparador nuevo o «cerca», o el ΔE[R] de
+   los últimos 7 días sale **por encima de su dmd** (línea `SEMANA (T210)`). Dónde mirar, y nada más:
    - costo → `eim/paper/cost_ledger.py`, `reports/t143_maker.md`, `/v2/paper/variant/t143`
    - riesgo → `reports/t136_riesgo.md`, `eim/paper/risk_budget.py`
    - calibración → `/v2/calibration?symbol=BTCUSDT&tf=1h`, `reports/t150_calibracion.md`, `PLAN/T160.md`

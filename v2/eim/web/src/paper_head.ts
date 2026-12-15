@@ -2,6 +2,7 @@
  * leyenda de «Capital por perfil», `paper_eqleg`). */
 import { dur, esc, hm, nf, pct, usd, utc } from './paper_fmt'
 import type { Job, PaperSummary, ProfileView } from './paper_types'
+import { lensNote, official, officialBlock, viewTag } from './paper_official'
 
 const TF_MS: Record<string, number> = { '15m': 900_000, '1h': 3_600_000, '4h': 14_400_000 }
 const STALE_MS = 3 * 60_000      // sin ciclo en 3 min = el servicio no está corriendo
@@ -52,12 +53,13 @@ export function jobHtml(j: Job): string {
   return j.state === 'terminado' && j.saved ? `<span class="muted">última puesta al día: +${j.saved} velas</span>` : ''
 }
 
-export function acctHtml(p: ProfileView): string {
+/** Cuenta del perfil: la vista del bróker con su lente declarada y, al lado, la oficial (T210). */
+export function acctHtml(p: ProfileView, v?: PaperSummary): string {
   const row = (k: string, v: string, cls = ''): string => `<div><span>${k}</span><b class="num ${cls}">${v}</b></div>`
   const t = (x: number): string => (x > 0 ? 'up' : x < 0 ? 'down' : '')
   const dd = p.dd ?? { pct: p.max_dd_pct, base: 'equity', from: null, to: null }
   const win = dd.from && dd.to ? ` · ${utc(dd.from)} → ${utc(dd.to)} COT` : ''
-  return `<h4 class="sh">Cuenta · ${esc(p.name)}</h4><div class="pp-kv">` +
+  return `<h4 class="sh">Cuenta · ${esc(p.name)}${v ? viewTag(v) : ''}</h4>${v ? lensNote(v) : ''}<div class="pp-kv">` +
     row('Capital (equity = saldo + flotante)', `${nf(p.equity)} USDT`) +
     row('Saldo realizado (balance)', `${nf(p.balance)} USDT`) +
     row('PnL no realizado (instantánea)', `${usd(p.upnl)} USDT`, t(p.upnl)) +
@@ -74,5 +76,6 @@ export function acctHtml(p: ProfileView): string {
     `</div><p class="muted pp-note">${esc(p.description)}</p>` +
     `<p class="muted pp-note">Margen aislado: ninguna posición pierde más que su margen (si el precio atraviesa la liquidación, se pierde entero) y el capital no puede quedar negativo. ` +
     `La rentabilidad y el drawdown se miden sobre la curva de <b>capital (equity)</b>${win}; «Saldo realizado» es solo lo cerrado. ` +
-    `Con el capital realizado por debajo de ${nf(p.min_equity ?? 0)} USDT la cuenta queda <b>agotada</b>: deja de abrir y no se recarga.</p>`
+    `Con el capital realizado por debajo de ${nf(p.min_equity ?? 0)} USDT la cuenta queda <b>agotada</b>: deja de abrir y no se recarga.</p>` +
+    (v ? officialBlock(official(v, p.id), p.name, v.accounting) : '')
 }

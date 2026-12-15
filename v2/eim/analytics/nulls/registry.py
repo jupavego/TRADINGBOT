@@ -29,6 +29,7 @@ from eim.analytics.nulls import cases_biblioteca as B
 from eim.analytics.nulls import cases_calib as K
 from eim.analytics.nulls import cases_regime as G
 from eim.analytics.nulls import cases_salidas as S
+from eim.analytics.nulls import cases_utility as U
 
 SEED = 216
 RULE = ("Una cifra sin nulidad pasada —o cuya nulidad no pasa, o cuya medida cambió desde que la "
@@ -182,6 +183,22 @@ REGISTRY: tuple[Measure, ...] = (
             "usuario con esta cifra al lado",
             A.rule_case, reps=1000, gate_reps=200, passes=False,
             fix="T187: pre-registro congelado, no se arregla; el vigía solo avisa (◆ 2026-12-11)"),
+    Measure("t210_giro_semana", "ΔE[R] de una semana frente a la anterior por encima de su dmd "
+            "(80 % de potencia, 5 % bilateral, error típico con la agrupación por día)", "T210",
+            "eim.paper.utility_read", "diff_read", "ruido", 0.05,
+            "con dos semanas de ~230 operaciones y la ICC por día del libro (0,091 el "
+            "2026-12-14), ≈ 0,24 R/op (W46 → W47: ±0,237); sin la agrupación eran 0,121 R/op "
+            "(T210 §4) y sobre ruido con choque diario esa dmd ve un giro el 18 % de las veces",
+            "«por encima / por debajo de la dmd» del ΔE[R] por perfil y total (informe semanal, "
+            "auditoría §1); por debajo se lee «dentro del ruido» y no es un giro",
+            U.delta_case, gate_reps=60),
+    Measure("t210_er_cero", "E[R] de un perfil (o del libro) distinto de 0: IC 95 % por días, "
+            "con su dmd al lado", "T210", "eim.paper.utility_read", "mean_read", "ruido", 0.05,
+            "≈ 0,09–0,11 R/op por perfil con 284–524 operaciones y 1,5–1,9 de efecto de diseño; "
+            "0,078 R/op en el libro entero (1 220 operaciones, efecto de diseño 3,1)",
+            "«se distingue / no se distingue de 0» o «cifra frágil» junto a cada E[R] de perfil "
+            "(informe semanal, auditoría, panel); no decide nada por sí sola",
+            U.mean_case, gate_reps=100),
 )
 
 

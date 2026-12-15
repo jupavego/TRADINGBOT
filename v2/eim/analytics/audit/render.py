@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from eim.analytics.audit import nullity
+from eim.analytics.audit import nullity, utility
 from eim.analytics.audit import sides as sides_mod
+from eim.operation.report_utility import pm
+from eim.paper import utility_read as ur
 
 
 def _r(x, d=3) -> str:
@@ -16,15 +18,16 @@ def _p(x) -> str:
 
 def _row(name: str, s: dict) -> str:
     if not s.get("n"):
-        return f"| {name} | 0 | — | — | — | — | — | — |"
+        return f"| {name} | 0 | — | — | — | — | — | — | — |"
     mark = "" if s.get("readable") else " ·"
     return (f"| {name}{mark} | {s['n']} | {_p(s['win_rate'])} | {_p(s.get('breakeven_win_rate'))} "
-            f"| {_r(s['e_r'])} | {_r(s.get('cost_r'))} | {_r(s.get('gross_r'))} "
-            f"| {s['pnl_usdt']:+.1f} |")
+            f"| {_r(s['e_r'])} | {pm(s.get('mde_r'))} | {_r(s.get('cost_r'))} "
+            f"| {_r(s.get('gross_r'))} | {s['pnl_usdt']:+.1f} |")
 
 
-HEAD = ("| Grupo | n | Acierto | Equilibrio | E[R] neto | Costo R | Bruto R | PnL USDT |\n"
-        "|---|---|---|---|---|---|---|---|")
+# T210: cada E[R] lleva al lado su diferencia mínima detectable (dmd)
+HEAD = ("| Grupo | n | Acierto | Equilibrio | E[R] neto | dmd | Costo R | Bruto R | PnL USDT |\n"
+        "|---|---|---|---|---|---|---|---|---|")
 
 
 def sides_line(a: dict) -> str:
@@ -96,17 +99,22 @@ def markdown(a: dict) -> str:
              f"cuentan (excluidas: {b['excluded']}).", "",
              "## 1. Resultado", ""]
     if s.get("n"):
+        cd = s.get("ci95_day") or [None, None]
         lines += [f"- E[R] neto **{_r(s['e_r'])} R/op** (IC 95 % {_r(s['e_r_ci'][0])} … "
-                  f"{_r(s['e_r_ci'][1])}), bruto **{_r(s.get('gross_r'))}**, costo "
+                  f"{_r(s['e_r_ci'][1])} si las operaciones fueran independientes; por días "
+                  f"{_r(cd[0])} … {_r(cd[1])}; dmd {pm(s.get('mde_r'))}: "
+                  f"{s.get('e_r_reading', '—')}), bruto **{_r(s.get('gross_r'))}**, costo "
                   f"{_r(s.get('cost_r'))} R ({s.get('cost_bps_median') or 0:.1f} pb mediana).",
                   f"- Acierto {_p(s['win_rate'])} frente a equilibrio "
                   f"{_p(s.get('breakeven_win_rate'))}; ganadora {_r(s['avg_win_r'])} R, perdedora "
                   f"{_r(s['avg_loss_r'])} R. PnL {s['pnl_usdt']:+.1f} USDT, fricción "
                   f"{s['cost_usdt']:.1f} USDT.",
-                  f"- Lado (T215): {sides_line(a) or 'sin operaciones'}.", ""]
+                  f"- Lado (T215): {sides_line(a) or 'sin operaciones'}.",
+                  *utility.bullets(a), ""]
     lines += [HEAD, _row("todo", s), _row("últimos 28 d", b["last28"]),
-              _row("últimos 7 d", b["last7"]), ""]
-    for title, key in (("Perfil", "by_profile"), ("Marco", "by_timeframe"),
+              _row("7 d anteriores", b.get("prev7") or {}), _row("últimos 7 d", b["last7"]), ""]
+    lines += utility.week_lines(a) + utility.profile_lines(b)
+    for title, key in (("Marco", "by_timeframe"),
                        ("Tipo de entrada", "by_kind"), ("Salida", "by_reason"),
                        ("Apalancamiento", "by_leverage"), ("Estrategia", "by_strategy")):
         lines += [f"### {title}", "", HEAD] + [_row(k, v) for k, v in b[key].items()] + [""]
@@ -140,8 +148,9 @@ def markdown(a: dict) -> str:
         lines.append("Primera auditoría: es la línea base.")
     else:
         lines.append(f"Anterior: {d['previous']}.")
-        lines += [f"- `{k}`: {m['prev']:.4g} → {m['cur']:.4g} ({m['delta']:+.4g})"
-                  for k, m in d["metrics"].items()]
+        lines += [f"- `{k}`: {m['prev']:.4g} → {m['cur']:.4g} ({m['delta']:+.4g}"
+                  + (f"; dmd {pm(m.get('mde'))}: {m['reading']}" if "reading" in m else "")
+                  + ")" for k, m in d["metrics"].items()]
         lines += [f"- Oportunidades nuevas: {', '.join(d['new']) or 'ninguna'}; resueltas: "
                   f"{', '.join(d['gone']) or 'ninguna'}; disparadores nuevos: "
                   f"{', '.join(d['triggers_new']) or 'ninguno'}."]
@@ -177,13 +186,16 @@ def console(a: dict) -> str:
     s = a["book"]["all"]
     out = [f"AUDITORÍA {a['generated_at']} · SIMULADO · n={s.get('n', 0)}"]
     if s.get("n"):
-        out.append(f"E[R] {_r(s['e_r'])} [{_r(s['e_r_ci'][0])},{_r(s['e_r_ci'][1])}] · bruto "
+        out.append(f"E[R] {_r(s['e_r'])} [{_r(s['e_r_ci'][0])},{_r(s['e_r_ci'][1])}] dmd "
+                   f"{pm(s.get('mde_r'))} · bruto "
                    f"{_r(s.get('gross_r'))} · costo {_r(s.get('cost_r'))} · acierto "
                    f"{_p(s['win_rate'])}/eq {_p(s.get('breakeven_win_rate'))} · PnL "
                    f"{s['pnl_usdt']:+.0f}")
     l7 = a["book"]["last7"]
     if l7.get("n"):
-        out.append(f"7 d: n={l7['n']} E[R] {_r(l7['e_r'])} costo {_r(l7.get('cost_r'))}")
+        out.append(f"7 d: n={l7['n']} E[R] {_r(l7['e_r'])} (dmd {pm(l7.get('mde_r'))}) costo "
+                   f"{_r(l7.get('cost_r'))}")
+    out += utility.console(a)
     sl = sides_line(a)
     if sl:
         out.append(f"LADO: {sl}")
@@ -204,7 +216,10 @@ def console(a: dict) -> str:
                                           for t in near) if near else ""))
     d = a["deltas"]
     if d.get("previous"):
-        ch = [f"{k} {m['delta']:+.3g}" for k, m in d["metrics"].items() if m["delta"]]
+        ch = [f"{k} {m['delta']:+.3g}" + (f" (dmd {pm(m.get('mde'))}: "
+                                           f"{'ruido' if m['reading'] == ur.BELOW else 'fuera'})"
+                                           if m.get("mde") else "")
+              for k, m in d["metrics"].items() if m["delta"]]
         out.append(f"DESDE {d['previous'][:10]}: " + ("; ".join(ch) or "sin cambios"))
         out.append(f" nuevas: {d['new'] or '—'} · resueltas: {d['gone'] or '—'}")
     else:

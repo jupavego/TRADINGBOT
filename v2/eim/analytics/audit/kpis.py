@@ -15,7 +15,9 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 
 from eim.analytics.audit import sides as sides_mod
+from eim.paper import utility_read as ur
 from eim.paper.cost_ledger import trade_cost
+from eim.paper.universe import PROFILES
 
 DAY_MS = 86_400_000
 MIN_GROUP = 20          # por debajo, el grupo se lista pero no se lee como resultado
@@ -43,8 +45,12 @@ def fees(row: dict) -> tuple[float, float]:
     return float(p.get("taker_fee", 0.0005)), float(p.get("maker_fee", 0.0002))
 
 
-def stats(rows: Sequence[dict]) -> dict:
-    """Acierto, reparto ganador/perdedor, equilibrio, esperanza con IC 95 %, costo y bruto."""
+def stats(rows: Sequence[dict], icc: float = 0.0) -> dict:
+    """Acierto, reparto ganador/perdedor, equilibrio, esperanza con IC 95 %, costo y bruto.
+
+    T210: el E[R] sale con su dmd frente a 0 (corregida por la agrupación por día con la `icc` del
+    libro) y la utilidad con su partición topes completos / el resto.
+    """
     n = len(rows)
     if n == 0:
         return {"n": 0}
@@ -65,10 +71,13 @@ def stats(rows: Sequence[dict]) -> dict:
     # T175: el bruto por operación (neto + su costo), para juzgar una estrategia contra el azar y
     # no contra el costo: con bruto 0 y 0,126 R de costo, 2 de 13 salen con IC neto < 0 solas.
     g = [x + (c["cost_r"] or 0.0) for x, c in zip(rs, costs, strict=True)]
+    rd = ur.mean_read(rs, ur.design_effect(rows, icc))
     return {
+        "mde_r": rd["mde_r"], "e_r_reading": rd["verdict"], "ci95_day": rd.get("ci95_day"),
+        "split": ur.stops_split(rows),
         "n": n, "win_rate": len(wins) / n, "avg_win_r": aw, "avg_loss_r": al,
         "breakeven_win_rate": abs(al) / (aw + abs(al)) if (aw + abs(al)) else None,
-        "e_r": mean, "e_r_ci": [mean - half, mean + half],
+        "e_r": mean, "e_r_ci": [mean - half, mean + half], "sd_r": sd,
         "cost_r": cost_r, "gross_r": mean + cost_r if cost_r is not None else None,
         "gross_sd": statistics.stdev(g) if n > 1 else None,
         "cost_bps_median": statistics.median(cb) if cb else None,
@@ -81,11 +90,11 @@ def stats(rows: Sequence[dict]) -> dict:
     }
 
 
-def by(rows: Sequence[dict], key: Callable[[dict], str]) -> dict[str, dict]:
+def by(rows: Sequence[dict], key: Callable[[dict], str], icc: float = 0.0) -> dict[str, dict]:
     groups: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         groups[key(r) or "—"].append(r)
-    return {k: stats(v) for k, v in sorted(groups.items())}
+    return {k: stats(v, icc) for k, v in sorted(groups.items())}
 
 
 def taker_savings(rows: Sequence[dict]) -> dict:
@@ -117,7 +126,14 @@ def book_kpis(rows: Sequence[dict], now_ms: int) -> dict:
     off = official(rows)
     kept = {id(r) for r in off}
     first = min((_f(r.get("exit_t")) for r in off), default=0)
+    icc_d = ur.icc_by_day(off)                # T210: agrupación por día de todo el libro
+    icc, week = icc_d["icc"], 7 * DAY_MS
     return {
+        "icc": icc, "icc_detail": icc_d,
+        # T210: la semana frente a la anterior, total y por perfil, con su dmd; y por qué los
+        # cuatro perfiles no son cuatro muestras (lado y correlación diaria de todo el libro)
+        "week_delta": ur.compare(off, (now_ms - week, now_ms), (now_ms - 2 * week, now_ms - week),
+                                 PROFILES, "ventanas de 7 días"),
         "universe": "libro fijo de los perfiles · `counts_as_result` (T144)",
         "rows_total": len(rows), "rows_official": len(off),
         "excluded": dict(Counter(r.get("exclusion") or "sin cerrar" for r in rows
@@ -125,13 +141,15 @@ def book_kpis(rows: Sequence[dict], now_ms: int) -> dict:
         "first_exit_t": int(first),
         # T215: el lado del libro (el sesgo direccional), para que no haya que contarlo a mano
         "sides": sides_mod.book_sides(off, now_ms),
-        "all": stats(off), "last7": stats(window(off, now_ms, 7)),
-        "last28": stats(window(off, now_ms, 28)),
-        "by_profile": by(off, lambda r: r.get("profile", "")),
-        "by_timeframe": by(off, lambda r: r.get("timeframe", "")),
-        "by_kind": by(off, lambda r: r.get("kind", "")),
-        "by_reason": by(off, lambda r: r.get("reason", "")),
-        "by_leverage": by(off, lambda r: f"{_f(r.get('leverage')):g}x"),
-        "by_strategy": by(off, lambda r: r.get("strategy", "")),
+        "all": stats(off, icc), "last7": stats(window(off, now_ms, 7), icc),
+        "prev7": stats([r for r in window(off, now_ms, 14)
+                        if _f(r.get("exit_t")) < now_ms - week], icc),
+        "last28": stats(window(off, now_ms, 28), icc),
+        "by_profile": by(off, lambda r: r.get("profile", ""), icc),
+        "by_timeframe": by(off, lambda r: r.get("timeframe", ""), icc),
+        "by_kind": by(off, lambda r: r.get("kind", ""), icc),
+        "by_reason": by(off, lambda r: r.get("reason", ""), icc),
+        "by_leverage": by(off, lambda r: f"{_f(r.get('leverage')):g}x", icc),
+        "by_strategy": by(off, lambda r: r.get("strategy", ""), icc),
         "taker": taker_savings(off),
     }

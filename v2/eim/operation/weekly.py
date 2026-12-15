@@ -22,7 +22,7 @@ from eim.execution.service import CLOSED, LiveTrade
 from eim.forecast.calibration import evaluate_forecast, summarize
 from eim.operation.alerts import DIVERGENCE, Alert
 from eim.operation.distortions import overlapping
-from eim.paper import accounting, cost_ledger, universe
+from eim.paper import accounting, cost_ledger, universe, utility_read
 from eim.risk.inputs import _week0
 from eim.risk.models import RiskDecision
 
@@ -165,11 +165,22 @@ def official(book_rows: Iterable[dict] | None, t0: int, t1: int) -> dict:
     (`tests/paper/test_cuadre_w43_w46.py`) contra el mismo libro leído por fuera.
     """
     rows = accounting.window(list(book_rows or []), t0, t1)
-    return {**accounting.figures(rows), "window": {"from": t0, "to": t1},
+    # T210: la agrupación por día se estima con todo el libro (una semana son 7 días)
+    icc = utility_read.icc_by_day(universe.result_rows(list(book_rows or [])))["icc"]
+    return {**accounting.figures(rows, icc=icc), "window": {"from": t0, "to": t1},
             "available": book_rows is not None,
             "note": ("" if book_rows is not None else
                      "libro no disponible al componer el informe: sin cifra oficial (no se "
                      "sustituye por la del carril de operación)")}
+
+
+def utility(book_rows: list[dict] | None, t0: int, t1: int) -> dict:
+    """T210: ΔE[R] de la semana frente a la anterior, total y por perfil, cada uno con su dmd."""
+    if book_rows is None:
+        return {"available": False, "note": "libro no disponible al componer el informe: sin ΔE[R]"}
+    kept = universe.result_rows(book_rows)
+    return {"available": True, **utility_read.compare(kept, (t0, t1), (t0 - WEEK_MS, t0),
+                                                      universe.PROFILES, "semanas")}
 
 
 def operation_view(live: dict, all_trades: dict) -> dict:
@@ -225,6 +236,7 @@ def compose(*, t0: int, t1: int, mode: str, symbols: tuple[str, ...], trades: li
             calib: dict[str, dict], started_at: int | None,
             hft_qc: dict[str, dict] | None = None, usage: list[dict] | None = None,
             data_dir: Path | None = None, book_rows: Iterable[dict] | None = None) -> dict:
+    book_rows = None if book_rows is None else list(book_rows)     # se lee varias veces
     closed = [t for t in trades if t.status == CLOSED and t.closed_at is not None
               and t0 <= t.closed_at < t1]
     weeks = (t1 - max(t0, started_at or t0)) / WEEK_MS
@@ -241,6 +253,7 @@ def compose(*, t0: int, t1: int, mode: str, symbols: tuple[str, ...], trades: li
         # `trades`/`all_trades` son el carril de operación, declarado como vista en
         # `operation_view`. Antes esta era la única tabla y en ningún sitio decía qué contaba.
         "universe": universe.declaration(), "official": off,
+        "utility": utility(book_rows, t0, t1),        # T210: potencia del ΔE[R] por perfil
         "operation_view": operation_view(live, all_trades),
         "trades": live, "all_trades": all_trades,
         "equity": equity_stats(equity), "backtest": base,

@@ -16,7 +16,9 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 
 from eim.paper import provenance
+from eim.paper import utility_read as ur
 from eim.paper.ledger import causes, window_rows
+from eim.paper.params import PROFILES as _PARAMS
 from eim.paper.universe import (
     PROFILES,
     counts_as_result,
@@ -28,6 +30,8 @@ from eim.paper.universe import (
 )
 
 PNL_TOL = 1e-6      # USDT: por debajo, el informe y el libro dicen el mismo número
+#: Capital inicial de cada perfil: la base de su rentabilidad oficial (T210).
+INITIAL: dict[str, float] = {p.id: float(p.initial_equity) for p in _PARAMS}
 #: La curva sobre la que se mide el drawdown oficial, declarada con la cifra.
 DD_BASE = ("PnL acumulado en USDT de las operaciones que cuentan, ordenadas por cierre; la base "
            "en porcentaje es el capital con el que se dimensionó la primera de cada perfil "
@@ -81,17 +85,25 @@ def _dd(rows: Sequence[Mapping]) -> dict:
             "pct": dd / base if ok else None, "base": DD_BASE}
 
 
-def figures(rows: Iterable[Mapping], profiles: Sequence[str] = PROFILES) -> dict:
-    """Las cifras de resultado del universo oficial para un conjunto de filas del libro."""
+def figures(rows: Iterable[Mapping], profiles: Sequence[str] = PROFILES,
+            icc: float | None = None) -> dict:
+    """Las cifras de resultado del universo oficial para un conjunto de filas del libro.
+
+    `icc` es la agrupación por día con que se corrige la dmd (T210); sin ella se estima de las
+    propias filas, que para una semana son pocos días: el informe semanal pasa la del libro.
+    """
     rows = list(rows)
     kept = result_rows(rows, profiles)
+    icc = ur.icc_by_day(kept)["icc"] if icc is None else icc
     out: dict = {"declaration": declaration(), "tally": tally(rows, profiles),
                  "n": len(kept), "counted_digest": digest(kept),
                  "retro_excluded": _retro_block(rows)}
     if not kept:
         out.update(win_rate=None, mean_r=None, ci95=None, total_r=None, pnl_usdt=None,
                    dd=_dd([]), by_profile={}, floor_trades=0, from_t=None, to_t=None,
-                   symbols=[])
+                   symbols=[], mde_r=None, icc=icc, split=ur.stops_split([]),
+                   sides=ur.sides([]),
+                   daily_corr=ur.daily_corr([], list(profiles)), power_note=ur.POWER_NOTE)
         return out
     rs = [_f(r, "r") for r in kept]
     n = len(rs)
@@ -99,6 +111,7 @@ def figures(rows: Iterable[Mapping], profiles: Sequence[str] = PROFILES) -> dict
     sd = math.sqrt(sum((x - mean) ** 2 for x in rs) / (n - 1)) if n > 1 else 0.0
     half = 1.96 * sd / math.sqrt(n) if n > 1 else None
     exits = [_f(r, "exit_t") for r in kept]
+    rd = ur.mean_read(rs, ur.design_effect(kept, icc))
     out.update(
         win_rate=sum(x > 0 for x in rs) / n, mean_r=mean, sd_r=sd,
         ci95=[mean - half, mean + half] if half else None, total_r=sum(rs),
@@ -107,26 +120,35 @@ def figures(rows: Iterable[Mapping], profiles: Sequence[str] = PROFILES) -> dict
         funding=sum(_f(r, "funding") for r in kept),
         best=max(_f(r, "pnl_usdt") for r in kept), worst=min(_f(r, "pnl_usdt") for r in kept),
         dd=_dd(kept), floor_trades=sum(1 for r in kept if flag(r.get("floor_trade"))),
-        by_profile=_by_profile(kept), from_t=int(min(exits)), to_t=int(max(exits)),
+        by_profile=_by_profile(kept, icc), from_t=int(min(exits)), to_t=int(max(exits)),
         # el universo es el LIBRO, no un símbolo: se declara cuáles entraron en la cifra
         symbols=sorted({str(r.get("symbol") or "") for r in kept}),
+        # T210: la potencia de la cifra, la partición que explica su signo, y por qué los cuatro
+        # perfiles no son cuatro muestras (lado y correlación de los resultados diarios)
+        mde_r=rd["mde_r"], mde_iid=rd.get("mde_iid"), deff=rd["deff"], icc=icc,
+        ci95_day=rd.get("ci95_day"),
+        verdict=rd["verdict"],
+        split=ur.stops_split(kept), sides=ur.sides(kept),
+        daily_corr=ur.daily_corr(kept, list(profiles)), power_note=ur.POWER_NOTE,
     )
     return out
 
 
-def _by_profile(kept: Sequence[Mapping]) -> dict:
-    out: dict[str, dict] = {}
+def _by_profile(kept: Sequence[Mapping], icc: float = 0.0) -> dict:
+    """Por perfil: la utilidad con su dmd, su partición topes/resto, su rentabilidad sobre el
+    capital inicial y su drawdown, todo del universo oficial (T144, T210)."""
+    groups: dict[str, list[Mapping]] = {}
     for r in kept:
-        b = out.setdefault(str(r.get("profile")), {"n": 0, "pnl_usdt": 0.0, "total_r": 0.0,
-                                                   "wins": 0})
-        b["n"] += 1
-        b["pnl_usdt"] += _f(r, "pnl_usdt")
-        b["total_r"] += _f(r, "r")
-        b["wins"] += int(_f(r, "r") > 0)
-    for b in out.values():
-        b["win_rate"] = b["wins"] / b["n"] if b["n"] else None
-        b["mean_r"] = b["total_r"] / b["n"] if b["n"] else None
-    return dict(sorted(out.items()))
+        groups.setdefault(str(r.get("profile")), []).append(r)
+    out: dict[str, dict] = {}
+    for pid, rows in sorted(groups.items()):
+        n, total = len(rows), sum(_f(r, "r") for r in rows)
+        wins = sum(int(_f(r, "r") > 0) for r in rows)
+        out[pid] = {"n": n, "pnl_usdt": sum(_f(r, "pnl_usdt") for r in rows), "total_r": total,
+                    "wins": wins, "win_rate": wins / n, "mean_r": total / n, "dd": _dd(rows),
+                    # con capital inicial conocido, `dd` pasa a la curva oficial del perfil
+                    **ur.profile_read(rows, INITIAL.get(pid), icc)}
+    return out
 
 
 def _retro_block(rows: Sequence[Mapping]) -> dict:

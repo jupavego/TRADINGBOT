@@ -10,6 +10,7 @@ import { PaperJournal } from './paper_journal'
 import { PaperLearn } from './paper_learn'
 import { PaperLedger } from './paper_ledger'
 import { PaperLive } from './paper_live'
+import { oneBetNote } from './paper_official'
 import { profilesTab } from './paper_profiles'
 import { historyTable, ordersTable, paintMarks, positionsTable, type HistFilter } from './paper_tables'
 import { TABS, TEMPLATE } from './paper_template'
@@ -171,8 +172,10 @@ export class PaperView {
     this.paintJob(v.job)
     this.q('bal').innerHTML = balanceView(v, this.bal, this.lens)
     const pv = this.prof()
-    this.q('acct').innerHTML = pv ? acctHtml(pv) : ''
-    this.eq!.set(v.profiles, this.profile)   // la leyenda del capital es también el selector de perfil
+    this.q('acct').innerHTML = pv ? acctHtml(pv, v) : ''
+    // la leyenda del capital es también el selector de perfil; T210: con la curva oficial al lado
+    this.eq!.set(v.profiles, this.profile, v.accounting?.ok === false ? {} : v.accounting?.by_profile ?? {})
+    this.q('eqnote').innerHTML = oneBetNote(v.accounting)
     this.paintChart()
     this.paintTab()
   }
