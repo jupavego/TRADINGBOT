@@ -5306,3 +5306,13 @@ pm run build.
 - **Abierto:** BACKLOG «T187 (2026-12-15)»: la enmienda de T196 habla del día de cierre y el código congelado usa el de apertura; se deja el código.
 - **En curso:** nada; la rama `claude/t187-sensibilidad-local`, en un PR que se apoya en el de T220 (#444).
 - **Siguiente paso:** fusionar #444 y luego este **antes del 2026-12-17 00:00 UTC**; la mirada se toma una sola vez y, si el código no ha llegado, queda sin esta cifra. Sin `v2/deploy/T187.json`: basta el reinicio de la API que hace el despliegue.
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T65 ☑ — revisión y cierre del PR #405
+
+- **Hecho:** revisado el PR #405 contra los criterios de T65 y puesto al día con `main` (123 commits) en la rama `claude/t65-cierre-al-dia`, sin tocar la original. Conflictos solo en `PLAN/BACKLOG.md` y `PLAN/status.js`. El código del PR no cambió: `isolated.which` encuentra `yt-dlp` desde la cola y `video_langs` ya no toma traducciones automáticas por la pista original.
+- **Límite de la revisión:** las cifras de los tres videos salen del registro de `juanpablo-cpu` (entrada del 2026-11-30). Las transcripciones no viajan entre equipos a propósito, así que desde la portátil **no se repitió la medición**; se comprobó que el registro es coherente con el código y cubre cada criterio.
+- **BACKLOG:** las dos líneas que apuntaban solo a T65 pasan a T67 y T70, que usarán las transcripciones; la CVE de `soupsieve` va aparte con fecha.
+- **Pruebas:** gate por la cola `gate-20261215-170346` **verde** sobre `02134d2`: 5 248 pasan, 0 fallan. El trozo 1 salió rojo en el primer intento (`test_queries_over_100k_events_stay_within_the_threshold`, 108 s frente a 60) tras cinco pausas por carga; el gate lo repite una vez por regla (T116) y pasó.
+- **Abierto:** quedan 9 tareas ◐ con el tope en 8. T202 se puede cerrar al ver en `juanpablo-cpu` el informe de T31 (`v2/reports/cierres/2026-11-27_t31_papel_*.md`).
+- **En curso:** nada.
+- **Siguiente paso:** T67 ya tiene T65; le falta T66 (40 fotogramas etiquetados).

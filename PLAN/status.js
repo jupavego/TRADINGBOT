@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-15T11:30:00",
+ "generated": "2026-12-15T13:18:51",
  "phases": [
   {
    "n": 0,
@@ -1263,8 +1263,8 @@ window.EIM_STATUS = {
     "T63",
     "T64"
    ],
-   "state": "progress",
-   "notes": "**Código y pruebas hechos (2026-11-29, rama `claude/t65-transcripcion`); faltan 2 de los 3 videos reales de la aceptación.** Subtítulos humanos → automáticos → ASR local (`eim/data/video/{transcribe,transcribe_queue,transcripts,isolated}.py`, parte pura en `eim/video/transcript/`): segmentos con tiempo en `data/video/transcripts.duckdb` (solo añadir, point-in-time, fuera de git, de las copias y de T61), checkpoint por tramo de 5 min, `yt-dlp`/`ffmpeg` aislados sin claves, audio borrado al terminar, calidad medida (umbrales `t65-v1`), cola con retroceso y freno ante bloqueo, `python -m eim.video transcribe|transcribe-queue|find|transcript`; 43 pruebas en `tests/video/transcript/`; gate por la cola 4 868 pasan, 0 fallos. **Video real** (archivo aportado, 26 min, sin subtítulos → ASR `small`): 351 segmentos, `ok` (confianza media 0,84, 0 % dudosos, 0 % alucinaciones, cobertura 99,9 %), 743 s de cómputo (×0,47 del tiempo real: cabe en el tope de 4 h/día, ≈ 19 videos así, pero la cola estima ×0,3 y T62 midió ×0,15–0,18) y tiempos comprobados en 3 instantes (95–100 % de lo oído está en su segundo; 0–6 % a +60 s). **Falta:** los videos con subtítulos humanos y solo automáticos: el catálogo de T64 está vacío (las 4 consultas `channels` dan HTTP 400 desde el 29-nov) y el entorno de motores no tiene `youtube-transcript-api` ni `yt-dlp` 2026.10.26 (BACKLOG T65 (1)). Sin id de YouTube el archivo local no lleva enlace `youtu.be`.",
+   "state": "done",
+   "notes": "**HECHA 2026-11-30, con los 3 videos reales de la aceptación.** Subtítulos humanos → automáticos → ASR local (`eim/data/video/{transcribe,transcribe_queue,transcripts,isolated}.py`; la parte pura, en `eim/video/transcript/`). Los segmentos con tiempo van a `data/video/transcripts.duckdb`: solo añadir, point-in-time, fuera de git, de las copias y de T61. Checkpoint por tramo de 5 min, `yt-dlp`/`ffmpeg` aislados y sin claves, audio borrado al terminar, calidad medida (umbrales `t65-v1`), cola con retroceso y freno ante bloqueo; `python -m eim.video transcribe|transcribe-queue|find|transcript`. 45 pruebas en `tests/video/transcript/`. **Videos reales:** (1) **subtítulos humanos**, `X7pEDGPmH2Y` (Coin Bureau, 9,6 min): 88 segmentos, `ok`, cobertura 99,4 %, 0 % vacíos, duplicados o desfasados; (2) **solo automáticos**, `mPDwkBYWJo8` (Benjamin Cowen, 11 min): los humanos dieron «no hay» y salió `ok` con los automáticos, 299 segmentos, cobertura 99,5 %, 0,3 % duplicados; (3) **sin subtítulos**, el archivo aportado (26 min): ASR `small`, 351 segmentos, `ok`, confianza media 0,84. **El enlace abre el instante correcto:** en 3 instantes por video se recortaron 12 s del audio real y se transcribieron aparte. De lo oído, está en lo guardado en ese segundo el 95–100 % (humanos), el 80–100 % (automáticos) y el 95–100 % (archivo); en la misma comparación desplazada 60 s, que hace de placebo, el 0–21 %. Es una comprobación de los datos, no una medida del registro de nulidades. La calidad medida queda en cada corrida; el WER contra una transcripción corregida a mano depende de BACKLOG T62 (12)–(13). **Cómputo:** 0 s con subtítulos y ×0,47 del tiempo real con ASR (12,4 min para 26 min). Cabe en las 4 h/día de T62, pero la cola estima ×0,3 (BACKLOG T65 (8)). Al cerrar se instalaron con hash `youtube-transcript-api` 1.2.4 y `yt-dlp` 2026.10.26 en el entorno de motores (`pip-audit` limpio). Además, `yt-dlp` se busca también junto al Python que corre, y con el idioma del video conocido ya no se toman sus traducciones automáticas (BACKLOG T65 2026-11-30). **2026-12-15:** puesta al día con `main`, revisada desde la portátil y cerrada con `gate-20261215-170346` verde.",
    "effort": "alto",
    "phase": 14,
    "goal": "Convertir cada video de la cola en **segmentos de texto con tiempo** recuperables (`video_id`, `t_inicio`, `t_fin`, texto, origen y calidad). Vía barata primero (subtítulos); si no existen o son malos, ASR local de T63. Es la base de toda afirmación trazable."
@@ -3439,7 +3439,7 @@ window.EIM_STATUS = {
     "T219"
    ],
    "state": "done",
-   "notes": "**Hecha 2026-12-15 (laptop): ninguna línea de BACKLOG sin estado, y se comprueba.** De 259 líneas, 91 van a una tarea (47 con alguna abierta), 98 tienen fecha y lo que las reabriría, y 70 pasan enteras a `PLAN/BACKLOG_ARCHIVO.md` con su motivo. `python -m eim.continuity backlog [--task Txx]` (`v2/eim/continuity/backlog.py`) falla si una no tiene estado y lista las vencidas; `build_roadmap.py`, la hoja de ruta y `continuity check` dan el mismo recuento. Tope de 8 ◐ y regla del diagnóstico en `PLAN/CONDICIONANTES.md`: hoy hay 10 y avisa. Las nueve que tocaban T134, T137, T139 P1, T145 o T160 se resolvieron por decisión delegada del usuario: cinco archivadas y cuatro vivas con su disparador. Gate `gate-20261215-135941` verde (5 237 pasan). Antes: **Abierta 2026-11-26 (fase 33, aprobada por el usuario; es la tarea sustractiva de la fase).** **210 tareas** (166 ☑, 16 ◐, 28 ☐) y **199 líneas de BACKLOG**, y de las 10 oportunidades de la auditoría del 11-26 **4 van a vía `cerrada`** (7 de 13 con las de T215): el plan acumula más de lo que convierte en cambios. Pide estado para **cada** línea de BACKLOG (`→ Txx`, `caduca AAAA-MM-DD` o `archivada` en `PLAN/BACKLOG_ARCHIVO.md`), una comprobación que avise de las que queden sin estado, un **tope de tareas ◐ simultáneas** (propuesta 8) en `PLAN/CONDICIONANTES.md` vigilado por `continuity check`, y nombrar qué líneas absorben T217 (cola y gate), T216/T218 (medición y cifras) y T219 (composición). No se poda historia. Ficha `PLAN/T220.md`.",
+   "notes": "**Hecha 2026-12-15 (laptop): ninguna línea de BACKLOG sin estado, y se comprueba.** De 259 líneas, 91 van a una tarea (47 con alguna abierta), 98 tienen fecha y lo que las reabriría, y 70 pasan enteras a `PLAN/BACKLOG_ARCHIVO.md` con su motivo. `python -m eim.continuity backlog [--task Txx]` (`v2/eim/continuity/backlog.py`) falla si una no tiene estado y lista las vencidas; `build_roadmap.py`, la hoja de ruta y `continuity check` dan el mismo recuento. Tope de 8 ◐ y regla del diagnóstico en `PLAN/CONDICIONANTES.md`: al cerrar esta tarea había 10 y avisa. Las nueve que tocaban T134, T137, T139 P1, T145 o T160 se resolvieron por decisión delegada del usuario: cinco archivadas y cuatro vivas con su disparador. Gate `gate-20261215-135941` verde (5 237 pasan). Antes: **Abierta 2026-11-26 (fase 33, aprobada por el usuario; es la tarea sustractiva de la fase).** **210 tareas** (166 ☑, 16 ◐, 28 ☐) y **199 líneas de BACKLOG**, y de las 10 oportunidades de la auditoría del 11-26 **4 van a vía `cerrada`** (7 de 13 con las de T215): el plan acumula más de lo que convierte en cambios. Pide estado para **cada** línea de BACKLOG (`→ Txx`, `caduca AAAA-MM-DD` o `archivada` en `PLAN/BACKLOG_ARCHIVO.md`), una comprobación que avise de las que queden sin estado, un **tope de tareas ◐ simultáneas** (propuesta 8) en `PLAN/CONDICIONANTES.md` vigilado por `continuity check`, y nombrar qué líneas absorben T217 (cola y gate), T216/T218 (medición y cifras) y T219 (composición). No se poda historia. Ficha `PLAN/T220.md`.",
    "effort": "medio",
    "phase": 33
   },
@@ -3608,11 +3608,11 @@ window.EIM_STATUS = {
   }
  ],
  "backlog": {
-  "task": 92,
+  "task": 93,
   "expires": {
    "2027-01-13": 1,
    "2027-01-31": 6,
-   "2027-02-28": 21,
+   "2027-02-28": 22,
    "2027-03-31": 44,
    "2027-05-18": 5,
    "2027-06-30": 22,
