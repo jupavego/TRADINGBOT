@@ -5325,3 +5325,16 @@ pm run build.
 - **Abierto:** nada propio de T202. Quedan 8 tareas ◐, justo el tope.
 - **En curso:** nada.
 - **Siguiente paso:** primera mirada de T187–T189 el 2026-12-17 00:00 UTC; su informe lo escribe esta misma pieza.
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T198 ◐ — reinicio escalonado, construido y ensayado
+
+- **Hecho:** el despliegue (T197) deja pedido el reinicio de los servicios cuyo código propio cambió, y cada vuelta del icono lo aplica si la ventana es tranquila: uno a uno, comprobando que cada uno vuelve a latir. Las dependencias se preparan en `.venv-nuevo`, pasan un humo y entran con dos renombrados. Si algo no vuelve, regresan código, entorno y servicios, y `hold.json` retiene el commit. Alcanza también a la API que no responde tras un despliegue (T197 la dejaba caída hasta el arreglo).
+- **Decisiones:** (1) «solo cuando hace falta» = el código propio de cada servicio, no lo compartido: en las 60 últimas fusiones habría reiniciado el vigilante 3 veces, los líderes 7 y la captura ninguna (contando lo compartido, 6, 11 y 6). (2) Nace encendido: el freno de T31 venció el 2026-11-28; `EIM_RESTART=0` lo apaga. (3) Plazo del vigilante, 1 200 s: en 660 arranques reales el primer ciclo tardó 38 s de mediana y 863 s el peor.
+- **Ensayo aislado:** clon en una carpeta temporal, puerto 8017 y datos propios, con los guiones, git, el vigilante, la cola y los entornos de verdad, y servicios y paquetes de mentira. Siete casos, en la ficha. Destapó cuatro fallos que las pruebas no veían, corregidos. Los 16 procesos vivos de la portátil siguieron siendo los mismos.
+- **Sin probar:** el entorno nuevo con el lock real (habría que descargar ~100 paquetes; se verá en la primera rama `deps-AAAA-MM`) y el reinicio sobre los servicios reales (llega al fusionar). La ventana real de la portátil salió tranquila en 4 de 4 lecturas seguidas y no tranquila en una anterior (un hueco en la captura): es una muestra corta.
+- **Archivos:** nuevos `v2/eim/operation/restart{,_cli,_drill,_env,_host,_pass,_services,_smoke,_window}.py`, `v2/deploy/T198.json`, `v2/tests/operation/{t198_host,test_t198_restart,test_t198_env}.py`; cambiados `v2/eim/operation/{deploy,deploy_cli,deploy_manifest,deploy_steps,orch_registry}.py`, `v2/scripts/{detener_servicio,servicio_continuo,sincronizar_main}.ps1`, el catálogo y el mapa isométrico, `v2/docs/{OPERACION,RUNBOOK}.md`, `v2/deploy/README.md`, `.gitignore`, dos pruebas y `PLAN/`.
+- **Pruebas:** gate verde por la cola, `gate-20261215-204927` (huella `98c33861751f9067`): 5 281 pasan, 0 fallan, 37 omitidas, 26 min sin pausas. Tipos de la web: 0 errores en 111 archivos.
+- **BACKLOG:** las dos líneas de T198 quedan resueltas (T209, la API de otra sesión; T116, `detener -Todo` dejaba Vite y el video). Se archivan al cerrar.
+- **Abierto:** ver el primer reinicio en vivo en los dos equipos. Con T198 hay 9 tareas ◐ y el tope es 8 (T220): solo avisa.
+- **En curso:** la rama `claude/t198-reinicio-escalonado`, con su PR hacia `main` sin fusionar.
+- **Siguiente paso:** fusionar el PR. En cada equipo, el despliegue pide el reinicio y corre el simulacro; `python -m eim.operation.restart verify` sale con 0 cuando se cumple.

@@ -20,9 +20,14 @@
   - Los archivos de despliegue nuevos de `v2/deploy/` (pasos y comprobaciones declarados).
   - Si cambió código de Python de `v2/eim/` (fuera de `web/`), reinicia SOLO la API (uvicorn): el
     vigilante la relanza al momento con el código nuevo (-SinReiniciar lo evita) y se comprueba
-    `/v2/health`. El vigilante y los recolectores siguen con el código anterior hasta «Parar» +
-    «Arrancar servicio» (reinicio completo: T198).
-  - Si cambiaron las dependencias de Python, lo avisa: hay que correr `actualizar_colaborador.ps1`.
+    `/v2/health`.
+  - Si el código recién traído no arranca (ni el despliegue ni el vigilante se pueden importar),
+    main vuelve a donde estaba sin tocar ningún servicio y queda en rojo (T198).
+  - Reinicio escalonado (T198): si cambió el código del vigilante, los líderes o los recolectores,
+    o las dependencias de Python, queda pendiente y se aplica en la primera vuelta con ventana
+    tranquila (`v2/data/operation/restart.json`). Si algo no vuelve, la versión anterior vuelve a
+    su sitio y `v2/data/operation/restart/hold.json` impide traer otra vez el mismo commit: se
+    avanza cuando llegue uno nuevo a `main`.
   Resultado del despliegue en `v2/data/operation/deploy.json` (fila «despliegue» del orquestador).
   - Con main igual a GitHub (al día o recién avanzado), y antes del despliegue, rehace
     `v2/data/roadmap_live/` desde `PLAN/STATUS.md` y `CONDICIONANTES.md` (T203, `python -m
@@ -118,6 +123,49 @@ function Publicar-HojaDeRuta {
   return ""
 }
 
+function Escribir-Json([string]$ruta, $datos) {
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ruta) | Out-Null
+  [System.IO.File]::WriteAllText($ruta, ($datos | ConvertTo-Json -Depth 12), (New-Object System.Text.UTF8Encoding($false)))
+}
+
+function No-Arranca {
+  # T198: el despliegue corre con el código recién traído. Si ni él ni el vigilante se pueden
+  # importar, no hay quien despliegue ni quien deshaga: devuelve el motivo ("" = arranca). Se
+  # repite una vez, por si fue un tropiezo del equipo y no del código.
+  $py = Join-Path $raiz "v2\.venv\Scripts\python.exe"
+  if (-not (Test-Path $py)) { return "" }
+  $ErrorActionPreference = "Continue"
+  $env:PYTHONIOENCODING = "utf-8"
+  $modulos = "import eim.operation.deploy_cli, eim.operation.restart_window, eim.operation.restart_env, eim.operation.__main__"
+  foreach ($vez in 1, 2) {
+    Push-Location (Join-Path $raiz "v2")
+    try { $out = @(& $py -c $modulos 2>&1 | ForEach-Object { "$_" }) } catch { $out = @("$_") } finally { Pop-Location }
+    if ($LASTEXITCODE -eq 0) { return "" }
+    if ($vez -eq 1) { Start-Sleep -Seconds 10 }
+  }
+  return ("" + ($out | Where-Object { $_.Trim() } | Select-Object -Last 1)).Trim()
+}
+
+function Volver-Atras([string]$bueno, [string]$malo, [string]$motivo) {
+  # Aún no se ha tocado ningún servicio: basta con devolver main y dejarlo dicho (hold.json para no
+  # traer otra vez el mismo commit; deploy.json en error para el orquestador, el mapa y el icono).
+  G reset --keep --quiet $bueno | Out-Null
+  $vuelto = ($LASTEXITCODE -eq 0)
+  $ms = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  $msg = "$($malo.Substring(0, 7)) no arranca ($motivo): " + $(if ($vuelto) { "main vuelve a $($bueno.Substring(0, 7)), sin tocar ningún servicio. Se avanza cuando llegue el arreglo." } else { "y main no se pudo devolver a $($bueno.Substring(0, 7))." })
+  if ($vuelto) { Escribir-Json (Join-Path $opDir "restart\hold.json") ([ordered]@{ bad = $malo; good = $bueno; at = $ms; why = $motivo }) }
+  $ruta = Join-Path $opDir "deploy.json"
+  $d = $null
+  try { $d = Get-Content $ruta -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+  if (-not $d) { $d = New-Object psobject -Property @{ version = 1; deployed = $bueno } }
+  foreach ($par in @(@("at", $ms), @("status", "error"), @("message", $msg))) {
+    $d | Add-Member -NotePropertyName $par[0] -NotePropertyValue $par[1] -Force
+  }
+  Escribir-Json $ruta $d
+  $res.deploy = "error"
+  Terminar "error" $msg
+}
+
 function Desplegar([string]$desde) {
   # T197: despliegue automático de lo que falte en este equipo (deploy.json). Corre aquí mismo, en
   # este proceso oculto y bajo el mismo cerrojo: nunca se solapan dos despliegues.
@@ -146,6 +194,17 @@ try {
   $antes = ((G rev-parse HEAD) -join "").Trim()
   $remoto = ((G rev-parse origin/main) -join "").Trim()
   $res.from = $antes.Substring(0, 7); $res.to = $remoto.Substring(0, 7)
+
+  # T198: el commit que no arrancó aquí no se vuelve a traer; el siguiente, sí.
+  $retenido = Join-Path $opDir "restart\hold.json"
+  if ((Test-Path $retenido) -and $antes -ne $remoto) {
+    $h = $null
+    try { $h = Get-Content $retenido -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+    if ($h -and $h.bad -eq $remoto) {
+      Terminar "skipped" "main se queda en $($res.from): con $($res.to) algo no arrancó y se restauró la versión anterior. Se avanza cuando llegue el arreglo."
+    }
+    Remove-Item -LiteralPath $retenido -Force
+  }
 
   $sucio = @(G status --porcelain --untracked-files=no | Where-Object { $_ })
   if ($sucio.Count -gt 0) {
@@ -181,6 +240,9 @@ try {
   $res.commits = [int](((G rev-list --count "$antes..$remoto") -join "").Trim())
   G merge --ff-only --quiet origin/main | Out-Null
   if ($LASTEXITCODE -ne 0) { Terminar "error" "git no pudo avanzar main (¿archivos sin rastrear que se pisarían?). Revisa con 'git status'." }
+
+  $roto = No-Arranca
+  if ($roto) { Volver-Atras $antes $remoto $roto }
 
   $extra = @()
   $hr = Publicar-HojaDeRuta

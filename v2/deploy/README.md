@@ -6,7 +6,10 @@ lanza el despliegue automático (`python -m eim.operation.deploy run`) en **cada
 
 1. `npm install` si cambió `v2/eim/web/package-lock.json`; `npm run build` si cambió `v2/eim/web/`.
 2. Cada `<tarea>.json` nuevo de esta carpeta, **una vez por equipo** (pasos y comprobaciones).
-3. Reinicio de la API si cambió Python de `v2/eim/` (o si el archivo pide `"restart": "api"`).
+3. Reinicio de la API si cambió Python de `v2/eim/` (o si el archivo pide `"restart": "api"`), y
+   del vigilante, los líderes y los recolectores cuyo código cambió, uno a uno y en ventana tranquila
+   (T198, `v2/docs/OPERACION.md` §6). Un cambio en código compartido que deban tomar ya se pide con
+   `"restart": "vigilante"` o `"all"` (`all` corta la captura HFT unos segundos).
 4. Comprobación de `/v2/health` y de lo que declare el archivo.
 
 Resultado en `v2/data/operation/deploy.json`, fila «despliegue» del orquestador (T205) y componente

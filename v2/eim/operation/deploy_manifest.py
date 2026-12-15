@@ -9,7 +9,8 @@ pasos deben poder repetirse sin daño (un equipo nuevo los aplica todos). Format
       "task": "T197",
       "summary": "qué trae, en llano",
       "build_web": false,            # compila la web aunque no haya cambiado eim/web/
-      "restart": "none",            # none | api | all  (all = reinicio completo: T198)
+      "restart": "none",            # none | api | vigilante (con la API) | all: en ventana
+                                     # tranquila (T198); «all» corta la captura unos segundos
       "steps": [                     # en orden; se para en el primero que falla
         {"kind": "python", "args": ["-m", "eim.algo", "sub"], "host": "todos", "timeout_s": 600},
         {"kind": "retire_root"},     # aparta los guiones viejos de la raíz
@@ -34,7 +35,7 @@ from pathlib import Path, PurePosixPath
 
 DIR = "deploy"                         # relativo a v2/
 HOSTS = ("todos", "laptop", "juanpablo-cpu")
-RESTARTS = ("none", "api", "all")
+RESTARTS = ("none", "api", "vigilante", "all")
 STEP_KINDS = ("python", "retire_root", "drill")
 CHECK_KINDS = ("http", "file", "python")
 MAX_TIMEOUT_S = 3_600
@@ -124,7 +125,7 @@ def parse(name: str, data: object) -> Manifest:
         raise ManifestError(f"{name}: falta «task»")
     restart = data.get("restart", "none")
     if restart not in RESTARTS:
-        raise ManifestError(f"{name}: restart {restart!r} (none | api | all)")
+        raise ManifestError(f"{name}: restart {restart!r} ({' | '.join(RESTARTS)})")
     steps, checks = data.get("steps", []), data.get("checks", [])
     if not isinstance(steps, list) or not isinstance(checks, list):
         raise ManifestError(f"{name}: «steps» y «checks» son listas")

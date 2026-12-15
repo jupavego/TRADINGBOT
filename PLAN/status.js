@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-15T14:02:47",
+ "generated": "2026-12-15T15:47:26",
  "phases": [
   {
    "n": 0,
@@ -3104,10 +3104,38 @@ window.EIM_STATUS = {
     "T197",
     "T31"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T198.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "progress",
+   "notes": "**Construida 2026-12-15; falta verla en vivo en los dos equipos tras fusionar.** El vigilante, los líderes, los recolectores y las dependencias nuevas entran solos: uno a uno, en ventana tranquila y comprobando que cada uno vuelve a latir; si algo no vuelve (también la API), `main` y `.venv` regresan a la última versión buena, se relanza lo tocado y el commit queda retenido. Ensayado entero en un clon aislado con los guiones, el vigilante y la cola reales (siete casos; captura sin cortes cuando no le tocaba). `v2/eim/operation/restart*.py`, fila `reinicio_escalonado`, `operation.restart` en el mapa, `v2/deploy/T198.json`; OPERACION §6, RUNBOOK §24. Ficha `PLAN/T198.md`.",
    "effort": "medio",
-   "phase": 32
+   "phase": 32,
+   "where": [
+    {
+     "machine": "laptop",
+     "text": "Ver el primer reinicio escalonado en vivo: al fusionar, el despliegue lo pide solo y el vigilante toma el código nuevo en la primera ventana tranquila, con la captura HFT en la misma corrida. Si falla o espera, python -m eim.operation.restart status dice por qué (RUNBOOK.md §24)",
+     "when": "ya",
+     "check": "python -m eim.operation.restart verify",
+     "key": "T198|laptop|python -m eim.operation.restart verify"
+    },
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Ver el primer reinicio escalonado en vivo: al fusionar, el despliegue lo pide solo y el vigilante toma el código nuevo en la primera ventana tranquila, con la captura HFT en la misma corrida. Si falla o espera, python -m eim.operation.restart status dice por qué (RUNBOOK.md §24)",
+     "when": "ya",
+     "check": "python -m eim.operation.restart verify",
+     "key": "T198|juanpablo-cpu|python -m eim.operation.restart verify"
+    }
+   ],
+   "track": {
+    "start": "2026-12-15T17:00Z",
+    "end": null,
+    "milestone": null,
+    "progress": "Código, pruebas y ensayo aislado hechos; falta verlo en vivo en los dos equipos",
+    "requires": [
+     "PC encendido",
+     "icono de la bandeja en marcha"
+    ],
+    "machine": "cualquiera",
+    "needs": "Fusionar el PR. Cada equipo lo estrena solo; cuando los dos tengan su primer reinicio en verde, se cierra"
+   }
   },
   {
    "id": "T199",

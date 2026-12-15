@@ -120,7 +120,10 @@ def test_the_stop_script_stops_watchdogs_first_and_only_what_was_asked(tmp_path)
 
     wd = fake("-m", "eim.operation", "run", "--execution", "paper")
     api = fake("-m", "uvicorn", "eim.api.main:app", "--port", "1")
+    # `npm run dev` lanza Vite así, por `.bin` y con `..` (T116: antes se quedaba vivo)
+    web = fake(r"C:\v2\eim\web\node_modules\.bin\\..\vite\bin\vite.js")
     hft = fake("-m", "eim.data.collectors.hft_ws", "BTCUSDT", "--root", "x")
+    video = fake("-m", "eim.video", "--data-dir", "x", "run")
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                               str(STOP), "-SoloCon", mark], capture_output=True, text=True,
@@ -130,12 +133,12 @@ def test_the_stop_script_stops_watchdogs_first_and_only_what_was_asked(tmp_path)
         vig = next(i for i, x in enumerate(lines) if x.startswith("Vigilantes:"))
         srv = next(i for i, x in enumerate(lines) if x.startswith("Servicios:"))
         assert vig < srv and str(wd.pid) in lines[vig] and str(api.pid) in lines[srv]
-        assert wd.wait(15) is not None and api.wait(15) is not None
-        assert hft.poll() is None                                   # la captura sigue
+        assert wd.wait(15) is not None and api.wait(15) is not None and web.wait(15) is not None
+        assert hft.poll() is None and video.poll() is None           # la captura sigue
         out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                               str(STOP), "-SoloCon", mark, "-Todo"], capture_output=True,
                              text=True, timeout=120)
-        assert out.returncode == 0 and hft.wait(15) is not None
+        assert out.returncode == 0 and hft.wait(15) is not None and video.wait(15) is not None
     finally:
-        for p in (wd, api, hft):
+        for p in (wd, api, web, hft, video):
             p.kill()

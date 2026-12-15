@@ -24,6 +24,7 @@ Comandos desde `v2/`. `API=http://127.0.0.1:8000`. Todo POST lleva `X-EIM-Confir
 | Carril HFT bloqueado, «cancelar todo», kill-switch HFT o 418 | `execution.hft` en el Observatorio (`bloqueo`, `cancelar_todo`, `cierre`, `kill`) | §15 |
 | La interfaz no carga, pero la operación sigue con latido | icono «EIM sin puerto», `puerto sin escuchar` en `proceso_reiniciado`, «la API NO escucha» en `continuity check` | §16 |
 | Una esfera sin datos / degradada, un recolector apagado, la unidad de datos desconectada, un servicio que corre desde otra carpeta | etiqueta de la esfera, `en_pausa` / `reanudado` en `micro*/logs`, `AVISO: … corre desde` | §19 |
+| «Reinicio completo y escalonado» en rojo, o «main se queda en …» al sincronizar | `operation.restart`, `python -m eim.operation.restart status` | §24 |
 | Se abre sola una pestaña negra de PowerShell (Windows Terminal) cada cierto tiempo | ninguna: es una tarea programada visible | §21 |
 
 Dónde mirar: pestaña «Operación» de la UI · `GET $API/v2/operation` · registro
@@ -579,3 +580,25 @@ La experiencia compartida falla en cada intento porque un `git` cortado a medias
 agotado) dejó su candado dentro de `data/share_repo/…/.git/`. Se quita **solo** en el siguiente
 intento en cuanto tiene más de 15 min (`LOCK_STALE_S`). A mano, sin ningún `git.exe` en marcha:
 borra ese `.lock` (solo el archivo que nombra el error).
+
+## 24. El reinicio escalonado se deshizo o no avanza (T198)
+Empieza siempre por `python -m eim.operation.restart status`: dice el paso que falló, lo pendiente y
+el commit retenido.
+
+- **«Se deshizo: de vuelta en …; todo en marcha»:** con la versión nueva algo no volvió y este equipo
+  corre la anterior. No hay prisa. El motivo está en `data/operation/logs/` (`vigilante.*`,
+  `lideres.*`, `hft.*`; el arranque anterior del vigilante queda con su fecha). Arréglalo en una rama
+  y fusiona: `main` avanza solo con el commit siguiente. Si fue cosa del equipo y no del código,
+  `python -m eim.operation.restart release` deja volver a traer el mismo.
+- **«SIGUE CAÍDO: …»:** ni la versión anterior volvió. «Arrancar servicio» en el icono y mira esos
+  registros; si es la API en bucle, §6 y §22.
+- **«no se pudo volver de versión»:** el checkout no estaba en `main` limpio. Lo relanzado corre el
+  código que haya en la carpeta: resuelve los cambios locales a mano.
+- **«no se deja parar»:** el servicio es de otra sesión de Windows. Lo intenta tres veces y lo deja;
+  toma el código al reiniciar el equipo.
+- **Más de 24 h «sin ventana tranquila»:** el motivo va en el mensaje (cola ocupada, huecos en la
+  captura, poca RAM). Si es permanente, es un problema del equipo. Si hace falta ya, «Parar» +
+  «Arrancar servicio».
+- **«las dependencias nuevas no sirven»:** no se tocó nada; el porqué, en
+  `data/operation/restart/env.json` y en la cola (`python -m eim.operation.jobs list`).
+- **Apagarlo del todo:** `EIM_RESTART=0` (solo avisa).

@@ -1,0 +1,12 @@
+{
+  "task": "T198",
+  "summary": "Estrena el reinicio escalonado: el vigilante, los líderes y los recolectores toman el código nuevo solos, en ventana tranquila y con vuelta atrás. Hace un simulacro de fallo que se ve en el mapa y en el icono.",
+  "restart": "vigilante",
+  "steps": [
+    {"kind": "python", "args": ["-m", "eim.operation.restart", "drill"], "timeout_s": 120}
+  ],
+  "checks": [
+    {"kind": "http", "path": "/v2/health", "timeout_s": 180},
+    {"kind": "http", "path": "/v2/orchestrator", "timeout_s": 60}
+  ]
+}

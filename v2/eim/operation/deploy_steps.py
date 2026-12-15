@@ -26,6 +26,7 @@ from eim.operation.nowindow import flags as no_window_flags
 ROOT_PATTERNS = ("aplicar_*.cmd", "reparar_*.cmd", "continuar_*.cmd", "corregir_*.cmd",
                  "reiniciar_*.cmd", "simulacro_*.cmd", "_t*_resultado.txt")
 RETIRED = "operation/deploy/retirados"
+STATE = "operation/deploy.json"
 API_MARK = "eim.api.main:app"
 BELOW_NORMAL = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 
@@ -115,6 +116,16 @@ class Host:
         rc, out = _run([sys.executable, *args], self.root, timeout_s)
         return rc == 0, f"rc {rc}" + (f": {out[-300:]}" if rc else "")
 
+    # --- reinicio escalonado (T198): lo que el despliegue necesita saber ----------------------
+    def window(self) -> list[str]:
+        """Por qué ahora no es buen momento para reiniciar (`restart_host` lo mira de verdad)."""
+        return []
+
+    def deps_outdated(self) -> list[str]:
+        """Versiones del lock que el entorno en marcha no cumple."""
+        from eim.operation.restart_env import outdated
+        return outdated(self.root)
+
     def sleep(self, s: float) -> None:
         time.sleep(s)
 
@@ -175,11 +186,19 @@ def retire_root(h: Host, data_dir: Path, today: str | None = None) -> tuple[bool
     return True, f"{len(moved)} guiones apartados a data/{RETIRED}/{day}", moved
 
 
-def write_json(p: Path, d: dict) -> None:
+def write_json(p: Path, d: dict, tries: int = 10) -> None:
+    """Escritura atómica. Windows niega el reemplazo mientras otro lee el archivo: se reintenta."""
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(p.suffix + ".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(p)
+    for i in range(tries):
+        try:
+            tmp.replace(p)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.1)
 
 
 def read_json(p: Path) -> dict:
