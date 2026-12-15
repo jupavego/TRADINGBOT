@@ -8,6 +8,12 @@ Convierte el diagnóstico manual de la fase 24 en un comando repetible y barato 
 Escribe `reports/audit/audit_AAAA-MM-DD.{json,md}` y saca por consola un resumen de ≈ 25 líneas
 con las diferencias frente a la auditoría anterior. Solo lectura: no toca `data/`, ni perfiles,
 ni la corrida de T31. Lo usa la skill `eim-auditoria`.
+
+T219: cada auditoría trae además la **composición del libro** (§8 y consola: reparto y
+concentración, riesgo vivo, contabilidades comparadas, independencia efectiva y avisos con umbral
+en `drift.py`). El informe diario es la misma composición sola, que el orquestador lanza cada día:
+
+    python -m eim.analytics.audit --composicion   → reports/audit/composicion_AAAA-MM-DD.{json,md}
 """
 
 from __future__ import annotations

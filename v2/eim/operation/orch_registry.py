@@ -240,6 +240,17 @@ REGISTRY: tuple[Entry, ...] = (
           timeout_s=HOUR,
           notes="Una vez al día desde las 03:00 UTC (la portátil, al encenderse). Plantea las ◆, "
                 "no las toma. Simulacro: `python -m eim.operation.closings drill`."),
+    Entry("composicion_diaria", "Composición del libro con sus avisos", "T219", "todos",
+          Trigger("daily", at="03:20", grace_s=20 * HOUR), Probe("journal"),
+          Probe("newest", "reports/audit/composicion_*.json", max_age_s=2 * DAY),
+          check="informe `reports/audit/composicion_<fecha>.{json,md}` con el reparto, la "
+                "concentración, las contabilidades comparadas y la independencia; la nota de su "
+                "fin dice cuántos avisos hubo y cuáles (un aviso no es un fallo)",
+          retries=1, command=_py("eim.analytics.audit", "--composicion"), launched=True,
+          rollback="no hace falta: solo lee la API y escribe su informe",
+          timeout_s=HOUR,
+          notes="Una vez al día desde las 03:20 UTC (la portátil, al encenderse); necesita la API "
+                "en marcha. Solo describe: sus avisos no abren ni cierran nada (T145 D)."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
     _planned("reinicio_escalonado", "Reinicio completo y escalonado", "T198",
              "todos los servicios vuelven a latir en orden, en ventana tranquila",
