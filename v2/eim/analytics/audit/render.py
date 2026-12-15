@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from eim.analytics.audit import nullity, utility
+from eim.analytics.audit import compose_render, nullity, utility
 from eim.analytics.audit import sides as sides_mod
 from eim.operation.report_utility import pm
 from eim.paper import utility_read as ur
@@ -110,6 +110,7 @@ def markdown(a: dict) -> str:
                   f"{_r(s['avg_loss_r'])} R. PnL {s['pnl_usdt']:+.1f} USDT, fricción "
                   f"{s['cost_usdt']:.1f} USDT.",
                   f"- Lado (T215): {sides_line(a) or 'sin operaciones'}.",
+                  *compose_render.bullet(a.get("composition")),       # T219: avisos arriba
                   *utility.bullets(a), ""]
     lines += [HEAD, _row("todo", s), _row("últimos 28 d", b["last28"]),
               _row("7 d anteriores", b.get("prev7") or {}), _row("últimos 7 d", b["last7"]), ""]
@@ -155,7 +156,8 @@ def markdown(a: dict) -> str:
                   f"{', '.join(d['gone']) or 'ninguna'}; disparadores nuevos: "
                   f"{', '.join(d['triggers_new']) or 'ninguno'}."]
     return "\n".join(lines + nursery_lines(a.get("nursery") or {}) + sides_lines(a)
-                     + nullity.lines(a) + literature_lines(a.get("literature") or {})) + "\n"
+                     + nullity.lines(a) + compose_render.lines(a.get("composition"))
+                     + literature_lines(a.get("literature") or {})) + "\n"
 
 
 def literature_lines(b: dict) -> list[str]:
@@ -199,6 +201,7 @@ def console(a: dict) -> str:
     sl = sides_line(a)
     if sl:
         out.append(f"LADO: {sl}")
+    out += compose_render.console(a.get("composition"))     # T219: composición y avisos
     signs = (a.get("sides") or {}).get("gate_signs") or []
     if signs:
         out.append("PUERTAS: " + " · ".join(

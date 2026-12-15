@@ -240,6 +240,11 @@ REGISTRY: tuple[Entry, ...] = (
           timeout_s=HOUR,
           notes="Una vez al día desde las 03:00 UTC (la portátil, al encenderse). Plantea las ◆, "
                 "no las toma. Simulacro: `python -m eim.operation.closings drill`."),
+    Entry("composicion_diaria", "Composición del libro con sus avisos", "T219", "todos",
+          Trigger("daily", at="03:20", grace_s=20 * HOUR), Probe("journal"),
+          Probe("newest", "reports/audit/composicion_*.json", max_age_s=2 * DAY), retries=1,
+          check="informe del día; un aviso no es un fallo", rollback="no hace falta: solo lee",
+          command=_py("eim.analytics.audit", "--composicion"), launched=True, timeout_s=HOUR),
     Entry("hoja_ruta_sola", "Hoja de ruta y condicionantes solos", "T203", "todos",
           Trigger("interval", every_s=300, grace_s=25 * 60),
           Probe("json_at", "data/operation/roadmap.json"),
