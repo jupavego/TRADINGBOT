@@ -170,6 +170,23 @@ de órdenes stop sin deslizamiento declarado no se lleva al usuario.** Corrida d
 91 % del real, así que un IC por bloques de ese tamaño es algo estrecho: vale para un «no», mira
 con cuidado un «sí» justo.
 
+**La composición del libro, medida sola (T219, 2026-12-15).** Lo que antes se veía de refilón
+—15 días sin una larga, conservador plano, fichas en otra contabilidad, cuatro perfiles que son una
+apuesta— ya no se cuenta a mano: la consola trae `COMPOSICIÓN`, `INDEPENDENCIA`, `CONTABILIDADES`
+y `AVISOS (T219)`, y el informe su §8 (reparto y concentración HHI por lado, marco, perfil,
+estrategia, apalancamiento y régimen, con su Δ desde la anterior; riesgo vivo; actividad por
+perfil; las tres contabilidades; la cadena de independencia). El orquestador la repite cada día
+(`--composicion` → `reports/audit/composicion_<fecha>.md`). Primera lectura (2026-12-15, n = 1 221):
+**4 avisos** — conservador 47 d sin abrir con 666 rechazos en 7 d (todos `observacion`); el 84 % del
+riesgo vivo en **una idea** (`ind_supertrend` 4h corta en tres perfiles), que dispara a la vez el
+del marco y el de la estrategia; fichas −1 800 USDT frente a libro −4 305 (501 frente a 1 183
+operaciones: es **cobertura**, no cálculo; `accounting` cuadra al céntimo). Independencia: 1 221
+operaciones = 907 ideas = 602 decisiones (marco, vela, lado) = **67 apuestas direccionales** (lado,
+día) en 54 d; muestra efectiva ≈ 396 (ICC 0,091); perfiles ≈ 2,0 de 3. **Los avisos no son
+oportunidades:** no llevan vía, no piden nulidad y no abren ni cierran nada (T145 D); se citan con
+su cifra y su umbral. Un aviso que se repite semana tras semana (el de las fichas, mientras sigan
+siendo «la vista» de T210) se dice en una línea, sin convertirlo en hallazgo nuevo.
+
 ## 2. Procedimiento (5 pasos; no leas nada más salvo que un paso lo pida)
 
 1. **Correr** (≈ 30 s, ligero, no hace falta la cola; la API tiene que estar en marcha):
@@ -225,7 +242,10 @@ con cuidado un «sí» justo.
 ## 4. Mantener la herramienta
 
 Las reglas viven en `eim/analytics/audit/levers.py` (umbrales arriba del archivo) y las cifras en
-`kpis.py`. Una palanca nueva = una función con su vía, su referencia y su prueba en
+`kpis.py`. Los avisos de composición (T219) tienen sus umbrales en `drift.py` (perfil parado,
+lado, riesgo vivo) y `accounts.py` (contabilidades); el reparto en `composition.py`, la
+independencia en `independence.py` y el texto en `compose_render.py`; pruebas en
+`tests/analytics/test_t219_composition.py`. Cambiar un umbral es cambiar código, con su prueba. Una palanca nueva = una función con su vía, su referencia y su prueba en
 `tests/analytics/test_audit.py`. Si cambia una decisión de §0, cambia también la vía en `levers.py`.
 Si la palanca nueva **decide** algo con un estadístico, entra además en el registro de nulidades
 (`eim/analytics/nulls/registry.py`, con su caso y los ids de oportunidad que sostiene) y se corre
