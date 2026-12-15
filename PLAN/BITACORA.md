@@ -4858,6 +4858,15 @@ pm run build.
 - **En curso:** nada.
 - **Siguiente paso:** fusionar este PR de cierre (◆ del usuario). La sesión de T65 ya puede tomar videos reales de la cola.
 
+## 2026-11-30 · T65 cierre — los videos de YouTube de la aceptación (☑)
+
+- **Hecho:** T65 ☑. En el entorno de motores se instalaron con hash `yt-dlp` 2026.10.26 (+ `yt-dlp-ejs` 0.8.0) y `youtube-transcript-api` 1.2.4: tres ruedas de Python puro, sin dependencias nuevas, y `pip check` y `pip-audit` limpios para las tres. El único aviso es `soupsieve` 3.0.4, que trae `yfinance` y tiene una CVE (BACKLOG). Los videos se eligieron por las pistas que publican, con consultas que solo listan (una por video, 15 s entre ellas, 8 videos): `X7pEDGPmH2Y` (Coin Bureau, humanos en inglés) y `mPDwkBYWJo8` (Benjamin Cowen, solo automáticos). Los dos salen `ok` desde los subtítulos: 88 y 299 segmentos, cobertura 99,4 % y 99,5 %, 0 s de cómputo. Tiempos comprobados contra el audio real, bajado con `yt-dlp` aislado (9,3 y 10,8 MB, ya borrados): lo oído está en su segundo el 95–100 % y el 80–100 %, frente al 0–21 % a +60 s.
+- **Visto en la corrida:** (1) La cola no activa el entorno de motores, así que el `yt-dlp` instalado ahí no estaba en el `PATH` del trabajo; `isolated.which` lo busca ahora también junto al Python que corre. (2) 8 videos de Benjamin Cowen tienen `en-US` en el catálogo, y YouTube etiqueta la pista `en`. Con `[en-US, es, en]` se habría tomado la traducción automática al español, que YouTube publica como pista «automática». Ahora, con el idioma conocido, se piden solo ese y su base, y el ASR recibe la base (whisper no admite `en-US`). (3) Abrir el catálogo de T64 con DuckDB 2.0 no cambia su formato: comprobado en una copia, que 1.5 siguió abriendo con todas sus filas.
+- **Archivos:** `v2/eim/data/video/{isolated,transcribe}.py`, `v2/tests/video/transcript/{helpers,test_isolated,test_transcribe}.py`, `v2/docs/OPERACION.md` (§2 y §7), `PLAN/{STATUS,BACKLOG,ESTADO_PROYECTO,BITACORA}.md`.
+- **Pruebas:** las de transcripción (45) con `priority run batch`; gate completo por la cola (`gate-t65-cierre`): el del 30-nov salió verde (`20261130-160645-gate-t65-cierre-956d`, 1 846 s) pero antes de que `main` trajera el código de T218, así que se repitió sobre el árbol ya fusionado (`origin/main` `4b0ac84`): **4 935 pasadas, 13 omitidas, 0 fallos** (`20261201-150137-gate-t65-cierre-2-1f6a`, 1 751 s, 0 pausas, pico 561 MB).
+- **Abierto:** BACKLOG T65, puntos (2)–(9) del 29-nov y (2)–(5) del 30-nov. `transcribe-queue` no se programa sola (BACKLOG T230 (1)).
+- **En curso:** nada.
+- **Siguiente paso:** fusionar el PR de cierre (◆ del usuario).
 ## 2026-11-30 · T218 — Las cifras que cierran decisiones, re-derivables
 
 - **Hecho:** los seis criterios de T218. Inventario `v2/reports/cifras/inventario.json` con las 14 decisiones de §0 de la skill `eim-auditoria` y 19 cifras (4 re-derivables, 8 con coste, 4 vivas, 3 artefactos, 0 sin fuente), cada una con valor, unidad, fecha, commit (resuelto con el git de la portátil al aplicar), comando exacto, datos, equipo y nulidad; índice generado `PLAN/CIFRAS.md`. `python -m eim.analytics.figures check|render|verify|stale`. Columna «Cifra (T218)» en §0 de la skill; T212 §5 marcado como artefacto con su fecha y sus enlaces; regla en `CLAUDE.md` y `v2/docs/MEDIDAS.md`; aviso de antigüedad (> 92 días) en `eim.continuity check`.
@@ -5297,3 +5306,13 @@ pm run build.
 - **Abierto:** BACKLOG «T187 (2026-12-15)»: la enmienda de T196 habla del día de cierre y el código congelado usa el de apertura; se deja el código.
 - **En curso:** nada; la rama `claude/t187-sensibilidad-local`, en un PR que se apoya en el de T220 (#444).
 - **Siguiente paso:** fusionar #444 y luego este **antes del 2026-12-17 00:00 UTC**; la mirada se toma una sola vez y, si el código no ha llegado, queda sin esta cifra. Sin `v2/deploy/T187.json`: basta el reinicio de la API que hace el despliegue.
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T65 ☑ — revisión y cierre del PR #405
+
+- **Hecho:** revisado el PR #405 contra los criterios de T65 y puesto al día con `main` (123 commits) en la rama `claude/t65-cierre-al-dia`, sin tocar la original. Conflictos solo en `PLAN/BACKLOG.md` y `PLAN/status.js`. El código del PR no cambió: `isolated.which` encuentra `yt-dlp` desde la cola y `video_langs` ya no toma traducciones automáticas por la pista original.
+- **Límite de la revisión:** las cifras de los tres videos salen del registro de `juanpablo-cpu` (entrada del 2026-11-30). Las transcripciones no viajan entre equipos a propósito, así que desde la portátil **no se repitió la medición**; se comprobó que el registro es coherente con el código y cubre cada criterio.
+- **BACKLOG:** las dos líneas que apuntaban solo a T65 pasan a T67 y T70, que usarán las transcripciones; la CVE de `soupsieve` va aparte con fecha.
+- **Pruebas:** gate por la cola `gate-20261215-170346` **verde** sobre `02134d2`: 5 248 pasan, 0 fallan. El trozo 1 salió rojo en el primer intento (`test_queries_over_100k_events_stay_within_the_threshold`, 108 s frente a 60) tras cinco pausas por carga; el gate lo repite una vez por regla (T116) y pasó.
+- **Abierto:** quedan 9 tareas ◐ con el tope en 8. T202 se puede cerrar al ver en `juanpablo-cpu` el informe de T31 (`v2/reports/cierres/2026-11-27_t31_papel_*.md`).
+- **En curso:** nada.
+- **Siguiente paso:** T67 ya tiene T65; le falta T66 (40 fotogramas etiquetados).

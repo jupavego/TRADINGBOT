@@ -69,6 +69,18 @@ def _fake_ytdlp(tmp: Path, version: str, stderr: str = "") -> str:
     return str(p)
 
 
+def test_busca_primero_en_su_propio_entorno(tmp_path, monkeypatch):
+    """La cola no activa el entorno de motores: su `Scripts\\` no está en el PATH del trabajo."""
+    exe = Path(_fake_ytdlp(tmp_path, I.YTDLP_VERSION))
+    name = exe.stem if sys.platform == "win32" else exe.name
+    monkeypatch.setattr(I.sys, "executable", str(tmp_path / "python.exe"))
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.delenv("EIM_YTDLP", raising=False)
+    assert Path(I.which(name, "EIM_YTDLP")).resolve() == exe.resolve()
+    monkeypatch.setenv("EIM_YTDLP", "otro")
+    assert I.which(name, "EIM_YTDLP") == "otro"
+
+
 def test_version_distinta_no_se_usa(tmp_path):
     exe = _fake_ytdlp(tmp_path, "2025.01.01")
     with pytest.raises(I.ToolRefused, match="distinto del fijado"):
