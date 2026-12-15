@@ -544,6 +544,21 @@ API la huella del código es la del arranque: el código que de verdad corre, au
   `GET /v2/library/closings`. Un cierre nuevo es una línea en `CLOSINGS` y una función que **lee** lo ya
   medido, sin recalcular. Simulacro: `... closings drill` (desde un worktree, con `--data-dir` antes de
   `drill` y `EIM_DATA_DIR` apuntando al mismo sitio: si no, el latido se queda en el worktree).
+- **Hoja de ruta y condicionantes solos (T203):** en cada vuelta del icono (cada 5 min y en la que trae
+  una fusión, antes del despliegue) `sincronizar_main.ps1` lanza `python -m eim.operation.roadmap run`:
+  rehace `data/roadmap_live/` desde `PLAN/STATUS.md` y `CONDICIONANTES.md` (con `PLAN/build_roadmap.py`;
+  ya no copia un `status.js` que una rama pudo dejar atrasado) y relee lo publicado para comprobar que
+  cada tarea tiene el estado de STATUS.md. No escribe en archivos versionados, así que `main` sigue
+  limpio. Un condicionante puede llevar una **comprobación** (5.ª columna de CONDICIONANTES.md: `http`,
+  `archivo`, `cuenta` o `python -m eim.…`, de solo lectura); se mira en su equipo desde su fecha y, la
+  primera vez que pasa, queda cumplido para siempre (`data/operation/conditions.json`), sale del Vigía
+  («cumplido solo», 14 días) y deja su línea en `data/operation/conditions_log.jsonl`. Lo cumplido en
+  un equipo llega al otro con la foto del espejo del orquestador (≤ 15 min). `... roadmap plegar`, en
+  una rama, borra esas filas de CONDICIONANTES.md y las anota en BITACORA.md (en `main` se niega).
+  Resultado en `data/operation/roadmap.json` (fila «hoja_ruta_sola» del orquestador, un reintento) y en
+  el mapa (`operation.roadmap`: ámbar si el checkout no contiene `origin/main` y no publica; rojo si
+  falla o una comprobación está mal escrita, que también la caza el gate). Consulta: `... roadmap
+  status`; simulacro: `... roadmap drill` (desde un worktree, igual que el de los cierres).
 - **Semanal (lunes UTC):** leer `reports/operation/semana_AAAA-Www.md` (se genera solo).
 - **Mensual:** auditoría de dependencias (§5) y `python -m eim.data.backup verify` sobre una copia
   antigua (prueba de restauración en una carpeta temporal: `restore <copia> --data-dir <tmp>`).

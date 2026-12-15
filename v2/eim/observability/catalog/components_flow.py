@@ -265,6 +265,13 @@ OPERATION: tuple[Component, ...] = (
       consumes=(("paper.asymmetry", "asymmetry"), ("operation.backup", "backup"),
                 ("operation.report", "report")),
       produces=("closing_report",)),
+    c("operation.roadmap", "operation", "validacion", "service", "tray", "T203",
+      "Hoja de ruta que se mantiene sola",
+      "Cada 5 min y al fusionar rehace la hoja de ruta desde STATUS.md y comprueba que coincide. "
+      "Los condicionantes con comprobación se miran solos y, al cumplirse, salen del Vigía. "
+      "Ámbar: va atrasado respecto a main. Rojo: falló o una comprobación está mal escrita.",
+      cadence="cada 5 min", cadence_s=300, consumes=(("operation.deploy", "deploy_result"),),
+      produces=("roadmap",)),
     c("api.hub", "api", "analisis", "service", "api", "T08", "Difusor de la API",
       "Al cerrar cada vela corre los agentes y difunde el resultado por WebSocket a la interfaz. "
       "La API solo escucha en este equipo.", cadence="cada cierre de vela", cadence_s=3600,

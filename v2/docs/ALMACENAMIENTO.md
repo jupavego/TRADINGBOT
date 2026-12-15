@@ -67,7 +67,7 @@ de esos días solo sigue en las copias diarias (14) y en las versiones de la cop
 | Ruta | Qué | Importancia | Se conserva / viaja |
 |---|---|---|---|
 | `data/kill_switch.json` | Kill-switch persistido | alta | copia diaria (`state/`) |
-| `data/operation` | Latido, estado del servicio (libro simulado), registros JSONL por día | alta | copia diaria (`state/operation`) |
+| `data/operation` | Latido, estado del servicio (libro simulado), registros JSONL por día; condicionantes cumplidos solos (`conditions.json`, `conditions_log.jsonl`, T203) | alta | copia diaria (`state/operation`) |
 | `data/usage` | Registro de consumo (T127): CPU, RAM privada y prioridad por proceso cada 30 s; ~5–7 MB/día, los días cerrados en `.jsonl.gz`; 30 días. Desde T141, también la línea de órdenes recortada y la carpeta de los programas ajenos que pasan de un umbral | baja | no viaja, y por eso esas órdenes se quedan aquí: el registro de operación y el observatorio, que sí van en las copias, solo reciben las causas del aviso |
 | `data/snapshots` | Instantáneas de datos (T124): `snapshots.duckdb` (`data_snapshots`, `data_results`, `repro_checks`), copias congeladas en `frozen/<id>/` (~50 kB por ventana de T27) y registro de revisiones del almacén en `revisions/AAAAMMDD.<pid>.jsonl` | alta (sin ella un resultado deja de poder repetirse) | **aún no entra en la copia diaria** (T115, BACKLOG T124); se rehace a mano con `python -m eim.repro adoptar-t27` y volviendo a correr los productores |
 | `data/jobs` | Cola de trabajos pesados (T127): un JSON por trabajo, pasos por día y salida de cada uno; 14 días | baja | no viaja |
@@ -93,7 +93,7 @@ de esos días solo sigue en las copias diarias (14) y en las versiones de la cop
 | `data/micro_cache` | Agregados por vela **ya cerrada** de la microestructura (OFI, desequilibrio, volumen agresor) que `/v2/snapshot` ya no recalcula (T206): un JSON por símbolo, marco y día, unos pocos KB | ninguna (derivado) | **no viaja**; borrarlo es seguro y se rehace solo leyendo otra vez los Parquet |
 | `data/hft_panel` | Panel muestreado de la captura HFT (T80): una fila por segundo con el libro top-5 al cierre del cubo, el OFI multinivel del cubo y el flujo agresor (≈ 0,2 MB por hora, ≈ 5 MB/día) | baja (derivado) | **no viaja**; se rehace con `python -m eim.data.collectors.hft_panel --from … --to …` mientras exista `micro_hft` |
 | `data/library/index` | Índice de la biblioteca de libros (T52) | baja | se rehace con `python -m eim.library ingest`; los libros (`17.0 - TRADING\Books`) nunca se suben |
-| `data/roadmap_live` | Hoja de ruta servida por el icono | baja | `python PLAN/build_roadmap.py` |
+| `data/roadmap_live` | Hoja de ruta servida por el icono | baja | la rehace sola cada vuelta del icono (`python -m eim.operation.roadmap run`, T203) o `python PLAN/build_roadmap.py` |
 
 ### Copias
 | Ruta | Qué | Importancia | Se conserva / viaja |

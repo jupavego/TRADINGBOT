@@ -200,3 +200,26 @@ def test_a_branch_behind_origin_main_does_not_overwrite_the_live_roadmap(tmp_pat
 def test_without_origin_main_it_publishes_as_before(tmp_path):
     plan, live, _ = _repo(tmp_path)
     assert "roadmap vivo publicado" in _publish(plan) and live.exists()
+
+
+def test_the_live_copy_hides_what_was_checked_fulfilled_but_plan_status_js_does_not(tmp_path):
+    """T203: lo cumplido (`v2/data/operation/conditions.json`) no sale en la viva; el status.js
+    versionado no depende de lo que haya comprobado cada equipo."""
+    plan, live, _ = _repo(tmp_path)
+    (plan / "CONDICIONANTES.md").write_text(
+        "| Tarea | Equipo | Condicionante | Fecha | Comprobación |\n|---|---|---|---|---|\n"
+        "| T02 | laptop | Hacer | ya | `archivo a.md` |\n| T02 | laptop | Otro | ya |\n",
+        encoding="utf-8")
+    store = tmp_path / "v2" / "data" / "operation" / "conditions.json"
+    store.parent.mkdir(parents=True)
+    store.write_text(json.dumps({"hidden": {"T02|laptop|archivo a.md": {
+        "at": "2026-12-15T01:00:00Z", "by": "laptop-x"}}}), encoding="utf-8")
+    assert "roadmap vivo publicado" in _publish(plan)
+    versioned = {t["id"]: t for t in _status(plan)["tasks"]}["T02"]
+    assert [c["text"] for c in versioned["where"]] == ["Hacer", "Otro"]
+    assert versioned["where"][0]["key"] == "T02|laptop|archivo a.md"
+    assert "check" not in versioned["where"][1]                          # sin quinta columna
+    shown = {t["id"]: t for t in json.loads(live.read_text(encoding="utf-8").split("=", 1)[1]
+                                            .rstrip().removesuffix(";"))["tasks"]}["T02"]
+    assert [c["text"] for c in shown["where"]] == ["Otro"]
+    assert shown["done_where"][0]["by"] == "laptop-x"
