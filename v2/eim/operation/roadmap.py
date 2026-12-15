@@ -78,11 +78,11 @@ def publish_live(B: ModuleType, live: Path, hidden: dict[str, dict]) -> tuple[bo
     if undeclared:
         raise PassError(", ".join(undeclared[:5]) + " no declaran fase en su PLAN/Txx.md: la hoja "
                         "de ruta no se puede rehacer (la viva sigue como estaba)")
-    shown = B.hide_fulfilled(tasks, hidden)
+    shown, (backlog, _notices) = B.hide_fulfilled(tasks, hidden), B.backlog()
     changed, cur = False, B.read_payload(live / "status.js") or {}
-    if (cur.get("tasks"), cur.get("phases")) != (shown, phases):
+    if (cur.get("tasks"), cur.get("phases"), cur.get("backlog")) != (shown, phases, backlog):
         payload = {"generated": datetime.now().isoformat(timespec="seconds"), "phases": phases,
-                   "tasks": shown}
+                   "tasks": shown, "backlog": backlog}
         _write(live / "status.js", B.render(payload).encode("utf-8"))
         changed = True
     for name in COPIED:

@@ -44,7 +44,9 @@ Código y datos se sincronizan por separado a propósito: `git pull` nunca toca 
 3. **Datos**: §3.
 4. **Tareas**: `PLAN/ESTADO_PROYECTO.md` (estado, decisiones, errores abiertos, siguiente paso),
    `PLAN/STATUS.md`, `PLAN/BACKLOG.md` y la última entrada de `PLAN/BITACORA.md` (`check` la
-   muestra). Claude lo lee solo (protocolo de `CLAUDE.md`).
+   muestra). Claude lo lee solo (protocolo de `CLAUDE.md`). `check` avisa además si hay más tareas en
+   curso que el tope de `PLAN/CONDICIONANTES.md`, o líneas de BACKLOG sin estado o vencidas; cuáles
+   son, en `python -m eim.continuity backlog` (T220).
 5. **Arranque**: solo con el veredicto sin BLOQUEO. `eim.operation run` (lo que lanzan el icono y
    `servicio_continuo.ps1`) se niega a arrancar sobre una carpeta sin historial; en una instalación
    nueva a propósito: `servicio_continuo.ps1 -DatosNuevos`.

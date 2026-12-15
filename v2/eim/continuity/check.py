@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from eim.continuity import datastate, figures_state, gitstate, offsite, tasks
+from eim.continuity import backlog, datastate, figures_state, gitstate, offsite, tasks
 from eim.data.local_api import DEFAULT_API
 from eim.operation.port_watch import listening
 
@@ -209,7 +209,13 @@ def _tasks(r: Report, plan: Path) -> None:
     doing = ", ".join(i for i, _ in t.by_state["en curso"])
     r.facts["tasks"] = {k: [i for i, _ in v] for k, v in t.by_state.items()}
     r.add(OK, "tareas", f"{t.count('hecha')} hechas · {t.count('en curso')} en curso ({doing}) "
-          f"· {t.count('pendiente')} pendientes · {t.backlog_lines} entradas en BACKLOG")
+          f"· {t.count('pendiente')} pendientes")
+    today = backlog.utc_today()
+    if t.backlog:
+        r.facts["backlog"] = t.backlog.summary()
+        r.add(OK, "tareas", backlog.counts(t.backlog, today))
+    for text, action in tasks.alerts(t, today):      # T220: tope de ◐, sin estado y vencidas
+        r.add(WARN, "tareas", text, action)
     if t.last_session:
         r.add(OK, "tareas", f"última sesión: {t.last_session}"
               + (f" → siguiente paso: {t.next_step}" if t.next_step else ""))

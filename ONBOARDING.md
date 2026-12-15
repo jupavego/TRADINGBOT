@@ -128,7 +128,8 @@ git switch -c tNN-descripcion-corta        # ej. t19-calibracion-escenarios
 ```
 1. Abre Claude Code en la carpeta del repo y escribe: **`Ejecuta PLAN/TNN.md`**. Nada más: `CLAUDE.md` se carga solo y contiene el protocolo (leer solo esa tarea, no ampliar alcance, pasar el gate, actualizar el estado).
 2. La sesión implementa, corre el gate y actualiza `PLAN/STATUS.md` (◐ → ☑ con 2–3 líneas de qué quedó y dónde).
-3. Lo que quede fuera del alcance → una línea en `PLAN/BACKLOG.md`.
+3. Lo que quede fuera del alcance → una línea en `PLAN/BACKLOG.md` con su estado delante (`[→ Txx]` o
+   `[caduca AAAA-MM-DD · reabre: …]`; la regla y el tope de tareas en curso, en `PLAN/CONDICIONANTES.md`).
 4. Revisa el diff tú mismo: `git diff` / `git status`.
 5. Commit y subida:
    ```bash
@@ -149,7 +150,8 @@ Frecuencia: suban avances con regularidad (mínimo un PR por tarea terminada; si
   python PLAN/build_roadmap.py
   git add PLAN/roadmap.html PLAN/status.js
   ```
-- `PLAN/BACKLOG.md`: solo se añaden líneas; conserva las de ambos.
+- `PLAN/BACKLOG.md`: conserva las líneas de ambos, cada una con su estado, salvo la que un lado haya
+  movido a `PLAN/BACKLOG_ARCHIVO.md` (no la dupliques). Después: `python -m eim.continuity backlog`.
 - Mantén tu rama al día: `git fetch origin && git merge origin/main` antes de abrir el PR.
 
 ## 7. Configuración de Claude Code (para conservar la eficiencia)

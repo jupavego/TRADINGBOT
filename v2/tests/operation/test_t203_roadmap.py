@@ -103,6 +103,12 @@ def test_the_live_roadmap_follows_status_md_even_with_a_stale_status_js(rig):
     assert doc["postcheck"].startswith("2 tareas como en STATUS.md")
     assert {k: t["state"] for k, t in live(rig).items()} == {"T01": "done", "T02": "progress"}
     assert go(rig)["changed"] is False                           # sin cambios no reescribe
+    counts = {"task": 3, "expires": {}, "untagged": 0, "archived": 1}        # T220: el recuento
+    builder = R.load_builder(rig.parent / "PLAN")                            # de BACKLOG viaja
+    builder.backlog = lambda: (counts, [])
+    assert go(rig, builder=builder)["changed"] and not go(rig, builder=builder)["changed"]
+    text = (rig / "data" / R.LIVE / "status.js").read_text(encoding="utf-8")
+    assert json.loads(text.split("=", 1)[1].rstrip().removesuffix(";"))["backlog"] == counts
 
 
 def test_the_post_check_fails_if_what_is_live_is_not_the_plan(rig, monkeypatch):

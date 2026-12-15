@@ -197,6 +197,33 @@ def test_a_branch_behind_origin_main_does_not_overwrite_the_live_roadmap(tmp_pat
     assert "2 tareas, 1 hechas" in out                                # su status.js sí se regenera
 
 
+def test_the_backlog_count_travels_in_status_js_and_its_problems_are_named(tmp_path):
+    """T220: recuento por estado (sin «hoy» dentro) y avisos que no bloquean."""
+    plan = _plan(tmp_path)
+    _run(plan)
+    assert _status(plan)["backlog"] is None                # sin `v2/eim` no hay quien lo lea
+    eim = tmp_path / "v2" / "eim"
+    (eim / "continuity").mkdir(parents=True)
+    src = SCRIPT.parents[1] / "v2" / "eim"
+    for name in ("__init__", "continuity/__init__", "continuity/tasks", "continuity/backlog"):
+        shutil.copy(src / f"{name}.py", eim / f"{name}.py")
+    (plan / "BACKLOG.md").write_text("# B\n- [→ T02] a\n- [→ T99] b\n- c\n"
+                                     "- [caduca 2026-01-01 · reabre: x] d\n"
+                                     "- [caduca 2999-01-01 · reabre: y] e\n", encoding="utf-8")
+    (plan / "BACKLOG_ARCHIVO.md").write_text("- [archivada 2026-12-15 · repetida] f\n",
+                                             encoding="utf-8")
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    out = subprocess.run([sys.executable, str(plan / "build_roadmap.py"), "--no-publish"], env=env,
+                         capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    assert _status(plan)["backlog"] == {"task": 1, "untagged": 2, "archived": 1,
+                                        "expires": {"2026-01-01": 1, "2999-01-01": 1}}
+    assert "AVISO: 2 líneas de BACKLOG sin estado válido: BACKLOG.md:3, BACKLOG.md:4" in out
+    assert "AVISO: 1 líneas de BACKLOG vencidas: BACKLOG.md:5" in out
+    before = (plan / "status.js").read_bytes()
+    _run(plan)
+    assert (plan / "status.js").read_bytes() == before     # sin cambios no se reescribe
+
+
 def test_without_origin_main_it_publishes_as_before(tmp_path):
     plan, live, _ = _repo(tmp_path)
     assert "roadmap vivo publicado" in _publish(plan) and live.exists()

@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-14T23:24:32",
+ "generated": "2026-12-15T09:33:41",
  "phases": [
   {
    "n": 0,
@@ -3438,8 +3438,8 @@ window.EIM_STATUS = {
     "T218",
     "T219"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario; es la tarea sustractiva de la fase).** **210 tareas** (166 ☑, 16 ◐, 28 ☐) y **199 líneas de BACKLOG**, y de las 10 oportunidades de la auditoría del 11-26 **4 van a vía `cerrada`** (7 de 13 con las de T215): el plan acumula más de lo que convierte en cambios. Pide estado para **cada** línea de BACKLOG (`→ Txx`, `caduca AAAA-MM-DD` o `archivada` en `PLAN/BACKLOG_ARCHIVO.md`), una comprobación que avise de las que queden sin estado, un **tope de tareas ◐ simultáneas** (propuesta 8) en `PLAN/CONDICIONANTES.md` vigilado por `continuity check`, y nombrar qué líneas absorben T217 (cola y gate), T216/T218 (medición y cifras) y T219 (composición). No se poda historia. Ficha `PLAN/T220.md`.",
+   "state": "done",
+   "notes": "**Hecha 2026-12-15 (laptop): ninguna línea de BACKLOG sin estado, y se comprueba.** De 259 líneas, 91 van a una tarea (47 con alguna abierta), 103 tienen fecha y lo que las reabriría, y 65 pasan enteras a `PLAN/BACKLOG_ARCHIVO.md` con su motivo. `python -m eim.continuity backlog [--task Txx]` (`v2/eim/continuity/backlog.py`) falla si una no tiene estado y lista las vencidas; `build_roadmap.py`, la hoja de ruta y `continuity check` dan el mismo recuento. Tope de 8 ◐ y regla del diagnóstico en `PLAN/CONDICIONANTES.md`: hoy hay 10 y avisa. Nueve líneas que tocan T134, T137, T139 P1, T145 o T160 esperan ◆. Gate `gate-20261215-135941` verde (5 237 pasan). Antes: **Abierta 2026-11-26 (fase 33, aprobada por el usuario; es la tarea sustractiva de la fase).** **210 tareas** (166 ☑, 16 ◐, 28 ☐) y **199 líneas de BACKLOG**, y de las 10 oportunidades de la auditoría del 11-26 **4 van a vía `cerrada`** (7 de 13 con las de T215): el plan acumula más de lo que convierte en cambios. Pide estado para **cada** línea de BACKLOG (`→ Txx`, `caduca AAAA-MM-DD` o `archivada` en `PLAN/BACKLOG_ARCHIVO.md`), una comprobación que avise de las que queden sin estado, un **tope de tareas ◐ simultáneas** (propuesta 8) en `PLAN/CONDICIONANTES.md` vigilado por `continuity check`, y nombrar qué líneas absorben T217 (cola y gate), T216/T218 (medición y cifras) y T219 (composición). No se poda historia. Ficha `PLAN/T220.md`.",
    "effort": "medio",
    "phase": 33
   },
@@ -3606,5 +3606,20 @@ window.EIM_STATUS = {
    "effort": "alto",
    "phase": 11
   }
- ]
+ ],
+ "backlog": {
+  "task": 91,
+  "expires": {
+   "2027-01-13": 1,
+   "2027-01-31": 5,
+   "2027-02-28": 19,
+   "2027-03-31": 48,
+   "2027-05-06": 3,
+   "2027-05-18": 5,
+   "2027-06-30": 22,
+   "2027-08-05": 1
+  },
+  "untagged": 0,
+  "archived": 65
+ }
 };
