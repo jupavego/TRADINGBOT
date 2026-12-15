@@ -5286,3 +5286,14 @@ pm run build.
 - **Abierto:** (a) **T202 no se cierra todavía:** falta ver en `juanpablo-cpu` el informe de T31 (`v2/reports/cierres/2026-11-27_t31_papel_*.md`). El verde de `cierres_fecha` en el espejo no lo prueba, porque un cierre hecho a mano sin su dato también sale verde. (b) **T187 mira el 2026-12-17 y el vigía no calcula la sensibilidad «solo la portátil»** que declara la enmienda de T196. (c) `claude/lideres-latido` (arreglo del latido de los líderes, 2 commits) sigue solo en la portátil.
 - **En curso:** nada; la rama `claude/t220-contrapeso`, en un PR.
 - **Siguiente paso:** fusionar con «Merge». Sin `v2/deploy/T220.json`: no hay pasos propios de cada equipo.
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T187 — la sensibilidad «solo la portátil», antes de la primera mirada
+
+- **Hecho:** el vigía de asimetría calcula, al lado de cada cifra, el mismo cálculo solo con las filas que escribió la portátil, como declara la enmienda de T196. Sale en `sensibilidad` de `GET /v2/paper/asymmetry`, queda escrita en `looks.json` con cada mirada y va en el informe de `reports/cierres/`. Lleva n, días, Δ e IC, **sin estado: no decide ni abre una ◆**. Hipótesis, umbrales, fechas, IC y reglas de adopción no cambian; una prueba exige que lo que decide sea idéntico con y sin ella, y otra, que un fallo suyo no cueste la mirada.
+- **Límites:** solo se calcula en la portátil (en `juanpablo-cpu`, una vela que vivieron los dos figura como suya: allí sale vacía con el porqué). T189 no la tiene: sus ideas salen de la vista de la mesa, que no guarda el equipo. Cubre T187b, T187c y T188.
+- **Comprobado con datos reales sin mirar resultados:** copia `eim_20261215-000003`, 692 operaciones medidas, 216 de la portátil en 19 días. No se imprimió ninguna diferencia.
+- **Archivos:** nuevos `v2/eim/paper/asym/sensitivity.py` y `v2/tests/paper/asym/test_sensitivity.py`; cambiados `v2/eim/api/asym_watch.py`, `v2/eim/operation/closings_build.py`, `v2/docs/OPERACION.md`, `PLAN/{T187,BACKLOG,STATUS,ESTADO_PROYECTO}.md` y dos archivos de pruebas.
+- **Pruebas:** gate por la cola `gate-20261215-154340` **verde** sobre `50aa7c1`: 5 246 pasan, 0 fallan. El anterior (`gate-20261215-150332`) salió rojo por el cambio de estado de T45 en la rama de T220, ya corregido allí.
+- **Abierto:** BACKLOG «T187 (2026-12-15)»: la enmienda de T196 habla del día de cierre y el código congelado usa el de apertura; se deja el código.
+- **En curso:** nada; la rama `claude/t187-sensibilidad-local`, en un PR que se apoya en el de T220 (#444).
+- **Siguiente paso:** fusionar #444 y luego este **antes del 2026-12-17 00:00 UTC**; la mirada se toma una sola vez y, si el código no ha llegado, queda sin esta cifra. Sin `v2/deploy/T187.json`: basta el reinicio de la API que hace el despliegue.
