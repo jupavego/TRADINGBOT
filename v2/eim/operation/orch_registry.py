@@ -240,6 +240,19 @@ REGISTRY: tuple[Entry, ...] = (
           timeout_s=HOUR,
           notes="Una vez al día desde las 03:00 UTC (la portátil, al encenderse). Plantea las ◆, "
                 "no las toma. Simulacro: `python -m eim.operation.closings drill`."),
+    Entry("hoja_ruta_sola", "Hoja de ruta y condicionantes solos", "T203", "todos",
+          Trigger("interval", every_s=300, grace_s=25 * 60),
+          Probe("json_at", "data/operation/roadmap.json"),
+          check="la hoja de ruta viva (`data/roadmap_live/`) se rehace desde STATUS.md y, "
+                "releída, coincide con él sin ningún condicionante cumplido a la vista; lo que "
+                "cumple su comprobación queda en `data/operation/conditions.json` y en su bitácora",
+          retries=1, command=_py("eim.operation.roadmap", "run"),
+          rollback="no hace falta: no toca archivos versionados y cada vuelta rehace la carpeta "
+                   "viva desde main",
+          timeout_s=HOUR,
+          notes="La lanza `sincronizar_main.ps1` en cada vuelta del icono (cada 5 min y al "
+                "avanzar main, antes del despliegue). Lo cumplido en el otro equipo llega por el "
+                "espejo del orquestador. Simulacro: `python -m eim.operation.roadmap drill`."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
     _planned("reinicio_escalonado", "Reinicio completo y escalonado", "T198",
              "todos los servicios vuelven a latir en orden, en ventana tranquila",
@@ -250,9 +263,6 @@ REGISTRY: tuple[Entry, ...] = (
     _planned("autochequeo", "Autochequeo tras cada encendido", "T200",
              "API, bróker, cantera y vigías responden tras arrancar",
              event="tras cada encendido", after=("reinicio_escalonado", "config_equipo")),
-    _planned("hoja_ruta_sola", "Hoja de ruta y condicionantes solos", "T203",
-             "la hoja de ruta publicada coincide con STATUS.md", event="avanzó main",
-             after=("despliegue",)),
     _planned("diagnosticos_raiz", "Diagnósticos al registro y raíz limpia", "T204",
              "la raíz del repo queda limpia y los diagnósticos en el registro del vigilante",
              every_s=DAY, after=("autochequeo",)),
