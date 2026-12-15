@@ -134,6 +134,23 @@ def _decided_in(looks: dict) -> dict[str, int]:
     return out
 
 
+def asym_beside(look: dict) -> list[str]:
+    """La sensibilidad declarada de T187 (enmienda de T196), tal como quedó en la mirada."""
+    s = look.get("sensibilidad")
+    if not s:
+        return ["Sensibilidad «solo la portátil»: esta mirada no la dejó escrita.", ""]
+    if not s.get("rules"):
+        return [f"Sensibilidad «solo la portátil»: {s.get('why', 'sin dato')}.", ""]
+    res = look.get("results") or {}
+    return ["**Sensibilidad declarada: solo la portátil.** No decide; es el mismo cálculo sin las "
+            "operaciones que trajo el otro equipo (`PLAN/notas/T196_enmienda_preregistros.md`).",
+            "", f"| Regla | n (de los dos) | Δ R | IC {_num(100 * asym.LEVEL, '.2f')} % |",
+            "|---|--:|--:|---|",
+            *(f"| {r.upper()} | {v.get('n')} ({(res.get(r) or {}).get('n', '—')}) | "
+              f"{_num(v.get('delta'))} | {_ci(v.get('ci'))} |" for r, v in s["rules"].items()),
+            "", f"{s['t189']}.", ""]
+
+
 def asym_look(k: int, root: Path, now: int) -> Report:
     """Lo que dijo el vigía en la mirada `k` (0, 1, 2), sin recalcularla."""
     looks = read_json(root / ASYM_DIR / "looks.json")
@@ -156,6 +173,7 @@ def asym_look(k: int, root: Path, now: int) -> Report:
              "|---|---|--:|--:|---|---|"]
     lines += [f"| {r.upper()} | {v.get('state')} | {v.get('n')} | {_num(v.get('delta'))} | "
               f"{_ci(v.get('ci'))} | {v.get('why', '')} |" for r, v in sorted(res.items())] + [""]
+    lines += asym_beside(looks[str(k)])
     lines += [f"- {r.upper()} ya estaba decidida en la mirada {j + 1} "
               f"({looks[str(j)]['results'][r]['state']}) y no se revisa."
               for r, j in sorted(firm.items()) if j < k]

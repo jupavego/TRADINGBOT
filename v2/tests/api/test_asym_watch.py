@@ -65,6 +65,52 @@ def test_a_look_is_taken_once_with_data_before_its_date(tmp_path, monkeypatch):
     assert not (tmp_path / "paper" / "asym" / "adopted.json").exists()
 
 
+def _central(monkeypatch, n=12, away=4):
+    """Libro central: las últimas `away` filas las trajo el otro equipo."""
+    monkeypatch.setattr(W.ledger, "query", lambda *_a, **_k: _rows(n))
+    monkeypatch.setattr(W.provenance, "origins", lambda _s: {f"L{i}": "juanpablo-cpu"
+                                                            for i in range(n - away, n)})
+
+
+def test_the_laptop_only_figure_goes_beside_and_never_decides(tmp_path, monkeypatch):
+    """Enmienda de T196: se informa al lado en las miradas; lo que decide no cambia."""
+    _central(monkeypatch)
+    entry = W.AsymWatch(_desk(), tmp_path, role="laptop").run(CP[0] + 3_600_000)
+    look = json.loads((tmp_path / "paper" / "asym" / "looks.json").read_text("utf-8"))["0"]
+    for s in (entry["sensibilidad"], look["sensibilidad"]):
+        assert s["decide"] is False and set(s["rules"]) == {"t187b", "t187c", "t188"}
+        assert s["rules"]["t187b"]["n"] == 8
+        assert all("state" not in v for v in s["rules"].values())
+        assert "T189" in s["t189"]
+    assert entry["operaciones_medidas"] == 12 and look["results"]["t187b"]["n"] == 12
+
+    # la misma mirada con la sensibilidad ausente (el otro equipo): idéntica en lo que decide
+    other = W.AsymWatch(_desk(), tmp_path / "otro", role="juanpablo-cpu").run(CP[0] + 3_600_000)
+    again = json.loads((tmp_path / "otro" / "paper" / "asym" / "looks.json").read_text("utf-8"))
+    assert again["0"]["results"] == look["results"] and other["rules"] == entry["rules"]
+    assert other["sensibilidad"]["rules"] == {} and "portátil" in other["sensibilidad"]["why"]
+
+
+def test_a_failing_sensitivity_never_costs_the_look(tmp_path, monkeypatch):
+    _central(monkeypatch)
+
+    def boom(_s):
+        raise RuntimeError("base ocupada")
+    monkeypatch.setattr(W.provenance, "origins", boom)
+    entry = W.AsymWatch(_desk(), tmp_path, role="laptop").run(CP[0] + 3_600_000)
+    look = json.loads((tmp_path / "paper" / "asym" / "looks.json").read_text("utf-8"))["0"]
+    assert look["results"]["t187b"]["n"] == 12 and "base ocupada" in look["sensibilidad"]["why"]
+    assert entry["sensibilidad"]["rules"] == {}
+
+
+def test_the_role_comes_from_the_machine(tmp_path, monkeypatch):
+    monkeypatch.delenv("EIM_ORCH_HOST", raising=False)
+    monkeypatch.setenv("EIM_MACHINE", "juanpablo-cpu")
+    assert W.AsymWatch(_desk(), tmp_path).role == "juanpablo-cpu"
+    monkeypatch.setenv("EIM_MACHINE", "laptop-abc123")
+    assert W.AsymWatch(_desk(), tmp_path).role == "laptop"
+
+
 def _passing(monkeypatch):
     """Todas las reglas PASAN en la primera mirada."""
     monkeypatch.setattr(W.ledger, "query", lambda *_a, **_k: _rows(12))
