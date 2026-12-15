@@ -62,7 +62,8 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+# Sin `addopts = "-q"` (T217): sumado al `-q` de la orden del gate daba `-qq`, y con `-qq` pytest no
+# imprime «N passed in Ms», la línea de la que el veredicto de la cola lee el recuento (T147).
 markers = [
     "perf: mide tiempo de reloj contra un umbral fijo; sigue en el gate (-m \"not perf\" solo para aislarla al diagnosticar)",
 ]

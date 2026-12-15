@@ -55,8 +55,8 @@ if ($Vigilante) {
   # salta aunque Windows ya esté encendido y la sesión abierta, que es justo lo que faltaba.
   # IgnoreNew: si una pasada se alarga (un arranque tarda minutos), la siguiente no se encima.
   $guion = Join-Path $PSScriptRoot "vigilante_conjunto.ps1"
-  $accionV = New-ScheduledTaskAction -Execute "powershell.exe" `
-    -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guion`""
+  $accionV = New-ScheduledTaskAction -Execute "wscript.exe" `
+    -Argument "//B //Nologo `"$(Join-Path $PSScriptRoot 'eim_oculto.vbs')`" /esperar `"$guion`""
   $disparoV = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
     -RepetitionInterval (New-TimeSpan -Minutes 5)
   $ajustesV = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -75,8 +75,8 @@ if ($Vigilante) {
 }
 
 $script = Join-Path $PSScriptRoot "servicio_continuo.ps1"
-$accion = New-ScheduledTaskAction -Execute "powershell.exe" `
-  -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`" -ConWeb"
+$accion = New-ScheduledTaskAction -Execute "wscript.exe" `
+  -Argument "//B //Nologo `"$(Join-Path $PSScriptRoot 'eim_oculto.vbs')`" /esperar `"$script`" -ConWeb"
 $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero)
 

@@ -8,7 +8,11 @@ autoridad que decidió y el resultado; reemitir (recálculo o reinicio) no dupli
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -21,6 +25,7 @@ from eim.observability.events import proposal_trace, trace_for
 from eim.observability.indexer import Indexer
 from eim.observability.store import ObsStore
 from eim.paper.authority_obs import DecisionEmitter
+from eim.paper.params import PROFILES
 from tests.local_client import LocalClient
 from tests.paper.test_ladder_stop_only_book import E as PX
 from tests.paper.test_ladder_stop_only_book import book, btc, mirror
@@ -126,3 +131,61 @@ def test_a_dropped_event_is_retried_on_the_next_recompute(obs, monkeypatch):
     assert em.emit_books({"conservador": st}) == 5               # el siguiente cálculo reintenta
     assert explain(proposal_trace(a.as_proposal(), scope="conservador"))["facts"][
         "decision"]["state"] == "aprobada"
+
+
+# --- un reinicio no reescribe el libro (2026-12-10) ------------------------------------------
+DAY = 86_400_000
+
+
+def test_a_restart_only_emits_what_the_base_lacks(obs):
+    explain, store = obs
+    st, a, _ = _live_book()
+    early = replace(st, decisions=st.decisions[:1])          # el proceso anterior vio una de dos
+    assert DecisionEmitter().emit_books({"conservador": early}) == 3
+    explain(proposal_trace(a.as_proposal(), scope="conservador"))             # indexado
+    again = DecisionEmitter(indexed=store.known_events)
+    assert again.emit_books({"conservador": early}) == 0     # «reinicio»: ni una línea al spool
+    assert again.emit_books({"conservador": st}) == 2        # la que faltaba sí sale
+    assert again.emit_books({"conservador": st}) == 0
+
+
+def test_a_restart_emits_the_fill_that_happened_meanwhile(obs):
+    explain, store = obs
+    st, a, _ = _live_book()
+    d = st.decisions[0]
+    waiting = replace(st, decisions=[replace(d, o=replace(d.o, fill_t=None))])
+    assert DecisionEmitter().emit_books({"conservador": waiting}) == 2
+    explain(proposal_trace(a.as_proposal(), scope="conservador"))
+    again = DecisionEmitter(indexed=store.known_events)
+    assert again.emit_books({"conservador": replace(st, decisions=[d])}) == 1
+
+
+def test_what_the_purge_would_delete_is_not_emitted(obs):
+    st, a, _ = _live_book()
+    late = DecisionEmitter(keep_ms=30 * DAY, clock=lambda: (a.t + 31 * DAY) / 1000)
+    assert late.emit_books({"conservador": st}) == 0
+    on_time = DecisionEmitter(keep_ms=30 * DAY, clock=lambda: (a.t + 29 * DAY) / 1000)
+    assert on_time.emit_books({"conservador": st}) == 5
+
+
+def test_with_the_base_down_it_emits_anyway(obs):
+    def broken(_ids):
+        raise RuntimeError("base dañada")
+    st, _, _ = _live_book()
+    assert DecisionEmitter(indexed=broken).emit_books({"conservador": st}) == 5
+
+
+def test_the_fingerprint_of_a_profile_is_the_same_in_every_process():
+    """`families` es un `frozenset`: su orden depende de la semilla de hash de cada proceso y
+    cambiaba la huella —y con ella todos los `event_id`— en cada arranque."""
+    code = ("from eim.core.authority import params_fingerprint as f;"
+            "from eim.paper.params import PROFILES; print([f(p) for p in PROFILES])")
+    seen = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                           check=True, cwd=Path(__file__).parents[2],
+                           env={**os.environ, "PYTHONHASHSEED": seed}).stdout
+            for seed in ("1", "2", "3")}
+    assert len(seen) == 1
+    for p in PROFILES:
+        assert p.model_dump(mode="json")["families"] == sorted(p.families)
+        assert isinstance(p.model_dump()["families"], frozenset)     # en memoria no cambia
+        assert type(p).model_validate_json(p.model_dump_json()).families == p.families

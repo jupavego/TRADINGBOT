@@ -52,6 +52,7 @@ from eim.leaders.parse import is_perp
 from eim.observability import hooks_service
 from eim.operation.alerts import Alert
 from eim.operation.notify import JsonLog, WindowsToast
+from eim.operation.orch_journal import journal_run
 from eim.operation.origin import stamp
 
 QUOTE_COINS_MAX = 60  # suscripciones `bbo` (el límite oficial por IP es 1000)
@@ -271,26 +272,27 @@ class LeaderService(LeaderWatch):
 
     async def prune_now(self) -> None:
         """La evaluación siguiente ve el archivo nuevo (`generation`) y rehace a esos líderes."""
-        got = await asyncio.to_thread(prune, self.store, self.now(), self.p)
-        if got:
-            detail = {"leaders": len(got), "fills": sum(x.fills for x in got.values()),
-                      "quotes": sum(x.quotes for x in got.values()),
-                      "trips": sum(x.trips for x in got.values()),
-                      "origins": sum(x.origins for x in got.values())}
-            log.info("poda de rechazados: %s", detail)
-            hooks_service.service_event("leaders.service", "poda de rechazados", detail=detail)
-        kept = await asyncio.to_thread(retain, self.store, self.now())
-        if kept:
-            log.info("retención de recon y fotos: %s", kept.to_json())
-            hooks_service.service_event("leaders.service", "retención de recon y fotos",
-                                        detail=kept.to_json())
-        free = await asyncio.to_thread(free_share, self.store)
-        if free is not None and self._stop is not None:
-            self.compact_wanted = True
-            log.info("base con %.0f %% libre: sale para compactar", free * 100)
-            hooks_service.service_event("leaders.service", "sale para compactar",
-                                        detail={"free": round(free, 3)})
-            self._stop.set()
+        with journal_run(self.root, "retencion_lideres"):      # T205: diario del orquestador
+            got = await asyncio.to_thread(prune, self.store, self.now(), self.p)
+            if got:
+                detail = {"leaders": len(got), "fills": sum(x.fills for x in got.values()),
+                          "quotes": sum(x.quotes for x in got.values()),
+                          "trips": sum(x.trips for x in got.values()),
+                          "origins": sum(x.origins for x in got.values())}
+                log.info("poda de rechazados: %s", detail)
+                hooks_service.service_event("leaders.service", "poda de rechazados", detail=detail)
+            kept = await asyncio.to_thread(retain, self.store, self.now())
+            if kept:
+                log.info("retención de recon y fotos: %s", kept.to_json())
+                hooks_service.service_event("leaders.service", "retención de recon y fotos",
+                                            detail=kept.to_json())
+            free = await asyncio.to_thread(free_share, self.store)
+            if free is not None and self._stop is not None:
+                self.compact_wanted = True
+                log.info("base con %.0f %% libre: sale para compactar", free * 100)
+                hooks_service.service_event("leaders.service", "sale para compactar",
+                                            detail={"free": round(free, 3)})
+                self._stop.set()
 
     async def run(self, stop: asyncio.Event, minutes: float | None = None) -> None:
         self._stop = stop

@@ -1,0 +1,47 @@
+{
+ "evaluation": {
+  "ci": [
+   0.00023361118165434055,
+   0.05535300645675848
+  ],
+  "cost_r_base": 0.11709453202608727,
+  "cost_r_candidate": 0.08473153341752959,
+  "days": 29,
+  "delta": 0.026613778644453485,
+  "dropped": {
+   "M0 first_r=0.1": {
+    "CANCELADA": 441,
+    "PENDIENTE": 1
+   },
+   "M8 q=0.95": {
+    "ABIERTA": 1,
+    "CANCELADA": 441,
+    "PENDIENTE": 1
+   }
+  },
+  "e_r_base": -0.09665282784299321,
+  "e_r_candidate": -0.07003904919853973,
+  "gross_r_base": 0.020441704183094062,
+  "gross_r_candidate": 0.014692484218989861,
+  "ideas": 1869,
+  "last_iso": "2026-12-07T02:15+00:00",
+  "last_t": 1796609700000,
+  "mechanics_changed": false,
+  "moved_sl": 1137,
+  "n": 1426,
+  "skipped_qty": 0,
+  "weeks": 4.15625
+ },
+ "frozen": "bbf0722b2dc49de4723b11c233263e48cf2bc716a7a3827c1857e59fc0383738",
+ "verdict": {
+  "at": "2026-12-07T02:15+00:00",
+  "ci": [
+   0.00023361118165434055,
+   0.05535300645675848
+  ],
+  "delta": 0.026613778644453485,
+  "n": 1426,
+  "state": "PASA",
+  "why": "\u0394E[R] +0.0266 > 0 y el IC [+0.0002, +0.0554] contiene la estimaci\u00f3n de T134 (+0.0493)"
+ }
+}

@@ -155,6 +155,7 @@ code{background:var(--block-bg);padding:1px 6px;border-radius:5px;font-size:12.5
       <div class="big"><b id="pct">0 %</b><span id="frac" style="color:var(--tx2)"></span></div>
       <div class="bar" id="bar"></div>
       <div class="legend" id="legend"></div>
+      <div class="sub" id="backlog" hidden></div>
     </div>
   </div>
 
@@ -178,7 +179,7 @@ code{background:var(--block-bg);padding:1px 6px;border-radius:5px;font-size:12.5
     <div class="vgh">
       <h2>Vigía de tareas EIM · control de lo que está en curso</h2>
     </div>
-    <p class="vgd">Vigía compartido: sale de <code>PLAN/STATUS.md</code> y <code>PLAN/CONDICIONANTES.md</code> en GitHub y es el mismo en los dos equipos (el icono de la bandeja trae <code>main</code> cada 5 min y publica esta página). Muestra lo que está en curso, lo que espera tu decisión y qué se hace desde qué equipo. Es el único Vigía: el de claude.ai se retiró el 2026-11-19.</p>
+    <p class="vgd">Vigía compartido: sale de <code>PLAN/STATUS.md</code> y <code>PLAN/CONDICIONANTES.md</code> en GitHub y es el mismo en los dos equipos (el icono de la bandeja trae <code>main</code> cada 5 min y publica esta página). Muestra lo que está en curso, lo que espera tu decisión y qué se hace desde qué equipo. Los condicionantes con comprobación (🔎) se miran solos en su equipo y, al cumplirse, salen de aquí y quedan como «cumplido solo» (T203). Es el único Vigía: el de claude.ai se retiró el 2026-11-19.</p>
     <div class="vgk" id="vg-k"></div>
     <div class="vgl" id="vg-l"></div>
   </section>
@@ -251,6 +252,7 @@ function render(){
   document.getElementById("legend").innerHTML=[["done","Hechas",c.done],["prog","En curso",c.progress],["ready","Listas",c.ready],["block","En espera",c.blocked]].map(function(x){
     var col={done:"var(--done)",prog:"var(--prog)",ready:"var(--ready)",block:"var(--block)"}[x[0]];
     return '<span><i style="background:'+col+'"></i>'+x[1]+" "+x[2]+"</span>"}).join("");
+  renderBacklog(data.backlog);
   var firstOpen=-1;
   document.getElementById("miles").innerHTML=MILES.map(function(x,i){
     var t=m[x.id],on=t&&t.view==="done";
@@ -279,6 +281,13 @@ function pauseUntil(t){var d=(t.where||[]).map(function(c){return c.when}).filte
 function plain(s){return String(s||"").replace(/\*\*/g,"").replace(/`/g,"")}
 function pauseTag(t){var d=pauseUntil(t);return '<span class="tag gate" title="'+esc(plain(t.notes))+'">⏸ En pausa'+(d?' hasta '+esc(d):"")+'</span>'}
 // Sección del Vigía: tareas en curso, listas y decisiones pendientes, leídas del mismo status.js
+// BACKLOG por estado (T220); las vencidas se cuentan aquí, con las fechas y el día de hoy (UTC)
+function renderBacklog(b){
+  var el=document.getElementById("backlog");el.hidden=!b;if(!b)return;
+  var hoy=new Date().toISOString().slice(0,10),con=0,venc=0;
+  Object.keys(b.expires).forEach(function(d){con+=b.expires[d];if(d<hoy)venc+=b.expires[d]});
+  el.textContent="Backlog: "+b.task+" líneas en una tarea · "+con+" con fecha de caducidad ("+venc+" vencidas) · "+b.untagged+" sin estado · "+b.archived+" archivadas";
+}
 function renderVigia(tasks){
   var ph={};(data.phases||[]).forEach(function(p){p.ids.forEach(function(i){ph[i]=p})});
   var prog=tasks.filter(function(t){return t.view==="progress"});
@@ -286,6 +295,7 @@ function renderVigia(tasks){
   var gate=ready.filter(function(t){return GATES[t.id]});
   var paused=tasks.filter(function(t){return t.pause});
   var where={};prog.concat(ready).forEach(function(t){(t.where||[]).forEach(function(c){(where[c.machine]=where[c.machine]||[]).push({t:t,c:c})})});
+  var solos=[];tasks.forEach(function(t){(t.done_where||[]).forEach(function(c){if(Date.now()-new Date(c.at)<14*864e5)solos.push({t:t,c:c})})});
   document.getElementById("vg-k").innerHTML=
     '<div class="k-prog"><b>'+prog.length+'</b><span>en curso</span></div>'+
     '<div class="k-ready"><b>'+ready.length+'</b><span>listas para empezar</span></div>'+
@@ -312,9 +322,15 @@ function renderVigia(tasks){
     Object.keys(where).map(function(mq){
       var it=where[mq].slice().sort(function(a,b){return (a.c.when==="ya"?"0":a.c.when)<(b.c.when==="ya"?"0":b.c.when)?-1:1});
       return '<h3>Condicionantes: se hacen desde '+esc(mq)+'</h3>'+it.map(function(x){
-        return '<div class="t progress"><div class="tr"><span class="tag where">🖥 '+esc(mq)+'</span><span class="tid">'+x.t.id+'</span><span class="tt">'+esc(x.c.text)+'</span>'+
-          '<span class="tag '+(x.c.when==="ya"?"ready":"block")+'">'+(x.c.when==="ya"?"ya":"desde "+esc(x.c.when))+'</span></div></div>'}).join("")}).join("");
+        return '<div class="t progress"><div class="tr"><span class="tag where">🖥 '+esc(mq)+'</span><span class="tid">'+x.t.id+'</span><span class="tt">'+esc(x.c.text)+'</span>'+checkTag(x.c)+
+          '<span class="tag '+(x.c.when==="ya"?"ready":"block")+'">'+(x.c.when==="ya"?"ya":"desde "+esc(x.c.when))+'</span></div></div>'}).join("")}).join("")+
+    (solos.length?'<h3>Condicionantes cumplidos solos (últimos 14 días)</h3>'+solos.map(function(x){
+      return '<div class="t done"><div class="tr"><span class="st done">✔</span><span class="tid">'+x.t.id+'</span><span class="tt">'+esc(plain(x.c.text))+'</span>'+
+        '<span class="tag done" title="'+esc(x.c.check||"")+'">'+esc((x.c.at||"").slice(0,10))+(x.c.by?' · comprobado en '+esc(x.c.by):"")+'</span></div></div>'}).join(""):"");
 }
+// T203: un condicionante con comprobación se mira solo en su equipo; cumplido, sale como «cumplido solo»
+function checkTag(c){return c.check?'<span class="tag req" title="Se comprueba solo: '+esc(c.check)+'">🔎 se comprueba solo</span>':""}
+function doneItems(t){return (t.done_where||[]).map(function(c){return '<li>✔ '+esc(c.machine)+' · cumplido solo el '+esc((c.at||"").slice(0,10))+(c.by?' (comprobado en '+esc(c.by)+')':"")+': '+esc(c.text)+'</li>'}).join("")}
 // Tarea en curso con su seguimiento (PLAN/CONDICIONANTES.md): avance en vivo por fechas, requisitos y equipo
 function progRow(t){
   var ph={};(data.phases||[]).forEach(function(p){p.ids.forEach(function(i){ph[i]=p})});
@@ -330,7 +346,7 @@ function progRow(t){
   var mach=k.machine&&k.machine!=="cualquiera"?k.machine:"";
   var tags=(k.requires||[]).map(function(r){return '<span class="tag '+(/◆/.test(r)?"gate":"req")+'">'+esc(r)+'</span>'}).join("")+
     (mach?'<span class="tag where">🖥 desde '+esc(mach)+'</span>':(k.machine?'<span class="tag req">desde cualquier equipo</span>':""));
-  var conds=(t.where||[]).map(function(c){return '<li>🖥 '+esc(c.machine)+' · '+(c.when==="ya"?"ya":"desde "+esc(c.when))+': '+esc(c.text)+'</li>'}).join("");
+  var conds=(t.where||[]).map(function(c){return '<li>🖥 '+esc(c.machine)+' · '+(c.when==="ya"?"ya":"desde "+esc(c.when))+': '+esc(c.text)+checkTag(c)+'</li>'}).join("")+doneItems(t);
   return '<div class="t progress vgt"><div class="tr"><span class="st progress">'+icon("progress")+'</span><span class="tid">'+t.id+'</span><span class="tt">'+esc(t.title)+'</span>'+
     (p?'<span class="tag block">Cap. '+esc(p.n)+'</span>':"")+(GATES[t.id]?'<span class="tag gate" title="'+esc(GATES[t.id])+'">◆ decisión</span>':"")+
     '<button type="button" data-copy="Ejecuta PLAN/'+t.id+'.md">Copiar</button></div>'+
@@ -356,7 +372,8 @@ function phaseCard(p,m,ts,d){
       var tag=t.pause?pauseTag(t):t.view==="ready"?'<span class="tag ready">Lista</span>':t.view==="blocked"?'<span class="tag block">Espera '+t.wait.join(", ")+'</span>':"";
       var gate=GATES[t.id]?'<span class="tag gate" title="'+esc(GATES[t.id])+'">◆ decisión</span>':"";
       var deps=t.deps.length?t.deps.map(function(d){var s=m[d]?m[d].view:"";return '<span class="chip '+s+'">'+d+'</span>'}).join(""):'<span class="chip">sin dependencias</span>';
-      var wh=(t.where||[]).map(function(c){return '<p style="color:var(--where)">🖥 Desde '+esc(c.machine)+' ('+(c.when==="ya"?"ya":"desde "+esc(c.when))+'): '+esc(c.text)+'</p>'}).join("");
+      var wh=(t.where||[]).map(function(c){return '<p style="color:var(--where)">🖥 Desde '+esc(c.machine)+' ('+(c.when==="ya"?"ya":"desde "+esc(c.when))+'): '+esc(c.text)+checkTag(c)+'</p>'}).join("")+
+        (t.done_where||[]).map(function(c){return '<p>✔ Cumplido solo el '+esc((c.at||"").slice(0,10))+(c.by?' (comprobado en '+esc(c.by)+')':"")+': '+esc(c.text)+'</p>'}).join("");
       return '<div class="t '+t.view+(OPEN[t.id]?" open":"")+'" data-id="'+t.id+'"><div class="tr"><span class="st '+t.view+'">'+icon(t.view)+'</span><span class="tid">'+t.id+'</span><span class="tt">'+esc(t.title)+'</span>'+gate+whereTags(t)+tag+'</div><div class="det">'+wh+
         (t.goal?'<p>'+esc(t.goal)+'</p>':"")+'<div class="chips">Depende de: '+deps+'</div>'+(t.effort?'<p>Esfuerzo: '+esc(t.effort)+'</p>':"")+(GATES[t.id]?'<p style="color:var(--gate)">Decisión: '+esc(GATES[t.id])+'</p>':"")+(t.notes?'<p'+(t.pause?' style="color:var(--gate)"':"")+'>'+(t.pause?"En pausa: ":"Cierre: ")+esc(t.pause?plain(t.notes):t.notes)+'</p>':"")+
         '<div class="cmd"><code>Ejecuta PLAN/'+t.id+'.md</code><button type="button" data-copy="Ejecuta PLAN/'+t.id+'.md">Copiar</button></div></div></div>'}).join("")+'</div></section>';

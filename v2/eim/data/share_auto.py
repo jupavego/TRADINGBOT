@@ -9,12 +9,9 @@ Cada `import_every_s` mira la nube: si otra máquina tiene una exportación nuev
 + manifest a la nube, y poda de las propias antiguas). Tras importar contextos nuevos, el
 validador recalcula los veredictos sobre la unión. Un fallo (nube sin sincronizar, exportación
 corrupta…) se anota en el estado y se reintenta; nunca detiene la operación.
-
 Configuración: `EIM_SHARED_DIR`/`EIM_MACHINE` o, una vez, `python -m eim.data.share setup`
 (`data/share_config.json`). Sin carpeta compartida, no hace nada. Siempre SIMULADO.
-
-T196: `setup --start <ISO UTC>` (o `EIM_SHARE_FROM`) lo deja DORMIDO hasta esa fecha y se
-despierta solo, sin reiniciar (se configura hoy y empieza al cerrar T31 sin tocar su corrida).
+T196: `setup --start <ISO UTC>` (o `EIM_SHARE_FROM`) lo deja DORMIDO hasta esa fecha.
 """
 
 from __future__ import annotations
@@ -35,6 +32,7 @@ from eim.data.machine import machine_id
 from eim.data.share_export import export, prune_own
 from eim.data.share_git import GitTransport
 from eim.data.share_import import Export, _merge_db, discover
+from eim.data.share_merge import prune_conflicts
 from eim.data.share_report import Report
 from eim.data.share_spec import LOG_DDL, specs_of
 from eim.observability import hooks_service
@@ -178,6 +176,8 @@ class ShareAgent:
                      f"{self.machine}-{self.role}", True, self.machine, rejected=rejected,
                      exports=[{"machine": e.machine, "created_at": e.created_at,
                                "path": str(e.path)} for es in todo.values() for e in es])
+        for db in todo:
+            prune_conflicts(self.live[db].con)  # antes de copiarla: sin lo repetido, es pequeña
         self._backup(rep, sorted(todo))
         for db, exports in sorted(todo.items()):
             exports.sort(key=lambda e: e.machine)

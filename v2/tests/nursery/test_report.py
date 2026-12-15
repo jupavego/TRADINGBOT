@@ -8,10 +8,12 @@ tope de drawdown interfiera salvo donde se busca.
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import numpy as np
 import pytest
 
+from eim.continuity.backlog import review
 from eim.data.library_digital import DigitalPaths, read_nursery_facts
 from eim.nursery.ladder_stats import DAY_MS, H_MS
 from eim.nursery.prereg import load_prereg
@@ -110,6 +112,10 @@ def test_write_is_idempotent_and_due_follows_the_reviews(tmp_path):
     run.write(r2, tmp_path / "out", tmp_path / "data", backlog=backlog)
     assert r2["library"]["added"] == 0
     assert backlog.read_text(encoding="utf-8").count(f"el prospecto `{FLAT}`") == 1
+    [item] = review(tmp_path).items                       # T220: la línea nace con su estado
+    assert not item.error and (item.until - date.fromisoformat(r["date"])).days == 90
+    backlog.rename(tmp_path / "BACKLOG_ARCHIVO.md")       # ya archivada: no se vuelve a escribir
+    assert run.append_backlog(backlog, r2["improvement"]["backlog"], r["date"]) == 0
     assert not run.due(tmp_path / "out", ALTA, PR.ladder, DAY31 + DAY_MS)
     assert run.due(tmp_path / "out", ALTA, PR.ladder, ALTA + 62 * DAY_MS)
     assert not run.due(tmp_path / "nada", ALTA, PR.ladder, ALTA + DAY_MS)

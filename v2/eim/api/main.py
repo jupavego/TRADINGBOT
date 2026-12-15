@@ -24,13 +24,16 @@ from eim.api.forecast import Forecaster, build_forecast_router
 from eim.api.history import HistoryLoader
 from eim.api.leaders import LeaderDesk, build_leaders_router
 from eim.api.library import build_library_router
+from eim.api.library_closings import build_closings_router
 from eim.api.library_digital import build_library_digital_router
+from eim.api.library_learn import LearnLoop, build_learn_router
 from eim.api.live import Hub, overlays_of, synthesis_of
 from eim.api.micro import build_micro_router
 from eim.api.more import MoreSources, build_more_router
 from eim.api.nursery import build_nursery_router, live_payload
 from eim.api.obs import build_obs_router, build_observatory
 from eim.api.operation import build_operation_router
+from eim.api.orchestrator import build_orchestrator_router
 from eim.api.paper import build_paper_router
 from eim.api.paper_arb import build_paper_arb_router
 from eim.api.paper_variant import build_variant_router, make_nursery, make_variants
@@ -53,6 +56,7 @@ from eim.data.bots.scorestore import ScoreStore
 from eim.data.bots.simstore import SimRunStore
 from eim.data.bots.store import BotSignalStore
 from eim.data.calendar_sync import CalendarSync
+from eim.data.library_digital import Http
 from eim.data.paper_store import PaperStore
 from eim.data.providers.binance import BinanceFutures
 from eim.data.share_auto import Live, make_agent, share_loop
@@ -62,6 +66,7 @@ from eim.data.suggestion_store import SuggestionStore
 from eim.data.timeframes import SYMBOLS, TF_MS
 from eim.data.validation_store import ValidationStore
 from eim.nursery.mirror import make_mirror
+from eim.observability import thresholds as T
 from eim.observability.emit import configure
 from eim.operation.alerts import AlertCenter
 from eim.operation.components import components
@@ -71,6 +76,7 @@ from eim.operation.priority import apply_role
 from eim.operation.supervisor import Operation, Supervisor
 from eim.operation.task_watch import watch_supervisor
 from eim.paper import ledger as paper_ledger
+from eim.paper.authority_obs import DecisionEmitter
 from eim.paper.desk import PaperDesk
 from eim.paper.params import ExecParams
 from eim.risk import global_kill_switch, load_config
@@ -166,6 +172,8 @@ def create_app(
                       provider=BinanceFutures() if source is None else None,
                       poll_s=cfg.paper_poll_s,
                       asym_adopted=str(cfg.data_dir / "paper" / "asym" / "adopted.json"))
+    paper.obs = DecisionEmitter(indexed=obs_store.known_events,   # reiniciar no reescribe el libro
+                                keep_ms=T.EVENT_RETENTION_DAYS * 86_400_000)
     paper.alerts = op.alerts if op is not None else AlertCenter(rcon, rlock)   # T110 → op_alerts
     # T143: corridas aparte (misma decisión, otra ejecución), cada una con su base y su libro
     variants = (make_variants(cfg.paper_variants, store, cfg.data_dir, paper_store, reg)
@@ -279,7 +287,7 @@ def create_app(
         paper.hooks.add("calibracion", calib_watch.maybe_run, "forecast.calibration")
     app.state.calib_watch = calib_watch
     app.include_router(build_calibration_router(store, forecaster, calib_watch))
-    # T187–T189: vigía de asimetría cada hora (sombras, miradas fijas y adopción de la fase 3)
+    # T187–T189: vigía de asimetría cada hora (sombras y miradas fijas; avisa, no adopta)
     asym_watch = (AsymWatch(paper, cfg.data_dir, adopt=cfg.asym_adopt)
                   if source is None and cfg.paper else None)
     if asym_watch is not None:
@@ -307,12 +315,21 @@ def create_app(
     # T151–T158: biblioteca digital; lee el libro fijo del bróker para diagnóstico y aprendizaje.
     app.include_router(build_library_digital_router(
         rows=lambda: paper_ledger.query(paper.pstore, scope="perfil", limit=20000)))
+    # T232: la biblioteca aprende sola (trazas diarias, re-medición semanal, investigación mensual)
+    learn = (LearnLoop(lambda: paper_ledger.query(paper.pstore, limit=1_000_000), cfg.data_dir,
+                       forecaster, http_factory=Http) if source is None and cfg.paper else None)
+    if learn is not None:
+        paper.hooks.add("biblioteca", learn.maybe_run, "library.learning")
+    app.state.learn = learn
+    app.include_router(build_learn_router(learn))
+    app.include_router(build_closings_router(cfg.data_dir))   # T202: solo lectura
     app.include_router(build_variant_router(variants))
     app.include_router(build_nursery_router(nursery, mirror))
     app.include_router(build_paper_arb_router(store, cfg.data_dir))  # T45: pruebas en papel
     app.state.paper = paper
     app.include_router(build_validation_router(validator))
     app.include_router(build_scanner_router(cfg.data_dir))   # T94: escáner, solo lectura
+    app.include_router(build_orchestrator_router(cfg.data_dir))   # T205: solo lectura
     app.state.validator = validator
 
     @app.get("/v2/health")

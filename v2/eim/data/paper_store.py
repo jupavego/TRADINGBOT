@@ -2,7 +2,8 @@
 
 Base aparte de `reports.duckdb`: el laboratorio de papel se puede borrar o regenerar sin tocar
 los reportes en vivo. Un contexto por (símbolo, marco, asof); `origin` dice si se decidió en
-tiempo real (`vivo`) o se reconstruyó después (`backtest`).
+tiempo real (`vivo`) o se reconstruyó después (`backtest`). Lo reconstruido nunca sustituye a lo
+decidido en vivo.
 """
 
 from __future__ import annotations
@@ -22,6 +23,19 @@ CREATE TABLE IF NOT EXISTS paper_ctx (
 )
 """
 
+# Un `backtest` no sustituye nunca a un `vivo` de la misma clave: lo vivido no se puede repetir y,
+# al perderlo, sus operaciones salen de los libros (T182). La condición va en la propia sentencia
+# y no en una consulta previa: quien guarda decidió qué velas faltaban minutos antes, y entretanto
+# la experiencia compartida (T61) pudo importar esas mismas, vividas en el otro equipo.
+_SAVE = """
+INSERT INTO paper_ctx VALUES (?,?,?,?,?,?,?)
+ON CONFLICT (symbol, timeframe, asof_ms) DO UPDATE SET
+    origin = excluded.origin, version = excluded.version, created_ms = excluded.created_ms,
+    ctx = excluded.ctx
+WHERE paper_ctx.origin IS DISTINCT FROM 'vivo' OR excluded.origin = 'vivo'
+RETURNING asof_ms
+"""
+
 
 class PaperStore:
     def __init__(self, path: str | Path) -> None:
@@ -33,11 +47,13 @@ class PaperStore:
         self._con.execute(_DDL)
         self._lock = threading.Lock()
 
-    def save(self, symbol: str, timeframe: str, ctx: dict, origin: str, created_ms: int) -> None:
+    def save(self, symbol: str, timeframe: str, ctx: dict, origin: str, created_ms: int) -> bool:
+        """Guarda el contexto de esa vela, en lugar del que hubiera. Devuelve False, sin tocar nada,
+        si lo que hay se decidió en vivo y esto es una reconstrucción."""
         row = (symbol, timeframe, int(ctx["t"]), origin, int(ctx.get("v", 1)), created_ms,
                json.dumps(ctx, separators=(",", ":")))
         with self._lock:
-            self._con.execute("INSERT OR REPLACE INTO paper_ctx VALUES (?,?,?,?,?,?,?)", row)
+            return bool(self._con.execute(_SAVE, row).fetchall())
 
     def asofs(self, symbol: str, timeframe: str) -> set[int]:
         with self._lock:

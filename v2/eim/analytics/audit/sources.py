@@ -38,17 +38,53 @@ def variants(api: str) -> list[str]:
         return []
 
 
-def gates(api: str, symbol: str = "BTCUSDT") -> list[dict]:
-    """T212: la puerta del marco mayor tal como la publica la mesa (`htf_gates`).
+def paper_view(api: str, symbol: str = "BTCUSDT") -> dict:
+    """La vista de la mesa (`GET /v2/paper`), leída una sola vez por auditoría.
 
-    Si la API es anterior a T212, o la vista está recalculándose, la auditoría sigue sin ella.
+    De ella salen la puerta del marco mayor (T212), las fichas del panel, `accounting` y las
+    posiciones abiertas (T219). Si la API no responde, o la vista se está recalculando, la
+    auditoría sigue sin ella y lo dice.
     """
     try:
         r = httpx.get(api.rstrip("/") + "/v2/paper", params={"symbol": symbol}, timeout=90.0)
         r.raise_for_status()
-        return list(r.json().get("htf_gates") or [])
-    except (httpx.HTTPError, ValueError, AttributeError):
-        return []
+        d = r.json()
+        return d if isinstance(d, dict) else {}
+    except (httpx.HTTPError, ValueError):
+        return {}
+
+
+def gates(api: str, symbol: str = "BTCUSDT", view: dict | None = None) -> list[dict]:
+    """T212: la puerta del marco mayor tal como la publica la mesa (`htf_gates`).
+
+    Si la API es anterior a T212, o la vista está recalculándose, la auditoría sigue sin ella.
+    """
+    v = paper_view(api, symbol) if view is None else view
+    return list((v or {}).get("htf_gates") or [])
+
+
+def rejections(api: str, profiles: tuple[str, ...], now_ms: int, days: int,
+               symbol: str = "BTCUSDT", limit: int = 2000) -> dict:
+    """T219: los rechazos de cada perfil en la ventana, de la bitácora (`/v2/paper/journal`).
+
+    Una página de `limit` eventos, los más recientes; si acaba dentro de la ventana, el recuento
+    sale como «al menos». Sin respuesta, el perfil queda «sin medir» (`None`), no en 0.
+    """
+    from eim.analytics.audit.drift import count_rejections
+
+    out: dict[str, dict | None] = {}
+    for pid in profiles:
+        try:
+            r = httpx.get(api.rstrip("/") + "/v2/paper/journal", timeout=60.0,
+                          params={"symbol": symbol, "profile": pid, "cat": "rechazada",
+                                  "limit": limit})
+            r.raise_for_status()
+            evs = list(r.json().get("events") or [])
+        except (httpx.HTTPError, ValueError, AttributeError):
+            out[pid] = None
+            continue
+        out[pid] = count_rejections(evs, now_ms, days, limit)
+    return out
 
 
 def candles(data_dir: Path, symbol: str = "BTCUSDT", tfs: tuple[str, ...] = ("1h", "4h"),
@@ -129,6 +165,30 @@ def previous(out_dir: Path, today: str) -> dict | None:
         return json.loads(files[-1].read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def previous_composition(out_dir: Path, today: str) -> dict | None:
+    """T219: la composición anterior más reciente, la del informe diario o la de una auditoría."""
+    best: tuple[str, dict] | None = None
+    for p in out_dir.glob("*.json"):
+        if today in p.name or not p.name.startswith(("composicion_", "audit_")):
+            continue
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        c = d.get("composition") if p.name.startswith("audit_") else d
+        if isinstance(c, dict) and c.get("profile") and (
+                best is None or str(c.get("generated_at")) > best[0]):
+            best = (str(c.get("generated_at")), c)
+    return best[1] if best else None
+
+
+def literature(folder: Path) -> dict:
+    """Última re-medición de la biblioteca (T232, `reports/literature/aprende_*.json`)."""
+    from eim.data.library_learn import latest_report
+    d = latest_report(Path(folder))
+    return {k: d.get(k) for k in ("date", "line", "decisions")} if d else {}
 
 
 def nursery(path: Path) -> dict:

@@ -1,0 +1,163 @@
+{
+ "mode": "SIMULADO",
+ "task": "T232",
+ "date": "2026-12-09",
+ "at": 1796837482804,
+ "prereg": "PLAN/notas/T232_preregistro.md",
+ "kb_prints": [],
+ "looks_allowed": false,
+ "m1": {
+  "measure": "t232_respaldo_contra",
+  "since": "2026-12-09",
+  "ideas": 0,
+  "rows": 0,
+  "mixed_excluded": 0,
+  "neutral": 0,
+  "n_backed": 0,
+  "n_contra": 0,
+  "mean_backed": null,
+  "mean_contra": null,
+  "diff": null,
+  "ci": null,
+  "level": 0.98333,
+  "enough": false,
+  "excludes_zero": 0,
+  "look": null,
+  "kind": "descriptiva: no es una mirada",
+  "nullity": "permutacion · 6/400 falsos positivos (1.5%), admisibles ≤ 13 · pasada 2026-12-09",
+  "next_look": 30,
+  "eta_days": null,
+  "cumulative": {
+   "n_backed": 312,
+   "n_contra": 1,
+   "mean_backed": -0.0991,
+   "mean_contra": 0.1875,
+   "diff": null,
+   "ci": null,
+   "level": 0.98333,
+   "enough": false,
+   "excludes_zero": 0,
+   "note": "incluye lo visto en T155: descriptivo, no decide"
+  },
+  "note": "Ninguna operación contradicha por la literatura: con la base actual el grupo de comparación no se forma y la medida no puede llegar a muestra."
+ },
+ "m2": {
+  "measure": "t232_regla_neta",
+  "rows": 108,
+  "m": 9,
+  "level": 0.998148,
+  "versions": {
+   "lit_canal_4sem@4h@2f5cb35499f7": {
+    "n": 8,
+    "mean_r": 0.2438,
+    "win_rate": 0.625,
+    "ci": null,
+    "enough": false,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": 102.7
+   },
+   "lit_envolvente@1h@7732efe3f30a": {
+    "n": 38,
+    "mean_r": -0.1806,
+    "win_rate": 0.4474,
+    "ci": [
+     -0.7576,
+     0.5955
+    ],
+    "enough": true,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": null
+   },
+   "lit_envolvente@4h@7255262277e8": {
+    "n": 9,
+    "mean_r": -0.5438,
+    "win_rate": 0.3333,
+    "ci": null,
+    "enough": false,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": 98.0
+   },
+   "lit_estrella_3v@1h@962616e7015e": {
+    "n": 2,
+    "mean_r": -1.197,
+    "win_rate": 0.0,
+    "ci": null,
+    "enough": false,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": 784.0
+   },
+   "lit_rsi_recruce@1h@7b168664735f": {
+    "n": 28,
+    "mean_r": -0.0658,
+    "win_rate": 0.4643,
+    "ci": null,
+    "enough": false,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": 2.9
+   },
+   "lit_rsi_recruce@4h@a52edd3c9da6": {
+    "n": 5,
+    "mean_r": -0.2868,
+    "win_rate": 0.4,
+    "ci": null,
+    "enough": false,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": 175.0
+   },
+   "lit_vela_cola@1h@363f39b584dc": {
+    "n": 15,
+    "mean_r": -0.4177,
+    "win_rate": 0.2667,
+    "ci": null,
+    "enough": false,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": 42.0
+   },
+   "lit_vela_cola@4h@0aefca808ceb": {
+    "n": 3,
+    "mean_r": -0.7613,
+    "win_rate": 0.3333,
+    "ci": null,
+    "enough": false,
+    "excludes_zero": 0,
+    "look": null,
+    "kind": "descriptiva: no es una mirada",
+    "next_look": 30,
+    "eta_days": 756.0
+   }
+  },
+  "any_excludes": false,
+  "looks": {},
+  "nullity": "ruido · 0/400 falsos positivos (0.0%), admisibles ≤ 13 · pasada 2026-12-09",
+  "note": "Carril de sombra: las reglas no están en los perfiles (T54 §A)."
+ },
+ "m3": {
+  "measure": "t232_ajuste_escenarios",
+  "available": false,
+  "nullity": "permutacion · 0/100 falsos positivos (0.0%), admisibles ≤ 7 · pasada 2026-12-09",
+  "note": "no disponible fuera de la API (sin almacén de pronósticos)"
+ },
+ "decisions": [],
+ "line": "BIBLIOTECA (T232): M1 0 respaldadas / 0 contradichas desde 2026-12-09 · M2 108 op. de sombra en 8 versiones (máx. 38 en una) · M3 solo en la API · ◆ ninguna"
+}

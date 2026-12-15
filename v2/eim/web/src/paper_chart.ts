@@ -7,7 +7,7 @@ import { PriceChart } from './chart'
 import { legendFill, legendItem } from './paper_eqleg'
 import { cssVar } from './theme'
 import { nf, pct, phaseLabel, rr, side, tone, utc } from './paper_fmt'
-import type { PaperTrade, Position, ProfileView } from './paper_types'
+import type { OfficialProfile, PaperTrade, Position, ProfileView } from './paper_types'
 import { chartTimeLocale } from './tz'
 
 const sec = (t: number): UTCTimestamp => Math.floor(t / 1000) as UTCTimestamp
@@ -72,6 +72,8 @@ export class PaperPriceChart {
 export class EquityChart {
   private chart: IChartApi
   private series = new Map<string, ISeriesApi<'Line'>>()
+  /** T210: curva OFICIAL (libro fijo, T144) de cada perfil, discontinua, al lado de la de la vista. */
+  private official = new Map<string, ISeriesApi<'Line'>>()
   private names = new Map<string, string>()
   private initial = new Map<string, number>()
   private last = new Map<string, number>()
@@ -113,15 +115,18 @@ export class EquityChart {
     this.applyColors()
   }
 
-  set(profiles: ProfileView[], selected: string): void {
+  set(profiles: ProfileView[], selected: string, official: Record<string, OfficialProfile> = {}): void {
     const ids = new Set(profiles.map((p) => p.id))
     this.clearBase()
     for (const [id, s] of this.series) {
       if (ids.has(id)) continue
       this.chart.removeSeries(s)
-      for (const m of [this.series, this.names, this.initial, this.last]) m.delete(id)
+      const o = this.official.get(id)
+      if (o) this.chart.removeSeries(o)
+      for (const m of [this.series, this.names, this.initial, this.last, this.official]) m.delete(id)
       this.hidden.delete(id)
     }
+    for (const p of profiles) this.setOfficial(p.id, official[p.id]?.curve ?? [])
     for (const p of profiles) {
       let s = this.series.get(p.id)
       if (!s) {
@@ -137,9 +142,23 @@ export class EquityChart {
     this.style()
     this.chart.timeScale().fitContent()
     this.ensureItems()
-    for (const p of profiles) legendFill(this.items.get(p.id)!, p)
+    for (const p of profiles) legendFill(this.items.get(p.id)!, p, official[p.id])
     this.select(selected)
     this.paintLegend(this.last, null)
+  }
+
+  /** La curva oficial del perfil (discontinua, sin etiqueta en el eje): la leyenda la nombra. */
+  private setOfficial(id: string, curve: [number, number][]): void {
+    let o = this.official.get(id)
+    if (!curve.length) {
+      if (o) { this.chart.removeSeries(o); this.official.delete(id) }
+      return
+    }
+    if (!o) {
+      o = this.chart.addSeries(LineSeries, { lineWidth: 1, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false })
+      this.official.set(id, o)
+    }
+    o.setData(dedupe(curve).map(([t, v]) => ({ time: sec(t), value: v })))
   }
 
   /** Marca el perfil elegido (sus velas, cuenta y pestañas son las que se ven debajo). */
@@ -170,6 +189,7 @@ export class EquityChart {
       const c = cssVar(PROFILE_VAR[id] ?? '--accent')
       const dim = hot !== null && hot !== id
       s.applyOptions({ visible: !this.hidden.has(id), color: dim ? fade(c) : c, lineWidth: hot === id ? 3 : 2 })
+      this.official.get(id)?.applyOptions({ visible: !this.hidden.has(id), color: dim ? fade(c) : c, lineWidth: hot === id ? 2 : 1 })
     }
     this.clearBase()
     // Capital inicial: una línea punteada por valor distinto, colgada de una curva visible.

@@ -92,10 +92,10 @@ def test_t209_is_noted_as_a_rule_change_in_the_week_it_was_deployed(tmp_path, mo
     assert known.ref not in _refs(w0 - weekly.WEEK_MS, w0, known.machine)   # la anterior al fallo
 
 
-def test_t228_starts_where_t209_ends_and_stays_open_until_verified():
-    """T228 toma el relevo de T209 (los vetos de 4h que T209 no explicaba) y sigue abierta hasta
-    verificar en vivo su despliegue."""
+def test_t228_starts_where_t209_ends_and_closes_at_its_deploy():
+    """T228 toma el relevo de T209 (los vetos de 4h que T209 no explicaba) y se cierra cuando la
+    API arrancó con la medida en tiempo (verificado en vivo en el cierre de 4h de las 16:00)."""
     d, prev = _known("T228"), _known("T209")
     assert d.machine == "juanpablo-cpu" and d.t0 == prev.t1
     assert "Cambio de reglas de la corrida" in d.detail and d.ref == "PLAN/notas/T228_veto_4h.md"
-    assert d.t1 is None or d.t1 > d.t0
+    assert report._d(d.t1) == "2026-11-30 15:44 UTC"

@@ -94,3 +94,17 @@ def test_run_deja_la_orden_y_sus_hijos_por_debajo_de_los_servicios():
     child = "from eim.operation import priority as p; print(p.tier_of(p.current_class()))"
     assert _py("-m", "eim.operation.priority", "run", "batch", "--",
                sys.executable, "-c", child) == "batch"
+
+
+@win
+@pytest.mark.parametrize("creationflags", [0x08000000, 0x00000008],
+                         ids=["consola_sin_ventana", "sin_consola"])
+def test_run_no_pierde_la_salida_ni_el_codigo_de_la_orden(creationflags):
+    """Con el hijo oculto y sin darle salida, lo que imprimía se perdía (#419, 2026-12-09)."""
+    child = "import sys; print('sale'); print('falla', file=sys.stderr); sys.exit(3)"
+    out = subprocess.run(
+        [sys._base_executable, "-m", "eim.operation.priority", "run", "batch", "--",
+         sys._base_executable, "-c", child], cwd=V2, capture_output=True, text=True, timeout=60,
+        env={**os.environ, "PYTHONPATH": os.pathsep.join([str(V2), *sys.path])},
+        creationflags=creationflags, check=False)
+    assert (out.returncode, out.stdout.strip(), out.stderr.strip()) == (3, "sale", "falla")

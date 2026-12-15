@@ -1,0 +1,81 @@
+"""Consola del despliegue automático (T197). Desde `v2/`:
+
+    python -m eim.operation.deploy run [--since SHA] [--no-restart]   # lo lanza sincronizar_main
+    python -m eim.operation.deploy status                             # último despliegue
+    python -m eim.operation.deploy check                              # valida v2/deploy/*.json
+    python -m eim.operation.deploy drill                              # simulacro de fallo
+
+Imprime una línea (la recoge `sincronizar_main.ps1` en su mensaje) y sale con 1 si el despliegue
+falló, 0 en lo demás.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from eim.operation import deploy as D
+from eim.operation import deploy_manifest as M
+from eim.operation import deploy_steps as S
+
+
+def _machine(data: Path) -> tuple[str, str]:
+    from eim.data.machine import machine_id
+    from eim.operation.orchestrator import role_of
+    try:
+        m = machine_id(data)
+    except ValueError:
+        m = "desconocido"
+    return m, role_of(m)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data-dir", default="data")
+    ap.add_argument("--root", default=None, help="carpeta v2/ (por defecto, la madre de data)")
+    ap.add_argument("--port", type=int, default=8000)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--since", default="", help="commit de partida si este equipo no tiene estado")
+    r.add_argument("--no-restart", action="store_true")
+    for name in ("status", "check", "drill"):
+        sub.add_parser(name)
+    a = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    data = Path(a.data_dir).resolve()
+    root = Path(a.root).resolve() if a.root else data.parent
+    if a.cmd == "check":
+        bad = 0
+        for p in M.available(root):
+            try:
+                m = M.load(p)
+                print(f"  bien  {p.name}: {m.task} · {len(m.steps)} pasos · {len(m.checks)} "
+                      "comprobaciones")
+            except M.ManifestError as exc:
+                bad += 1
+                print(f"  MAL   {exc}")
+        return 1 if bad else 0
+    if a.cmd == "status":
+        st = S.read_json(data / D.STATE)
+        if not st:
+            print("Este equipo aún no ha desplegado nada con T197.")
+            return 1
+        print(f"[{st['status']}] {st['message']} · desplegado {st['deployed'][:7]}")
+        for s in st.get("steps", []):
+            print(f"  {s['level']:<6} {s['step']}: {s['text'][:120]}")
+        return 0
+    machine, role = _machine(data)
+    if a.cmd == "drill":
+        from eim.operation.deploy_drill import drill
+        got = drill(data, root, machine)
+        print(f"Simulacro: despliegue «{got['deploy_status']}» → orquestador "
+              f"{got['orchestrator_level']} ({got['orchestrator_reason']}). Mira el mapa y el "
+              "icono: la pasada siguiente lo quita.")
+        return 0
+    out = D.run(root, data, S.Host(root, a.port), role, machine, since=a.since,
+                no_restart=a.no_restart)
+    print(f"[{out.get('status_now') or out.get('status')}] {out.get('message', '')}")
+    return 1 if out.get("status_now") is None and out.get("status") == "error" else 0

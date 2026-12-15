@@ -50,8 +50,8 @@ if ($Instalar) {
   # Al minuto 10 de cada hora: la vela horaria del DVOL ya cerro y esta publicada.
   $primera = (Get-Date).Date.AddHours((Get-Date).Hour).AddMinutes(10)
   if ($primera -lt (Get-Date)) { $primera = $primera.AddHours(1) }
-  $accion = New-ScheduledTaskAction -Execute "powershell.exe" -WorkingDirectory $v2 -Argument (
-    "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" " +
+  $accion = New-ScheduledTaskAction -Execute "wscript.exe" -WorkingDirectory $v2 -Argument (
+    "//B //Nologo `"$(Join-Path $PSScriptRoot 'eim_oculto.vbs')`" /esperar `"$PSCommandPath`" " +
     "-Monedas $Monedas")
   $cuando = New-ScheduledTaskTrigger -Once -At $primera `
     -RepetitionInterval (New-TimeSpan -Hours 1)

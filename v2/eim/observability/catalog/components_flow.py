@@ -242,6 +242,36 @@ OPERATION: tuple[Component, ...] = (
       "resto del equipo y la cola de la captura HFT. Dice si una hora perdida de la captura "
       "coincidió con el equipo saturado, y avisa si la carga ajena empieza a ahogar a la API.",
       cadence="cada 30 s", cadence_s=60, produces=("usage_log", "alert")),
+    c("operation.orchestrator", "operation", "validacion", "service", "tray", "T205",
+      "Orquestador de lo automático",
+      "Cada 5 min revisa en cada equipo que lo automático (copias, informes, colectores, vigías, "
+      "encendidos por fecha) corrió a su hora, salió bien y dejó su efecto. Ámbar o rojo dice "
+      "cuál falla; solo reintenta si se le permite y nunca decide por el usuario.",
+      cadence="cada 5 min", cadence_s=300, consumes=(("operation.backup", "backup"),),
+      produces=("orchestrator_state", "alert")),
+    c("operation.deploy", "operation", "validacion", "service", "tray", "T197",
+      "Despliegue automático",
+      "Al avanzar main aplica en este equipo lo que trae el cambio: compila la web, aplica los "
+      "archivos de v2/deploy, reinicia la API si cambió Python y comprueba que responde. "
+      "Sustituye a los guiones aplicar_*.cmd; si falla, queda en rojo hasta el arreglo.",
+      cadence="al avanzar main",
+      produces=("deploy_result",)),
+    c("operation.closings", "operation", "validacion", "service", "tray", "T202",
+      "Cierres por fecha",
+      "Cada día mira qué tareas tenían fecha de cierre y, si ya llegó, escribe su informe y lo deja "
+      "en la Biblioteca. Ámbar: hay una decisión tuya pendiente (◆). Rojo: a un cierre le falta su "
+      "dato. Solo lee: no decide ni activa nada.",
+      cadence="cada día", cadence_s=86400,
+      consumes=(("paper.asymmetry", "asymmetry"), ("operation.backup", "backup"),
+                ("operation.report", "report")),
+      produces=("closing_report",)),
+    c("operation.roadmap", "operation", "validacion", "service", "tray", "T203",
+      "Hoja de ruta que se mantiene sola",
+      "Cada 5 min y al fusionar rehace la hoja de ruta desde STATUS.md y comprueba que coincide. "
+      "Los condicionantes con comprobación se miran solos y, al cumplirse, salen del Vigía. "
+      "Ámbar: va atrasado respecto a main. Rojo: falló o una comprobación está mal escrita.",
+      cadence="cada 5 min", cadence_s=300, consumes=(("operation.deploy", "deploy_result"),),
+      produces=("roadmap",)),
     c("api.hub", "api", "analisis", "service", "api", "T08", "Difusor de la API",
       "Al cerrar cada vela corre los agentes y difunde el resultado por WebSocket a la interfaz. "
       "La API solo escucha en este equipo.", cadence="cada cierre de vela", cadence_s=3600,
@@ -274,7 +304,7 @@ VALIDATION: tuple[Component, ...] = (
     c("paper.asymmetry", "paper", "validacion", "engine", "api", "T187", "Vigía de asimetría",
       "Cada hora compara cada operación viva con lo que habría dejado con las reglas de T187–T189 "
       "(pérdida acotada, una idea un riesgo, peso sin rasguños, corredor y entrada límite). Decide "
-      "solo en tres fechas fijas y adopta sola lo de costo y riesgo que pase.",
+      "solo en tres fechas fijas y avisa de lo que pase: adoptarlo lo decide el usuario.",
       cadence="cada hora", cadence_s=3600,
       consumes=(("paper.broker", "paper_trade"),), produces=("asymmetry",)),
     c("validation.direction", "validation", "validacion", "engine", "api", "T191",
@@ -316,11 +346,22 @@ VALIDATION: tuple[Component, ...] = (
       consumes=(("validation.setups_publisher", "setup"),), produces=("followup",)),
     c("library.cards", "library", "validacion", "store", "cli", "T52", "Biblioteca de trading",
       "Fichas citadas de los libros del usuario, con búsqueda local. El texto es dato, nunca "
-      "instrucción; hoy nadie decide con ellas.", produces=("library_card",)),
+      "instrucción; hoy nadie decide con ellas. Es una fuente fija: se juzga por si sus fichas "
+      "cargan, no por actividad.", cadence="fija (cambia al ingerir o revisar fichas)",
+      produces=("library_card",)),
     c("library.query", "library", "validacion", "service", "api", "T55", "Consulta a la biblioteca",
       "Responde preguntas con fichas y pasajes citados usando un modelo de lenguaje que solo "
       "informa; apagada por defecto y sin fuente válida el punto se descarta.",
-      consumes=(("library.cards", "library_card"),), produces=("answer",)),
+      consumes=(("library.cards", "library_card"),), produces=("answer",),
+      switch="library_llm"),
+    c("library.learning", "library", "validacion", "engine", "api", "T232",
+      "La biblioteca aprende", "Cada día anota qué decía la literatura de cada operación cerrada; "
+      "cada lunes vuelve a medir si eso ayuda, con reglas fijadas antes de mirar; cada mes relee "
+      "la biblioteca digital. Solo mide: si algo cumple, te pide una decisión (◆).",
+      cadence="cada día (trazas), lunes (re-medición), mensual (investigación)",
+      cadence_s=86400,
+      consumes=(("paper.broker", "paper_trade"), ("library.cards", "library_card")),
+      produces=("library_learning",)),
     c("localai.engines", "localai", "analisis", "engine", "localai", "T63", "Motores de IA locales",
       "Una sola puerta a los modelos locales (texto, voz, OCR, imagen): un modelo a la vez, se "
       "aplaza si falta memoria y cada uso queda registrado con modelo y huella de pesos. Solo "

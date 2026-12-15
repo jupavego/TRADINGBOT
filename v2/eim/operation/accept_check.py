@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 import uvicorn
 
 from eim.operation.event_loop import LOOP_SPEC
+from eim.operation.nowindow import flags as no_window_flags
 from eim.operation.port_watch import listening
 
 LOOPS = {"proactor": "asyncio", "selector": LOOP_SPEC}   # en Windows, «asyncio» es Proactor
@@ -66,7 +67,7 @@ def _powershell(port: int) -> None:
     subprocess.run(  # noqa: S603
         ["powershell", "-NoProfile", "-NonInteractive", "-Command",  # noqa: S607
          f"try {{ Invoke-RestMethod 'http://{HOST}:{port}/v2/health' -TimeoutSec 1 }} catch {{ }}"],
-        capture_output=True, timeout=60, check=False)
+        capture_output=True, timeout=60, check=False, creationflags=no_window_flags())
 
 
 CLIENTS: dict[str, Callable[[int], None]] = {"rst": _rst, "fin": _fin, "python": _python,

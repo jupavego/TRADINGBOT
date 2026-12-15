@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from eim.continuity import datastate, figures_state, gitstate, offsite, tasks
+from eim.continuity import backlog, datastate, figures_state, gitstate, offsite, tasks
 from eim.data.local_api import DEFAULT_API
 from eim.operation.port_watch import listening
 
@@ -209,7 +209,13 @@ def _tasks(r: Report, plan: Path) -> None:
     doing = ", ".join(i for i, _ in t.by_state["en curso"])
     r.facts["tasks"] = {k: [i for i, _ in v] for k, v in t.by_state.items()}
     r.add(OK, "tareas", f"{t.count('hecha')} hechas · {t.count('en curso')} en curso ({doing}) "
-          f"· {t.count('pendiente')} pendientes · {t.backlog_lines} entradas en BACKLOG")
+          f"· {t.count('pendiente')} pendientes")
+    today = backlog.utc_today()
+    if t.backlog:
+        r.facts["backlog"] = t.backlog.summary()
+        r.add(OK, "tareas", backlog.counts(t.backlog, today))
+    for text, action in tasks.alerts(t, today):      # T220: tope de ◐, sin estado y vencidas
+        r.add(WARN, "tareas", text, action)
     if t.last_session:
         r.add(OK, "tareas", f"última sesión: {t.last_session}"
               + (f" → siguiente paso: {t.next_step}" if t.next_step else ""))
@@ -222,6 +228,15 @@ def _figures(r: Report, v2: Path) -> None:
         r.facts["figures"] = facts
     for level, text, action in found:
         r.add({"ok": OK, "warn": WARN}[level], "cifras", text, action)
+
+
+def _verification(r: Report, v2: Path, data_dir: Path) -> None:
+    """T217: el último gate de este equipo, y si es del código de este checkout."""
+    from eim.operation import jobs_close
+    if not (Path(data_dir) / "jobs").exists():
+        data_dir = jobs_close.data_dir_for(v2)      # desde un worktree: la cola del principal
+    for level, text, action in jobs_close.audit(data_dir, v2):
+        r.add({"ok": OK, "warn": WARN}[level], "verificación", text, action)
 
 
 def _safety(r: Report, env: dict) -> None:
@@ -252,6 +267,7 @@ def run(v2: Path, data_dir: Path, backup_dir: Path, *, network: bool = True,
         r.add(WARN, "central", "comprobación sin red: no se consultó la fuente central")
     _tasks(r, v2.parent / "PLAN")
     _figures(r, v2)
+    _verification(r, v2, data_dir)
     _safety(r, env)
     return r
 

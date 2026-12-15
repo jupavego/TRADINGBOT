@@ -36,6 +36,22 @@ def test_only_cost_and_risk_rules_are_adopted(tmp_path):
     assert set(adopted) == {"t187b", "t189_1h"}            # T188 lo decide el usuario
     assert adopted["t187b"]["from_ms"] == CP[0] + P.DAY_MS
     assert A.adopt(tmp_path / "off.json", verdicts, enabled=False) == {}
+    # apagada, se sabe qué espera al usuario: también T188, que nunca se adopta sola
+    assert A.undecided(verdicts, {}) == ["t187b", "t188", "t189_1h"]
+    assert A.undecided(verdicts, adopted) == ["t188"]
+
+
+def test_adopting_later_never_reaches_back(tmp_path):
+    """Si la adopción se enciende semanas después del veredicto, vale desde entonces: los libros
+    de esas semanas no se reescriben."""
+    verdicts = {"t187b": {"state": "PASA", "at": CP[0]}}
+    now = CP[0] + 30 * P.DAY_MS + 7
+    late = A.adopt(tmp_path / "late.json", verdicts, now=now)
+    assert late["t187b"]["from_ms"] == CP[0] + 31 * P.DAY_MS > now
+    assert late["t187b"]["verdict_at"] == CP[0]
+    # encendida desde el principio, lo del pre-registro: el 00:00 UTC siguiente al veredicto
+    same = A.adopt(tmp_path / "same.json", verdicts, now=CP[0])
+    assert same["t187b"]["from_ms"] == CP[0] + P.DAY_MS
 
 
 def test_adoption_reaches_params_without_changing_anything_else():

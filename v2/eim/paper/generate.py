@@ -73,7 +73,8 @@ class CtxGenerator:
     def run(self, pstore: PaperStore, symbol: str, asofs: Iterable[int],
             origin_of: Callable[[int], str], stop: threading.Event | None = None,
             progress: Callable[[int, int], None] | None = None, workers: int = 1) -> int:
-        """Calcula y guarda los `asofs` que falten. Devuelve cuántos guardó.
+        """Calcula y guarda los `asofs` que falten. Devuelve cuántos guardó: si mientras calcula
+        llega del otro equipo una de esas velas decidida en vivo, queda esa (`PaperStore.save`).
 
         `workers > 1` reparte las velas entre procesos (los agentes son CPU puro y el GIL
         serializa los hilos); cada proceso abre el almacén por su cuenta, solo lectura."""
@@ -88,8 +89,7 @@ class CtxGenerator:
             with self.lock:
                 ctx = self.ctx_at(symbol, asof)
             if ctx is not None:
-                pstore.save(symbol, self.tf, ctx, origin_of(asof), now_ms())
-                saved += 1
+                saved += pstore.save(symbol, self.tf, ctx, origin_of(asof), now_ms())
             if progress:
                 progress(k + 1, len(todo))
         return saved
@@ -110,8 +110,8 @@ class CtxGenerator:
                         ctx = fut.result()
                         done += 1
                         if ctx is not None:
-                            pstore.save(symbol, self.tf, ctx, origin_of(int(ctx["t"])), now_ms())
-                            saved += 1
+                            saved += pstore.save(symbol, self.tf, ctx,
+                                                 origin_of(int(ctx["t"])), now_ms())
                         if progress:
                             progress(done, len(todo))
             finally:

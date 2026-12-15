@@ -214,6 +214,7 @@ function Opcion([string]$texto, [scriptblock]$hacer) {
 }
 $mEstado = Opcion "Comprobando..." { }
 $mEstado.Enabled = $false
+$mOrq = Opcion "Orquestador: sin pasada aun" { if (Test-Path $orqJson) { Start-Process notepad.exe $orqJson } }
 $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
 Opcion "Abrir interfaz" { Start-Process $web } | Out-Null
 Opcion "Hoja de ruta" { Start-Process $ruta } | Out-Null
@@ -326,16 +327,67 @@ function SyncAvisos {
     } elseif ($s.status -eq "up_to_date") { $script:syncMotivo = $null }
   } catch { }
 }
+# T205: orquestador de lo automatico. Cada $SyncMin min (tras sincronizar) se lanza una pasada
+# oculta (`python -m eim.operation.orchestrator tick --publish`); su resultado llega por
+# data\operation\orchestrator\state.json. Aqui se avisa de lo que no corrio, fallo o no dejo su
+# efecto (una vez por motivo), de cuando todo vuelve a verde y, como vigia del vigia, de cuando el
+# propio orquestador deja de latir (sin pasada en 15 min).
+$orqJson = Join-Path $v2 "data\operation\orchestrator\state.json"
+$orqPy = Join-Path $v2 ".venv\Scripts\pythonw.exe"
+if (-not (Test-Path $orqPy)) { $orqPy = Join-Path $v2 ".venv\Scripts\python.exe" }
+if (-not (Test-Path $orqPy)) { $orqPy = "python" }
+$orqInicio = [DateTime]::UtcNow
+$orqVisto = @{}        # "id|motivo" ya avisados
+$orqHabia = $false     # habia avisos en la vuelta anterior
+$orqMudo = $false      # ya se aviso de que el orquestador no late
+function Orquestar {
+  try {
+    Start-Process -FilePath $orqPy -WorkingDirectory $v2 -WindowStyle Hidden -ArgumentList @(
+      "-m", "eim.operation.orchestrator", "tick", "--publish")
+  } catch { }
+}
+function OrqAvisos {
+  $s = $null
+  try { if (Test-Path $orqJson) { $s = Get-Content $orqJson -Raw -Encoding UTF8 | ConvertFrom-Json } } catch { }
+  $ahora = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  $edad = if ($s -and $s.beat_ms) { [int](($ahora - [int64]$s.beat_ms) / 60000) } else { -1 }
+  $mudo = if ($edad -ge 0) { $edad -gt 15 } else { ([DateTime]::UtcNow - $script:orqInicio).TotalMinutes -gt 15 }
+  if ($mudo -and -not $script:orqMudo) {
+    $cuando = if ($edad -ge 0) { "Sin pasada desde hace $edad min." } else { "No ha hecho ninguna pasada." }
+    Aviso "EIM: el orquestador dejo de latir" "$cuando Lo automatico no se esta vigilando (revisa el python del .venv o data\operation\orchestrator)." "Error"
+  } elseif (-not $mudo -and $script:orqMudo) {
+    Aviso "EIM: el orquestador vuelve a latir" "Lo automatico vuelve a estar vigilado." "Info"
+  }
+  $script:orqMudo = $mudo
+  if (-not $s) { return }
+  $malos = @($s.items | Where-Object { $_.level -eq "aviso" -or $_.level -eq "rojo" })
+  $t = if ($mudo) { "Orquestador: sin latido" } elseif ($malos.Count -gt 0) { "Orquestador: $($malos.Count) con aviso" } else { "Orquestador: todo en verde" }
+  $mOrq.Text = $t
+  $nuevos = @($malos | Where-Object { -not $script:orqVisto.ContainsKey("$($_.id)|$($_.reason)") })
+  $script:orqVisto = @{}
+  foreach ($m in $malos) { $script:orqVisto["$($m.id)|$($m.reason)"] = $true }
+  if ($nuevos.Count -gt 0) {
+    $txt = (@($nuevos | Select-Object -First 3 | ForEach-Object { "$($_.name): $($_.reason_es)" }) -join "; ")
+    if ($nuevos.Count -gt 3) { $txt += " (+" + ($nuevos.Count - 3) + " mas)" }
+    $tipo = if (@($nuevos | Where-Object { $_.level -eq "rojo" }).Count -gt 0) { "Error" } else { "Warning" }
+    Aviso "EIM: algo automatico necesita atencion" $txt $tipo
+  } elseif ($malos.Count -eq 0 -and $script:orqHabia) {
+    Aviso "EIM: lo automatico vuelve a verde" "Todos los automatismos de este equipo corrieron bien." "Info"
+  }
+  $script:orqHabia = ($malos.Count -gt 0)
+}
+
 $relojSync = New-Object System.Windows.Forms.Timer
 $relojSync.Interval = [Math]::Max(1, $SyncMin) * 60000
-$relojSync.add_Tick({ Sincronizar })
+$relojSync.add_Tick({ Sincronizar; Orquestar })
 $relojSync.Start()
 
 $reloj = New-Object System.Windows.Forms.Timer
 $reloj.Interval = [Math]::Max(5, $CadaS) * 1000
-$reloj.add_Tick({ Revisar; SyncAvisos })
+$reloj.add_Tick({ Revisar; SyncAvisos; OrqAvisos })
 $reloj.Start()
 Revisar
+Orquestar
 
 try { [System.Windows.Forms.Application]::Run() }
 finally {

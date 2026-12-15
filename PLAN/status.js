@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-01T09:53:55",
+ "generated": "2026-12-15T11:30:00",
  "phases": [
   {
    "n": 0,
@@ -135,7 +135,9 @@ window.EIM_STATUS = {
     "T155",
     "T156",
     "T157",
-    "T158"
+    "T158",
+    "T231",
+    "T232"
    ]
   },
   {
@@ -1261,8 +1263,8 @@ window.EIM_STATUS = {
     "T63",
     "T64"
    ],
-   "state": "done",
-   "notes": "**HECHA 2026-11-30, con los 3 videos reales de la aceptación.** Subtítulos humanos → automáticos → ASR local (`eim/data/video/{transcribe,transcribe_queue,transcripts,isolated}.py`; la parte pura, en `eim/video/transcript/`). Los segmentos con tiempo van a `data/video/transcripts.duckdb`: solo añadir, point-in-time, fuera de git, de las copias y de T61. Checkpoint por tramo de 5 min, `yt-dlp`/`ffmpeg` aislados y sin claves, audio borrado al terminar, calidad medida (umbrales `t65-v1`), cola con retroceso y freno ante bloqueo; `python -m eim.video transcribe|transcribe-queue|find|transcript`. 45 pruebas en `tests/video/transcript/`. **Videos reales:** (1) **subtítulos humanos**, `X7pEDGPmH2Y` (Coin Bureau, 9,6 min): 88 segmentos, `ok`, cobertura 99,4 %, 0 % vacíos, duplicados o desfasados; (2) **solo automáticos**, `mPDwkBYWJo8` (Benjamin Cowen, 11 min): los humanos dieron «no hay» y salió `ok` con los automáticos, 299 segmentos, cobertura 99,5 %, 0,3 % duplicados; (3) **sin subtítulos**, el archivo aportado (26 min): ASR `small`, 351 segmentos, `ok`, confianza media 0,84. **El enlace abre el instante correcto:** en 3 instantes por video se recortaron 12 s del audio real y se transcribieron aparte. De lo oído, está en lo guardado en ese segundo el 95–100 % (humanos), el 80–100 % (automáticos) y el 95–100 % (archivo); en la misma comparación desplazada 60 s, que hace de placebo, el 0–21 %. Es una comprobación de los datos, no una medida del registro de nulidades. La calidad medida queda en cada corrida; el WER contra una transcripción corregida a mano depende de BACKLOG T62 (12)–(13). **Cómputo:** 0 s con subtítulos y ×0,47 del tiempo real con ASR (12,4 min para 26 min). Cabe en las 4 h/día de T62, pero la cola estima ×0,3 (BACKLOG T65 (8)). Al cerrar se instalaron con hash `youtube-transcript-api` 1.2.4 y `yt-dlp` 2026.10.26 en el entorno de motores (`pip-audit` limpio). Además, `yt-dlp` se busca también junto al Python que corre, y con el idioma del video conocido ya no se toman sus traducciones automáticas (BACKLOG T65 2026-11-30).",
+   "state": "progress",
+   "notes": "**Código y pruebas hechos (2026-11-29, rama `claude/t65-transcripcion`); faltan 2 de los 3 videos reales de la aceptación.** Subtítulos humanos → automáticos → ASR local (`eim/data/video/{transcribe,transcribe_queue,transcripts,isolated}.py`, parte pura en `eim/video/transcript/`): segmentos con tiempo en `data/video/transcripts.duckdb` (solo añadir, point-in-time, fuera de git, de las copias y de T61), checkpoint por tramo de 5 min, `yt-dlp`/`ffmpeg` aislados sin claves, audio borrado al terminar, calidad medida (umbrales `t65-v1`), cola con retroceso y freno ante bloqueo, `python -m eim.video transcribe|transcribe-queue|find|transcript`; 43 pruebas en `tests/video/transcript/`; gate por la cola 4 868 pasan, 0 fallos. **Video real** (archivo aportado, 26 min, sin subtítulos → ASR `small`): 351 segmentos, `ok` (confianza media 0,84, 0 % dudosos, 0 % alucinaciones, cobertura 99,9 %), 743 s de cómputo (×0,47 del tiempo real: cabe en el tope de 4 h/día, ≈ 19 videos así, pero la cola estima ×0,3 y T62 midió ×0,15–0,18) y tiempos comprobados en 3 instantes (95–100 % de lo oído está en su segundo; 0–6 % a +60 s). **Falta:** los videos con subtítulos humanos y solo automáticos: el catálogo de T64 está vacío (las 4 consultas `channels` dan HTTP 400 desde el 29-nov) y el entorno de motores no tiene `youtube-transcript-api` ni `yt-dlp` 2026.10.26 (BACKLOG T65 (1)). Sin id de YouTube el archivo local no lleva enlace `youtu.be`.",
    "effort": "alto",
    "phase": 14,
    "goal": "Convertir cada video de la cola en **segmentos de texto con tiempo** recuperables (`video_id`, `t_inicio`, `t_fin`, texto, origen y calidad). Vía barata primero (subtítulos); si no existen o son malos, ASR local de T63. Es la base de toda afirmación trazable."
@@ -2183,29 +2185,11 @@ window.EIM_STATUS = {
    "deps": [
     "T134"
    ],
-   "state": "progress",
-   "notes": "**Midiendo M8, sin adoptarla (reabierta por el usuario el 2026-11-07).** A/B prospectivo emparejado desde el 2026-11-08 00:00 UTC, veredicto como pronto el 2026-12-06. Corre sobre una copia, sin tocar el vivo ni T31. Reproduce T134 exacta. Pre-registro con huella en `v2/eim/paper/exits/versions/t135_ab_m8_v1.json`: 4 semanas, 315 operaciones y 21 días. Nota `PLAN/notas/T135_ab_m8.md`. Antes (2026-11-06): motor construido y apagado, sin perfil que lo use. Nota `PLAN/notas/T135_motor.md`. Código: `v2/eim/paper/adaptive.py` y `adaptive_params.py` (`exit_mode=\"adaptativo\"`, modo `adaptive_stop` en la autoridad, M2, M3, M5, M6 y M7), suelo del diario T110 en `exits/trail.py`, fase, motivo, fuente y versión en el historial del diario sin columnas nuevas, panel `web/src/paper_adaptive.ts` y potencia E9 en `exits/power.py` + `scripts/t135_potencia.py` (reproduce las 315 operaciones). Comprobado contra `main` con la semilla fija: huellas de los 4 perfiles y de las 111 versiones de T49 idénticas. Falta una salida aprobada, su plan de potencia y el A/B de ≥ 4 semanas. Antes: **aparcada (2026-11-04), no descartada.** Su condición es «solo si T134 aprueba» y T134 rechazó las 87 variantes, así que no hay salida que llevar al bróker. Se reabre el día que se adopte una, y entonces ya tiene la potencia calculada por T134 (E9: σ de las diferencias emparejadas `M8 q=0.95` − M0 = 0,352 R → ≈ 315 operaciones emparejadas para +0,049 R con α 0,05 a una cola y potencia 0,80; el ritmo real por perfil se toma del libro en vivo).",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-09 sin adoptar M8 (◆ del usuario).** Nota `PLAN/notas/T135_ab_m8.md`. **Veredicto congelado: PASA** (2026-12-07, `v2/reports/t135_ab/veredicto.json`): ΔE[R] de `M8 q=0.95` frente a la escalera **+0,0266 R** por operación, IC 95 % por días [+0,0002, +0,0554], que contiene el +0,0493 de T134; 1 426 pares, 29 días, 4,2 semanas. **Toda la mejora es costo** (0,117 → 0,085 R; el bruto baja 0,006 R) y con M8 se sigue perdiendo (−0,070 R frente a −0,097 R). **Nulidad (T216), que no tenía:** barajando el signo de cada día sobre los pares reales, la regla congelada dice PASA a una M8 sin efecto el **10 %** de las veces (`t135_veredicto`, no pasa: el PASA no se cita); el IC por días excluyendo el 0 sí pasa, algo estrecho (`t135_ic_dias`, 3,75 % frente a 2,5 %), y la **p exacta por días es 0,036** a una cola: evidencia moderada de la mitad del efecto de T134. Casos `v2/eim/analytics/nulls/cases_salidas.py`, corrida real `v2/scripts/t135_nulidad_real.py` → `v2/reports/t135_ab/nulidad_real.json` (reproduce el veredicto exacto), pruebas `tests/analytics/test_t135_nulidad.py`. Cifra `t135_delta_m8` en el inventario de T218 (con coste: la copia `backups/t135_ab` queda como estaba el 7-dic). Tarea «EIM - informe semanal A-B M8 (T135)» quitada. Lección en `v2/docs/MEDIDAS.md` (trampa 6). **Gate completo verde** por la cola (`gate-t135`, desde el worktree @ `15501a6`, con el `--data-dir` de los servicios): `ruff` limpio, **4 988 pruebas pasadas, 13 omitidas, 0 fallos** en 1 746 s, sin pausas. Antes: motor `exit_mode=\"adaptativo\"` construido y apagado (`PLAN/notas/T135_motor.md`); A/B reabierto por el usuario el 2026-11-07 para medir M8, no para adoptarla.",
    "effort": "alto",
    "phase": 22,
-   "goal": "Llevar al bróker simulado la salida que T134 apruebe, como `exit_mode=\"adaptativo\"` junto a `tp` y `ladder`, con la jerarquía de §4.2 de `PLAN/notas/T129_sl_dinamico.md`.",
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Leer el veredicto del A/B de M8: la tarea semanal y la copia backups/t135_ab están instaladas allí",
-     "when": "2026-12-06"
-    }
-   ],
-   "track": {
-    "start": "2026-11-08T00:00Z",
-    "end": "2026-12-06T00:00Z",
-    "milestone": "veredicto del A/B de M8 (como pronto)",
-    "progress": null,
-    "requires": [
-     "PC encendido"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Corre sobre una copia, sin tocar el vivo ni T31; necesita unas 315 operaciones emparejadas. El veredicto no se revisa"
-   }
+   "goal": "Llevar al bróker simulado la salida que T134 apruebe, como `exit_mode=\"adaptativo\"` junto a `tp` y `ladder`, con la jerarquía de §4.2 de `PLAN/notas/T129_sl_dinamico.md`."
   },
   {
    "id": "T136",
@@ -2694,7 +2678,9 @@ window.EIM_STATUS = {
     {
      "machine": "juanpablo-cpu",
      "text": "Traer main y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama cantera/espejo de Santivego/eim-shared-data; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar mirror_publish.error vacío en GET /v2/nursery",
-     "when": "ya"
+     "when": "ya",
+     "check": "http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0",
+     "key": "T171|juanpablo-cpu|http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0"
     }
    ]
   },
@@ -2715,7 +2701,9 @@ window.EIM_STATUS = {
     {
      "machine": "juanpablo-cpu",
      "text": "Comprobar el primer informe real (v2/reports/nursery/) y que los hechos se ven en la Biblioteca (tras reiniciar la API)",
-     "when": "2026-12-18"
+     "when": "2026-12-18",
+     "check": "archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0",
+     "key": "T172|juanpablo-cpu|archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0"
     }
    ],
    "track": {
@@ -2970,7 +2958,7 @@ window.EIM_STATUS = {
     "T182"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. Ficha `PLAN/T187.md`",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. **2026-12-11: la medida que decide no pasa su nulidad** (T189 a 1 h: 7,8 % de falsos PASA frente al 2,5 %; `PLAN/notas/T187_nulidad.md`), así que **el vigía solo avisa** (◆ delegada): lo que pase lo decide el usuario. Ficha `PLAN/T187.md` **2026-12-15:** el vigía ya calcula la sensibilidad «solo la portátil» de la enmienda de T196 (`eim/paper/asym/sensitivity.py`); va al lado, queda escrita en cada mirada y no decide.",
    "effort": "medio",
    "phase": 30,
    "goal": "Medir en sombra, sobre cada operación viva del libro fijo, tres reglas del lado de la pérdida, y",
@@ -2981,10 +2969,11 @@ window.EIM_STATUS = {
     "progress": null,
     "requires": [
      "PC encendido",
-     "API en marcha"
+     "API en marcha",
+     "tu decisión ◆ si algo pasa"
     ],
     "machine": "cualquiera",
-    "needs": "Mide sola en la API (vigía cada hora); lo de costo y riesgo que pase se adopta solo"
+    "needs": "Mide sola en la API (vigía cada hora); desde el 2026-12-11 solo avisa de lo que pase (por_decidir en GET /v2/paper/asymmetry): adoptarlo es tu decisión"
    }
   },
   {
@@ -3023,7 +3012,7 @@ window.EIM_STATUS = {
     "T187"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Cada idea viva a mercado contra la misma como límite, 1 vela, la no ejecución cuenta 0 R (`maker_ab.pair_up` en `eim/paper/asym/maker_live.py`), por marco: 15 m por primera vez, 1 h/4 h confirmación en vivo de T143. Criterio de T143 §4 con ≥ 200 ideas por marco. Si pasa se adopta sola en ese marco (`ExecParams.maker_from_ms`, solo ideas posteriores, fuera de `exec_fingerprint`). Ficha `PLAN/T189.md`",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Cada idea viva a mercado contra la misma como límite, 1 vela, la no ejecución cuenta 0 R (`maker_ab.pair_up` en `eim/paper/asym/maker_live.py`), por marco: 15 m por primera vez, 1 h/4 h confirmación en vivo de T143. Criterio de T143 §4 con ≥ 200 ideas por marco. Si pasa, desde el 2026-12-11 (◆) **solo se avisa** (ver T187); adoptada, vale en ese marco y solo para ideas posteriores (`ExecParams.maker_from_ms`, fuera de `exec_fingerprint`). Ficha `PLAN/T189.md`",
    "effort": "bajo",
    "phase": 30,
    "goal": "Cada idea viva a mercado contra la misma idea como límite al precio pedido, 1 vela de vigencia",
@@ -3034,10 +3023,11 @@ window.EIM_STATUS = {
     "progress": null,
     "requires": [
      "PC encendido",
-     "API en marcha"
+     "API en marcha",
+     "tu decisión ◆ si algo pasa"
     ],
     "machine": "cualquiera",
-    "needs": "Entrada límite medida en vivo por marco; si pasa se adopta sola en ese marco"
+    "needs": "Entrada límite medida en vivo por marco; desde el 2026-12-11 solo avisa: adoptarla es tu decisión"
    }
   },
   {
@@ -3089,8 +3079,8 @@ window.EIM_STATUS = {
     "T184",
     "T191"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: un orquestador que asegure que lo automático funcione).** Va primero en la fase 32; T197–T204 se registran en él. Ver `PLAN/T205.md`.",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-03: gate verde en `juanpablo-cpu` (rc 0, 29 min, sin pausas) y simulacro visto en vivo en la bandeja y el mapa de la portátil; los dos equipos publican y se ven.** Registro único `eim/operation/orch_registry.py` (→ `data/operation/orchestrator.json`): 15 automatismos existentes (bandeja, copia externa, copia diaria, A/B de M8, cantera, retención de líderes, escáner, revisión T96, DVOL, opciones, encendidos por fecha T194/T196, vigías T184/T187/T191) y T197–T204 dados de alta como planeados, cada uno con equipo, disparador, comprobación, reintentos y vuelta atrás. `orchestrator.py` juzga cada pasada (no corrió, falló, sin efecto, colgado; lo dado de alta después de su hora no se exige) y, solo con `EIM_ORCH_ACT=1`, reintenta acotado por la cola, un pesado a la vez, con dependencias en verde y el freno de T31; nunca decide una ◆. Diario `data/operation/orchestrator/runs.jsonl` (`mark` / `journal_run`; ya lo usa la retención de líderes). Mapa: `operation.orchestrator` con semáforo por automatismo; `GET /v2/orchestrator`; el icono lanza la pasada cada 5 min y avisa de fallos y de que el orquestador deje de latir (15 min); foto compartida entre equipos en la rama `orquestador/<equipo>` (`orch_mirror.py`). Simulacro: `python -m eim.operation.orchestrator drill`. 17 pruebas en `tests/operation/test_t205_orchestrator.py`; ruff limpio. Ficha `PLAN/T205.md`.",
    "effort": "medio",
    "phase": 32
   },
@@ -3101,8 +3091,8 @@ window.EIM_STATUS = {
     "T205",
     "T116"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T197.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-11: cada avance de `main` se despliega solo en los dos equipos, sin ningún `.cmd`.** `juanpablo-cpu` aplicó `T197.json` el 09-dic a las 21:35 UTC (`data/operation/deploy/applied.json`; la raíz ya estaba limpia) y lleva 14 despliegues seguidos en «ok»; el último, `0f7cd55→cfa8bb9` (#433, 01:15 UTC del 12-dic), reinició la API solo por cambiar Python y `/v2/health` da 200. La portátil, sola desde el 09-dic (5 guiones apartados, simulacro en rojo «falló»); su foto del orquestador marca «despliegue» en verde a las 22:15 UTC del 11-dic. Gate: el nocturno de T201 sobre `d7c7cad`, que ya contiene T197 (5 067 pasan, 0 fallan). Mecanismo: `sincronizar_main.ps1` → `python -m eim.operation.deploy run` (`v2/eim/operation/deploy*.py`), archivos `v2/deploy/<tarea>.json`, resultado en `data/operation/deploy.json`, fila `despliegue` del orquestador y `operation.deploy` en el mapa. 16 pruebas en `tests/operation/test_t197_deploy.py`. Ficha `PLAN/T197.md`.",
    "effort": "medio",
    "phase": 32
   },
@@ -3157,8 +3147,8 @@ window.EIM_STATUS = {
     "T126",
     "T127"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T201.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "done",
+   "notes": "**Hecha 2026-12-11 (`juanpablo-cpu`): la primera noche corrió sola y salió verde.** El orquestador lanzó la corrida `20261211-040435` «a su hora» (marcas `launch`, `start` y `end` de `gate_nocturno` de 04:04:34 a 04:41:37 UTC) sobre `d7c7cad`, que incluye el arreglo de `priority run batch` del #426. **5 067 pasan, 0 fallan y 13 omitidas**, en 37 min, sin reintentos ni pausas (`data/jobs/gate/20261211-040435.json`). El criterio de T116 queda sin objeto: se cerró a mano el 2026-11-30. Construida el 2026-12-10 en la portátil (PR #425). `python -m eim.operation.jobs gate` (`v2/eim/operation/jobs_gate.py`) encola `ruff` y toda la suite en 5 trozos, repite el que cae tras una pausa y da un veredicto: verde, rojo o incompleto (`data/jobs/gate/<corrida>.json`). El orquestador lo lanza solo cada noche en `juanpablo-cpu`, de 04:00 a 10:00 UTC (`orch_schedule.py`, fila `gate_nocturno`); simulacro visto en rojo en el mapa. Gate del 2026-12-10: 5 028 pasan y **1 roja ajena**, la de `priority run batch` que ya fallaba en `main`, arreglada después en el #426.",
    "effort": "bajo",
    "phase": 32
   },
@@ -3172,8 +3162,8 @@ window.EIM_STATUS = {
     "T178",
     "T194"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T202.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "progress",
+   "notes": "**Construida 2026-12-11 (portátil, rama `claude/t202-cierres-fecha`).** El orquestador lanza cada día `python -m eim.operation.closings run` (`v2/eim/operation/closings*.py`): cada cierre cuya fecha llegó deja su informe en `v2/reports/cierres/`, sale en la Biblioteca y en el mapa, y si pide una ◆ la plantea sin tomarla. Programados T178, T31 y T135 (ya cerrados a mano: informe tardío), las miradas de T187–T189 y el aviso de T222; simulacro visto en rojo en el mapa. Gate 2026-12-11 por la cola, con `main` dentro (`20261211-183117`, sobre `2b9d333`): **verde**, 5 107 pasan, 0 fallan y 37 omitidas. Falta fusionar y ver los tres informes escritos solos (el de T31, en `juanpablo-cpu`). El informe de las miradas de T187–T189 pregunta por cada regla que pase sin adoptarse (su medida no pasa su nulidad, PR #430).",
    "effort": "bajo",
    "phase": 32
   },
@@ -3184,8 +3174,8 @@ window.EIM_STATUS = {
     "T205",
     "T197"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T203.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "done",
+   "notes": "**Hecha 2026-12-14 (portátil, rama `claude/t203-hoja-ruta-sola`).** En cada vuelta del icono, `sincronizar_main.ps1` lanza `python -m eim.operation.roadmap run` (`v2/eim/operation/roadmap*.py`): rehace la hoja de ruta viva desde `STATUS.md` y la relee (fila `hoja_ruta_sola` del orquestador, componente `operation.roadmap` del mapa; `v2/deploy/T203.json` la estrena al fusionar). Un condicionante con «Comprobación» (5.ª columna de `CONDICIONANTES.md`; `v2/eim/operation/conditions.py`) sale solo del Vigía al cumplirse en su equipo y llega al otro por el espejo; `... roadmap plegar` lo pasa a la BITÁCORA en una rama. Ya la llevan T172 y T171. Simulacro visto en rojo en el mapa (portátil). Gate por la cola `20261215-022017` sobre `2f24f69`: **verde**, 5 203 pasan, 0 fallan y 37 omitidas.",
    "effort": "bajo",
    "phase": 32
   },
@@ -3281,8 +3271,8 @@ window.EIM_STATUS = {
     "T175",
     "T31"
    ],
-   "state": "progress",
-   "notes": "**Abierta 2026-11-23 (pedido del usuario: fase de retroalimentación por el cambio de tendencia en la utilidad de los cuatro perfiles). Diagnóstico HECHO, criterios 1–4 sin empezar.** No hay un cambio de tendencia: hay dos y se cancelan (11-17 → 11-20 **+655,4 USDT**; 11-21 → 11-22 **−625,9**) y los pone el número de topes completos (7 en 154 operaciones frente a 19 en 67; un tope = 5,6 ganancias, −64,6 frente a +11,5 USDT). El giro **no es medible**: ΔE[R] W46 → W47 = +0,0485 ± 0,0845 (t = 1,12) con una diferencia mínima detectable de 0,121 R/op (harían falta ≈ 12 semanas). Los cuatro perfiles son **una apuesta con cuatro tamaños** (587 de 643 operaciones cortas, 91 %). Descartados despliegue (`cost_params` idéntico en las 643), costo (plano 0,11–0,14 R) y pérdidas aparcadas (−38,8 USDT flotantes, solo moderado); la rotación del aprendiz explica ~30 % del ΔE[R] y el resto es el camino del BTC. Conservador está **plano desde el 11-01** (7 operaciones, 5 568 rechazos «en observación») y las fichas del panel siguen en otra contabilidad que el libro oficial (−5 057,1 frente a −2 584,7; agresivo −34,5 % frente a −17,0 %). Diagnóstico `PLAN/notas/T210_utilidad_perfiles.md`; ficha `PLAN/T210.md`.",
+   "state": "done",
+   "notes": "**HECHA 2026-12-14 (laptop; gate verde `gate-20261214-232106`, 5 168 pasan).** Cada E[R] de perfil o de semana sale con su **dmd corregida por la agrupación por día** (ICC 0,091, ≈ 24 operaciones por día: la de un ΔE[R] semanal es ≈ 0,24–0,27 R/op, no los 0,121 del diagnóstico) y dice «dentro del ruido» cuando queda por debajo: informe semanal (sección «La utilidad, con su potencia») y auditoría (§1, consola `SEMANA (T210)`, `DESDE` con dmd). Partición topes completos / resto (207 topes −12 564 USDT frente a +8 505), lado (89,6 % cortas) y correlación diaria (ρ̄ +0,24, ≈ 2 de 3); el panel declara que fichas y curva son la vista y pone la oficial al lado (curva discontinua). Nulidades `t210_giro_semana` y `t210_er_cero` pasan; guardia en `tests/operation/test_t210_publish.py`. Código en `v2/eim/paper/utility_{read,book}.py`, `operation/report_utility.py`, `analytics/audit/utility.py`, `web/src/paper_official.ts`. **Antes:** **Abierta 2026-11-23 (pedido del usuario: fase de retroalimentación por el cambio de tendencia en la utilidad de los cuatro perfiles). Diagnóstico HECHO, criterios 1–4 sin empezar.** No hay un cambio de tendencia: hay dos y se cancelan (11-17 → 11-20 **+655,4 USDT**; 11-21 → 11-22 **−625,9**) y los pone el número de topes completos (7 en 154 operaciones frente a 19 en 67; un tope = 5,6 ganancias, −64,6 frente a +11,5 USDT). El giro **no es medible**: ΔE[R] W46 → W47 = +0,0485 ± 0,0845 (t = 1,12) con una diferencia mínima detectable de 0,121 R/op (harían falta ≈ 12 semanas). Los cuatro perfiles son **una apuesta con cuatro tamaños** (587 de 643 operaciones cortas, 91 %). Descartados despliegue (`cost_params` idéntico en las 643), costo (plano 0,11–0,14 R) y pérdidas aparcadas (−38,8 USDT flotantes, solo moderado); la rotación del aprendiz explica ~30 % del ΔE[R] y el resto es el camino del BTC. Conservador está **plano desde el 11-01** (7 operaciones, 5 568 rechazos «en observación») y las fichas del panel siguen en otra contabilidad que el libro oficial (−5 057,1 frente a −2 584,7; agresivo −34,5 % frente a −17,0 %). Diagnóstico `PLAN/notas/T210_utilidad_perfiles.md`; ficha `PLAN/T210.md`.",
    "effort": "bajo",
    "phase": 25,
    "track": {
@@ -3396,8 +3386,8 @@ window.EIM_STATUS = {
     "T127",
     "T205"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** Hoy una sesión puede declarar el gate verde **sin que haya corrido una sola prueba**: `20261126-054149-gate-t213-3ed6` salió con **código 0** con el trabajo `fallido` **rc=1** y `No module named pytest` (corrió con el Python del sistema porque `python` no resuelve al venv con `--cwd` en un worktree), y `20261126-064802-gate-t213b-a340` quedó `fallido` **rc=None** tras 10 786 s al morir la sesión que lo encoló. Pide que `submit` propague el rc, que la cola resuelva el intérprete o rechace el encolado, un **veredicto firmado** por trabajo (`data/jobs/verdict/<id>.json`: commit, árbol, rc, nº de pruebas, duración, pausas) como única definición de «gate verde», distinguir `interrumpido` de `fallido` con reencolado, y que el cierre de tareas y `continuity check` lo lean. Ficha `PLAN/T217.md`.",
+   "state": "done",
+   "notes": "**☑ Hecha 2026-12-14 (`laptop-i6pf9ovp-fce8d9`, rama `claude/t217-veredicto`): gate verde por la cola con su veredicto firmado `gate-20261214-214115` (5145 pasan, 0 fallan, 37 omitidas; 44 min, 3 pausas), el primero que cierra una tarea.** `submit` devuelve el rc del trabajo (3 sin terminar, 130 cancelado, 2 rechazado) y su última línea es el veredicto; `python`/`pytest`/`ruff` corren con el `.venv` del proyecto, también desde un worktree, o el encolado se rechaza (`eim/operation/jobs_ident.py`, `EIM_PYTHON`); cada trabajo y cada gate dejan `data/jobs/verdict/<id>.json` firmado con HMAC (commit, rama, huella por contenido de `eim/` `tests/` `docs/` `pyproject.toml`, equipo, orden, intérprete, rc, pruebas, duración, pausas, motivo; `jobs_verdict.py`); `interrumpido` con su causa y `jobs requeue <id>` (`jobs_end.py`, `jobs_cli.py`); `build_roadmap.py` no deja pasar a ☑ sin el gate verde del código que se fusiona y `continuity check` lo audita (`jobs_close.py`). De paso, la causa de BACKLOG T147 (4): `addopts = \"-q\"` + `-q` = `-qq`, que oculta el recuento de pytest. Pruebas `tests/operation/test_t217_{verdict,close}.py`. El primer gate salió ROJO (`gate-20261214-204338`: faltaba documentar `EIM_PYTHON`) y quedó registrado. Ficha `PLAN/T217.md`.",
    "effort": "medio",
    "phase": 33
   },
@@ -3431,8 +3421,8 @@ window.EIM_STATUS = {
     "T159",
     "T145"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario).** T215 hizo que **el lado** se mida solo; falta el resto de la composición, que hoy puede apartarse del diseño durante semanas sin aviso: 652 de 726 cortas (89,8 %) con **15 días sin una sola larga** (lo detectó el usuario), conservador **plano desde el 2026-11-01** (7 operaciones, 5 568 rechazos), las fichas del panel en otra contabilidad que el libro oficial (**−5 057,1 frente a −2 584,7 USDT**) y cuatro perfiles que son **una apuesta con cuatro tamaños** (T210). Pide perfil de composición y concentración por lado, marco, perfil, estrategia, apalancamiento y régimen; avisos con umbral en el código; comparación entre contabilidades publicada; e independencia efectiva. Describe, no corrige (T145 D). Ficha `PLAN/T219.md`.",
+   "state": "done",
+   "notes": "**HECHA 2026-12-15 (laptop; gate verde `gate-20261215-035553` con T203 ya fusionada, 5 217 pasan).** La composición ya se mide sola: cada auditoría trae §8 y cuatro líneas de consola (`COMPOSICIÓN`, `INDEPENDENCIA`, `CONTABILIDADES`, `AVISOS (T219)`) y el orquestador la repite cada día (`composicion_diaria`, 03:20 UTC → `python -m eim.analytics.audit --composicion` → `reports/audit/composicion_<fecha>.md`). Reparto y concentración (cuota del dominante, HHI por n y por riesgo, Δ desde la anterior) por lado, marco, perfil, estrategia, apalancamiento y régimen; riesgo vivo de las posiciones abiertas; avisos con umbral en código (`drift.py`: perfil ≥ 7 d sin abrir con ≥ 100 rechazos, un lado > 85 % en 7 d o ≥ 7 d ausente, riesgo vivo > 60 % en un marco o > 40 % en una estrategia; `accounts.py`: fichas > 50 USDT y > 1 % del capital frente al libro, `accounting` ≠ libro); independencia efectiva (`independence.py`). Primera lectura real: **4 avisos** — conservador 47 d sin abrir con 666 rechazos en 7 d, el 84 % del riesgo vivo en una idea (`ind_supertrend` 4h corta en tres perfiles, que da el aviso del marco y el de la estrategia), fichas −1 800 frente a libro −4 305 USDT (501 frente a 1 183 operaciones: cobertura; `accounting` cuadra al céntimo); 1 221 operaciones = 907 ideas = 602 decisiones = 67 apuestas direccionales, muestra efectiva ≈ 396. Describe, no corrige (T145 D); no toca `ExecParams.htf`, `vetoes.py`, `params_fingerprint`, el libro ni T31. Pruebas `tests/analytics/test_t219_composition.py` (14). **Antes:** **Abierta 2026-11-26 (fase 33, aprobada por el usuario).** T215 hizo que **el lado** se mida solo; falta el resto de la composición, que hoy puede apartarse del diseño durante semanas sin aviso: 652 de 726 cortas (89,8 %) con **15 días sin una sola larga** (lo detectó el usuario), conservador **plano desde el 2026-11-01** (7 operaciones, 5 568 rechazos), las fichas del panel en otra contabilidad que el libro oficial (**−5 057,1 frente a −2 584,7 USDT**) y cuatro perfiles que son **una apuesta con cuatro tamaños** (T210). Pide perfil de composición y concentración por lado, marco, perfil, estrategia, apalancamiento y régimen; avisos con umbral en el código; comparación entre contabilidades publicada; e independencia efectiva. Describe, no corrige (T145 D). Ficha `PLAN/T219.md`.",
    "effort": "bajo",
    "phase": 33
   },
@@ -3448,8 +3438,8 @@ window.EIM_STATUS = {
     "T218",
     "T219"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-26 (fase 33, aprobada por el usuario; es la tarea sustractiva de la fase).** **210 tareas** (166 ☑, 16 ◐, 28 ☐) y **199 líneas de BACKLOG**, y de las 10 oportunidades de la auditoría del 11-26 **4 van a vía `cerrada`** (7 de 13 con las de T215): el plan acumula más de lo que convierte en cambios. Pide estado para **cada** línea de BACKLOG (`→ Txx`, `caduca AAAA-MM-DD` o `archivada` en `PLAN/BACKLOG_ARCHIVO.md`), una comprobación que avise de las que queden sin estado, un **tope de tareas ◐ simultáneas** (propuesta 8) en `PLAN/CONDICIONANTES.md` vigilado por `continuity check`, y nombrar qué líneas absorben T217 (cola y gate), T216/T218 (medición y cifras) y T219 (composición). No se poda historia. Ficha `PLAN/T220.md`.",
+   "state": "done",
+   "notes": "**Hecha 2026-12-15 (laptop): ninguna línea de BACKLOG sin estado, y se comprueba.** De 259 líneas, 91 van a una tarea (47 con alguna abierta), 98 tienen fecha y lo que las reabriría, y 70 pasan enteras a `PLAN/BACKLOG_ARCHIVO.md` con su motivo. `python -m eim.continuity backlog [--task Txx]` (`v2/eim/continuity/backlog.py`) falla si una no tiene estado y lista las vencidas; `build_roadmap.py`, la hoja de ruta y `continuity check` dan el mismo recuento. Tope de 8 ◐ y regla del diagnóstico en `PLAN/CONDICIONANTES.md`: hoy hay 10 y avisa. Las nueve que tocaban T134, T137, T139 P1, T145 o T160 se resolvieron por decisión delegada del usuario: cinco archivadas y cuatro vivas con su disparador. Gate `gate-20261215-135941` verde (5 237 pasan). Antes: **Abierta 2026-11-26 (fase 33, aprobada por el usuario; es la tarea sustractiva de la fase).** **210 tareas** (166 ☑, 16 ◐, 28 ☐) y **199 líneas de BACKLOG**, y de las 10 oportunidades de la auditoría del 11-26 **4 van a vía `cerrada`** (7 de 13 con las de T215): el plan acumula más de lo que convierte en cambios. Pide estado para **cada** línea de BACKLOG (`→ Txx`, `caduca AAAA-MM-DD` o `archivada` en `PLAN/BACKLOG_ARCHIVO.md`), una comprobación que avise de las que queden sin estado, un **tope de tareas ◐ simultáneas** (propuesta 8) en `PLAN/CONDICIONANTES.md` vigilado por `continuity check`, y nombrar qué líneas absorben T217 (cola y gate), T216/T218 (medición y cifras) y T219 (composición). No se poda historia. Ficha `PLAN/T220.md`.",
    "effort": "medio",
    "phase": 33
   },
@@ -3555,30 +3545,11 @@ window.EIM_STATUS = {
     "T150",
     "T209"
    ],
-   "state": "progress",
-   "notes": "**◆ del usuario 2026-11-30: opción A. Código, pruebas y gate hechos (pytest: 4868 pasadas, 37 omitidas, 0 fallos); falta encender el interruptor en `juanpablo-cpu` y verificar en vivo.** `microstructure` y `liquidations` miden ya el **tiempo** reciente sin datos o en hueco, igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo (`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas conectadas (`metrics.coverage`, media de las tres; la vieja queda en `coverage_bars`). Los umbrales y la regla de riesgo no cambian; degradado sigue partiendo por la mitad la confianza de `microstructure` (declarado). Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo; `eim/data/data_gaps.py`: los de `micro._read_gaps` y, por bolsa, del fallo a la marca de vida siguiente o silencios de marcas > 90 s); sin ellos decide la regla de siempre (`degraded_rule`/`coverage_rule` = `velas`). Medida pura en `eim/agents/data_time.py`; pruebas de invariancia `v2/tests/agents/test_t228_gap_time.py` (segundos y un corte de 15 min: mismo estado en 1h y 4h; un corte de 36 % de 7 días o de 8 h de 24 degrada en los dos) y `test_t228_risk.py` (dos degradaciones reales siguen vetando). Distorsión conocida en `distortions.py` (desde el despliegue de T209, sin cerrar), `docs/RUNBOOK.md` §7, `docs/OPERACION.md` §2 y catálogo al día. **Falta (en `juanpablo-cpu`):** `v2\\scripts\\t228_interruptor.ps1` (enciende `EIM_MICRO_IGNORE_LIQ_GAPS=1`, reinicia la operación en papel, estado antes/después y recuento retro de 30 días con `scripts/t228_recuento.py`), luego `-SoloComprobar` tras el siguiente cierre de 4h; con eso se anota el recuento en `PLAN/notas/T228_veto_4h.md` §8, se pone `t1` a la distorsión y se cierra. Ver `PLAN/T228.md`.",
+   "state": "done",
+   "notes": "**HECHA 2026-11-30: verificada en vivo en `juanpablo-cpu`.** Interruptor `EIM_MICRO_IGNORE_LIQ_GAPS=1` encendido: ya llegaba a los servicios desde el arranque del 29-nov 19:14 UTC (puesto sin registro tras el diagnóstico), y se repitieron a mano los pasos de `t228_interruptor.ps1` (15:57:50 UTC). La medida en tiempo está en la API desde las 15:44:29 UTC (#402). En el cierre de 4h de las 16:00 los dos agentes salen `ok` con la regla «tiempo» (micro: 0,17 % de 7 días sin datos, `incomplete_fraction` 0,340; `liquidations`: cobertura 0,933), y el plan de 4h no se vetó por datos, ni a las 16:00 ni a las 20:00 (sí por R:R y por la operación abierta; `/v2/risk/decisions`). Recuento retro de 30 días (nota §8): pasan el filtro de datos 178 de 180 cierres de 4h (11 con la regla vieja) y 703 de 720 de 1h (575). Lo que sigue degradado son caídas reales de los recolectores (1–2, 3, 10 y 18-nov). Distorsión cerrada en `distortions.py` (`t1` = 15:44:29 UTC). Dos límites a BACKLOG T228: la micro no ve las caídas sin tramo, y `liquidations` no ve una caída mientras dura. Gate verde al quinto intento, sobre el árbol fusionado con `main`: 5 000 pasadas, 13 omitidas, 0 fallos (`20261201-144410-gate-t228-cierre-4-089a`). — Historia: **◆ del usuario 2026-11-30: opción A. Código, pruebas y gate hechos (pytest: 4868 pasadas, 37 omitidas, 0 fallos).** `microstructure` y `liquidations` miden ya el **tiempo** reciente sin datos o en hueco, igual en todos los marcos: más del 30 % de los últimos 7 días sin flujo (`metrics.missing_time_fraction`) o menos del 80 % de las últimas 24 h con las bolsas conectadas (`metrics.coverage`, media de las tres; la vieja queda en `coverage_bars`). Los umbrales y la regla de riesgo no cambian; degradado sigue partiendo por la mitad la confianza de `microstructure` (declarado). Los tramos llegan en `MarketSnapshot.data_gaps` (aditivo; `eim/data/data_gaps.py`: los de `micro._read_gaps` y, por bolsa, del fallo a la marca de vida siguiente o silencios de marcas > 90 s); sin ellos decide la regla de siempre (`degraded_rule`/`coverage_rule` = `velas`). Medida pura en `eim/agents/data_time.py`; pruebas de invariancia `v2/tests/agents/test_t228_gap_time.py` (segundos y un corte de 15 min: mismo estado en 1h y 4h; un corte de 36 % de 7 días o de 8 h de 24 degrada en los dos) y `test_t228_risk.py` (dos degradaciones reales siguen vetando). Distorsión conocida en `distortions.py` (desde el despliegue de T209, sin cerrar), `docs/RUNBOOK.md` §7, `docs/OPERACION.md` §2 y catálogo al día. Ver `PLAN/T228.md` y `PLAN/notas/T228_veto_4h.md` §8–§9.",
    "effort": "medio",
    "phase": 7,
-   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que",
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Traer main y correr v2\\scripts\\t228_interruptor.ps1: enciende EIM_MICRO_IGNORE_LIQ_GAPS=1 (pide tu sí), reinicia la operación en papel, muestra el estado antes y después y hace el recuento retro de 30 días. Tras el siguiente cierre de 4h, -SoloComprobar. Pasar _t228_cpu.txt y _t228_comprobar.txt a Claude para cerrar T228",
-     "when": "ya"
-    }
-   ],
-   "track": {
-    "start": "2026-11-30T15:00Z",
-    "end": null,
-    "milestone": "interruptor encendido y primer plan de 4h sin veto por datos",
-    "progress": "◆ «A» (2026-11-30) · código, pruebas y gate hechos · interruptor sin encender",
-    "requires": [
-     "PC encendido",
-     "API en marcha"
-    ],
-    "machine": "juanpablo-cpu",
-    "needs": "Correr v2\\scripts\\t228_interruptor.ps1 y, tras el siguiente cierre de 4h, -SoloComprobar"
-   }
+   "goal": "Que con la misma captura, `microstructure` y `liquidations` digan lo mismo en 4h que en 1h, y que"
   },
   {
    "id": "T229",
@@ -3603,6 +3574,51 @@ window.EIM_STATUS = {
    "notes": "**Hecha 2026-11-30 (◆ delegada por el usuario), en `main` desde el #400 y en vivo desde las 15:21 UTC.** Permiso `lista` y `eim/video/versions/watchlist_v3.json`, igual a v2 salvo ese permiso en los 4 canales. Servicio de video relanzado con el código nuevo y sin la variable de marcador: `ok`, 4/4 canales, v3, clave del archivo y **37 pendientes**, que llenan las 4 h de cómputo de hoy. Gate `gate-t230`: 4 878 pasan, 13 saltadas. Detalle en `PLAN/T230.md`.",
    "effort": "bajo",
    "phase": 14
+  },
+  {
+   "id": "T231",
+   "title": "El mapa dice la verdad de la biblioteca: fuente fija, consulta pausada y flecha de origen",
+   "deps": [
+    "T52",
+    "T53",
+    "T55",
+    "T75",
+    "T174"
+   ],
+   "state": "done",
+   "notes": "**Hecha 2026-12-09: gate verde, `npm run build` sin errores y comprobada en vivo en la portátil, ya desde `D:\\16.0 - TRADING BOT`.** Interruptor `library_llm` (`switches.py`) y `switch` en `library.query`: sale «Pausada» con la variable que la enciende; `POST /v2/library/ask` emite un evento por consulta sin la pregunta ni texto de los libros (`api/library.py`, `_record`). Sonda de almacenes fijos `eim/observability/store_probes.py` (fichas que cargan, archivos, última modificación; caché 60 s) → campo `fixed` en `/v2/obs/components`: «Biblioteca de trading» sale «Al día · Fuente fija» o «Error» si las fichas no cargan, nunca «En espera». Flecha de origen (`Flow.origin`, `catalog.origin_edges()`): `library.cards → literature` va rotulada «origen de las reglas», punteada y fuera de `unseen`. UI en `obs_{types,detail,graph,legend}.ts` + `obs.css`. Pruebas `tests/observability/test_t231_library_map.py` (7). Gate: ruff verde; pytest con un solo fallo (`tests/paper/asym/test_phase2.py::test_adopted_maker_converts_only_later_ideas`) que no venía del código: la caché de pytest (`v2/tests/**/__pycache__`) guardaba la ruta de antes del traslado al disco externo e `inspect.getsource` no encontraba el archivo; borrada la caché, la repetición (`tests/paper/asym/test_phase2.py` y `tests/observability`) pasa: rc 0. En vivo (`/v2/obs/components` y `/v2/obs/graph`, API reiniciada a las 16:54 UTC desde el venv de `D:`): «Consulta a la biblioteca» Pausada con su motivo, «Biblioteca de trading» «Fuente fija: 138 fichas en 8 archivos, cargan bien» y la flecha `library.cards → agent.literature` con `origin`, fuera de los desvíos. La captura del panel la sustituye esa lectura de la API (la sesión no veía la pantalla). Ficha `PLAN/T231.md`",
+   "effort": "bajo",
+   "phase": 11
+  },
+  {
+   "id": "T232",
+   "title": "La biblioteca aprende sola: trazas automáticas, re-medición periódica y más muestra",
+   "deps": [
+    "T54",
+    "T155",
+    "T205",
+    "T216",
+    "T218",
+    "T170"
+   ],
+   "state": "done",
+   "notes": "**Cerrada 2026-12-09: gate verde por la cola en la portátil (ruff, pytest rc 0 en 2 372 s sin pausas), `npm run build` sin errores y las tres tareas en vivo en verde.** Pre-registro `PLAN/notas/T232_preregistro.md` (`0ec3a64`, anterior a todo cálculo; anexos `0acd48b`: M2 con bootstrap-t porque el IC t **no pasaba su nulidad**, 4,25 % con nivel 1,67 %). `eim/library/learn/` + gancho `eim/api/library_learn.py`: trazas diarias 00:20 UTC, re-medición cada lunes 02:00 (`reports/literature/aprende_<fecha>`, línea en la auditoría), investigación mensual sin `--full` (hipótesis en `data/`); filas `lib_trazas`, `lib_remedicion`, `lib_investigacion` en `orch_registry`; `library.learning` en el mapa; `GET /v2/library/digital/learning/{loop,remeasure}`. Nulidades `t232_respaldo_contra` 1,5 %, `t232_regla_neta` 0 %, `t232_ajuste_escenarios` 0 %. En vivo (portátil, desde 18:04 UTC): 1 156 trazas; 1.ª mirada de M2 `lit_envolvente@1h` n 38, −0,179 R, IC [−0,738; +0,635] → sin evidencia; M3 34 pronósticos sin solape, SIN EVIDENCIA; M1 sin contradichas (BACKLOG T232 (1)). Ninguna ◆ de medida, así que ninguna cifra nueva para el inventario. ◆ del punto 7: **C** (las reglas no van a la cantera; B solo si M2 levanta una ◆ positiva), `PLAN/notas/T232_cantera_estudio.md`. 22 pruebas en `tests/library/digital/test_t232_learn.py`. Ficha `PLAN/T232.md`",
+   "effort": "alto",
+   "phase": 11
   }
- ]
+ ],
+ "backlog": {
+  "task": 92,
+  "expires": {
+   "2027-01-13": 1,
+   "2027-01-31": 6,
+   "2027-02-28": 21,
+   "2027-03-31": 44,
+   "2027-05-18": 5,
+   "2027-06-30": 22,
+   "2027-08-05": 1
+  },
+  "untagged": 0,
+  "archived": 70
+ }
 };

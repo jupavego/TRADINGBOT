@@ -21,6 +21,7 @@ import duckdb
 from eim.data.backup_dbs import sha256 as _sha256
 from eim.data.backup_dbs import sql_path as _sql_path
 from eim.data.share_spec import DB_ORDER, FORMAT, PART_BYTES, SCHEMA_VERSION, specs_of
+from eim.operation.nowindow import flags as no_window_flags
 
 PKG = Path(__file__).resolve().parents[1]
 
@@ -37,7 +38,7 @@ class Snapshotter(Protocol):
 def git_commit() -> str | None:
     try:
         out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=PKG, capture_output=True,
-                             text=True, timeout=5)
+                             text=True, timeout=5, creationflags=no_window_flags())
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip() or None if out.returncode == 0 else None

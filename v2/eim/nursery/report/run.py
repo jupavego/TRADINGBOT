@@ -4,7 +4,7 @@
 `reports/nursery/cantera_<fecha>.{md,json}`, el resumen `latest.json` para la auditoría (T159) y,
 **solo cuando ya hubo alguna revisión**, los hechos de aprendizaje en la biblioteca (registro de
 solo adición, idempotente por clave). Con `--backlog` añade a `PLAN/BACKLOG.md` las líneas de
-mejora de agentes que aún no estén.
+mejora de agentes que aún no estén, ya con su estado (T220).
 """
 
 from __future__ import annotations
@@ -12,15 +12,17 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from eim.continuity.backlog import ARCHIVE, EXPIRES, REOPENS
 from eim.nursery.ladder import BAJA, GUARDERIA, Standing, review_times
 from eim.nursery.prospect import load_dossiers
 from eim.nursery.report import feedback, measures, render
 from eim.nursery.report.rows import Snapshot, account_data, standings
 
 MARK = "<!-- T172 cantera -->"
+BACKLOG_DAYS = 90       # lo que espera una mejora de agente antes de caducar
 
 
 def literature_of(dossiers: Mapping[str, dict] | None = None) -> dict[str, list[dict]]:
@@ -131,13 +133,17 @@ def _median(xs: list[float]) -> float | None:
 
 
 def append_backlog(path: Path, lines: Sequence[str], date: str) -> int:
-    """Añade a BACKLOG las líneas de mejora que aún no estén (una por prospecto dado de baja)."""
-    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    """Añade a BACKLOG las líneas de mejora que aún no estén (una por prospecto dado de baja), ni
+    aquí ni en su archivo. Nacen con su estado: caducan si no se decide antes."""
+    text = "".join(f.read_text(encoding="utf-8")
+                   for f in (path, path.with_name(ARCHIVE)) if f.exists())
+    until = (datetime.fromisoformat(date) + timedelta(days=BACKLOG_DAYS)).date()
+    state = f"[{EXPIRES} {until} · {REOPENS} decidas (◆) una versión nueva del agente]"
     new = []
     for ln in lines:
         m = re.search(r"el prospecto `([^`]+)`", ln)
         if m and f"el prospecto `{m.group(1)}`" not in text:
-            new.append(ln)
+            new.append(f"- {state} {ln.removeprefix('- ')}")
     if new:
         with path.open("a", encoding="utf-8") as fh:
             fh.write(f"\n{MARK} informe de la cantera del {date}\n" + "\n".join(new) + "\n")

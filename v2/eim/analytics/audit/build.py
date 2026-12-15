@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import statistics
 
-from eim.analytics.audit import kpis, levers, nullity
+from eim.analytics.audit import drift, kpis, levers, nullity, utility
 from eim.analytics.audit import sides as sides_mod
 
 
@@ -63,13 +63,26 @@ def gate_signs(candles: dict) -> list[dict]:
     return sides_mod.gate_signs(candles, htf_map, bars)
 
 
+def composition(rows: list[dict], now_ms: int, generated_at: str, icc: float | None = None,
+                view: dict | None = None, rejections: dict | None = None,
+                prev: dict | None = None, symbol: str = "BTCUSDT") -> dict:
+    """T219: el bloque de composición sobre el universo oficial, con las puertas vigentes."""
+    from eim.paper.params import ExecParams
+
+    return drift.block(kpis.official(rows), now_ms, generated_at, view=view,
+                       rejections=rejections, prev=prev, icc=icc, htf_map=ExecParams().htf,
+                       symbol=symbol)
+
+
 def build(rows: list[dict], now_ms: int, generated_at: str, *,
           variant_rows: dict[str, list[dict]] | None = None,
           funding: dict[str, float | None] | None = None, hft: dict | None = None,
           calibration: dict | None = None, calibration_4h: dict | None = None,
           prev: dict | None = None, nursery: dict | None = None,
           gates: list[dict] | None = None, candles: dict | None = None,
-          symbol: str = "BTCUSDT", nulls: dict | None = None) -> dict:
+          symbol: str = "BTCUSDT", nulls: dict | None = None,
+          literature: dict | None = None, view: dict | None = None,
+          rejections: dict | None = None, prev_composition: dict | None = None) -> dict:
     book = kpis.book_kpis(rows, now_ms)
     var = {name: variant_block(rows, vr) for name, vr in (variant_rows or {}).items()}
     calibration = {k: v for k, v in (calibration or {}).items() if k != "curve"}
@@ -86,6 +99,12 @@ def build(rows: list[dict], now_ms: int, generated_at: str, *,
              "calibration": calibration, "calibration_4h": cal4,
              "gates": gates or [],          # T212: puerta del marco mayor por marco
              "sides": {"contrast": contrast, "gate_signs": signs},   # T215
-             "opportunities": opps, "triggers": trig, "nursery": nursery or {}, "nulls": nul}
+             "opportunities": opps, "triggers": trig, "nursery": nursery or {}, "nulls": nul,
+             "literature": literature or {},       # T232: la línea de la biblioteca
+             # T219: la composición del libro, sus avisos, las contabilidades y la independencia
+             "composition": composition(rows, now_ms, generated_at, book.get("icc"), view,
+                                        rejections, prev_composition
+                                        or (prev or {}).get("composition"), symbol)}
     audit["deltas"] = levers.deltas(audit, prev)
+    utility.annotate_deltas(audit["deltas"], book, (prev or {}).get("book"))   # T210: su dmd
     return audit

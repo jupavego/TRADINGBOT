@@ -13,6 +13,7 @@ Comandos desde `v2/`. `API=http://127.0.0.1:8000`. Todo POST lleva `X-EIM-Confir
 | Kill-switch activado solo | `kill_switch` (crítica) | §4 |
 | Base dañada o borrada | API no arranca, error DuckDB | §5 |
 | El proceso muere o se cuelga | `proceso_reiniciado` en el registro | §6 |
+| La API muere en bucle a los segundos de arrancar, sin traza | `proceso_reiniciado` con código `3221226505` | §22 |
 | Agentes degradados / plan vetado | `agentes_degradados`, vetos en «Plan» | §7 |
 | Copia diaria fallida | `copia_seguridad` | §8 |
 | Tablero de líderes viejo / `smart_money` sin datos | «Tablero viejo» en «Líderes», aviso «Líderes: servicio reiniciado» | §10 |
@@ -23,6 +24,7 @@ Comandos desde `v2/`. `API=http://127.0.0.1:8000`. Todo POST lleva `X-EIM-Confir
 | Carril HFT bloqueado, «cancelar todo», kill-switch HFT o 418 | `execution.hft` en el Observatorio (`bloqueo`, `cancelar_todo`, `cierre`, `kill`) | §15 |
 | La interfaz no carga, pero la operación sigue con latido | icono «EIM sin puerto», `puerto sin escuchar` en `proceso_reiniciado`, «la API NO escucha» en `continuity check` | §16 |
 | Una esfera sin datos / degradada, un recolector apagado, la unidad de datos desconectada, un servicio que corre desde otra carpeta | etiqueta de la esfera, `en_pausa` / `reanudado` en `micro*/logs`, `AVISO: … corre desde` | §19 |
+| Se abre sola una pestaña negra de PowerShell (Windows Terminal) cada cierto tiempo | ninguna: es una tarea programada visible | §21 |
 
 Dónde mirar: pestaña «Operación» de la UI · `GET $API/v2/operation` · registro
 `data/operation/logs/op-AAAA-MM-DD.jsonl` · tabla `op_alerts`.
@@ -145,6 +147,12 @@ se detiene por esto.
 del aviso; casi siempre `leaders.duckdb` con el servicio de líderes colgado (no entregó la
 instantánea) → §10, y luego `python -m eim.data.backup create` (salida 0 = completa). La retención
 nunca borra la última copia completa por culpa de las incompletas.
+**La copia no termina, o la API va a tirones mientras copia** (2026-12-11): mira en este orden
+(1) el tamaño de las bases en `backups/eim_*/manifest.json` de varios días: si crecen decenas de MB al
+día, qué tabla es (`dbs.<base>.tables`); (2) si hay otra copia a la vez (`backups/pre-import_*` a medio
+escribir); (3) la carga del disco: la API hereda de la tarea programada E/S baja, y con otro programa
+usando D: lee ≈ 10 veces más despacio (medido: 1,5 MB/s frente a 12–23). Cada reinicio tira la copia
+en curso (`.eim_….partial`) y la siguiente empieza de cero.
 
 ## 9. Sospecha de clave comprometida (testnet)
 Revocar la clave en la testnet, crear otra (solo futuros, sin retiro, con restricción de IP),
@@ -542,3 +550,32 @@ Síntoma: aviso «Cripto: sin datos / con datos obsoletos», «Escáner global: 
 6. **El aviso no se resuelve aunque todo está bien:** las condiciones activas viven en `data/scanner/health.json` (`alerts_active`); la siguiente revisión sana emite el «Resuelta». Borrar el archivo solo hace que la próxima revisión vuelva a avisar de lo que siga mal.
 
 Nada de esto toca T31, el bróker simulado ni la API: el escáner solo lee datos.
+
+## 21. Pestañas negras de PowerShell que se abren solas (2026-12-09)
+
+Con Windows Terminal como consola predeterminada (Windows 11), una tarea programada que lanza `powershell.exe -WindowStyle Hidden` abre una pestaña negra que no se oculta: el `-WindowStyle Hidden` llega cuando Terminal ya tiene la ventana. Pasaba con el vigilante (cada 5 min), los colectores de Deribit (cada hora) y las demás tareas «EIM - …».
+
+- **Arreglo:** las tareas se lanzan con `wscript.exe //B //Nologo v2\scripts\eim_oculto.vbs /esperar "<script>.ps1" …`. wscript no tiene consola y crea el PowerShell ya oculto; con `/esperar` el Programador de tareas sigue viendo duración, resultado, «no iniciar otra instancia» y límite de tiempo. Los instaladores ya registran así las tareas nuevas.
+- **Tareas ya registradas:** `powershell -ExecutionPolicy Bypass -File v2\scripts\ocultar_ventanas_tareas.ps1` (con `-Simular` para ver antes qué cambiaría). Solo cambia la acción; disparadores, ajustes y usuario se quedan. Corrige además rutas que apunten a una ubicación vieja de la carpeta. Registro en `data/operation/logs/ocultar_ventanas.log`. Hay que correrlo una vez en cada equipo.
+- **Ventanas que se abren y se cierran en un instante (segunda causa):** un proceso sin consola (`pythonw`, como la pasada del orquestador que lanza el icono cada 5 min, o uno lanzado con `DETACHED_PROCESS`) que lanza `git`, `python` o `powershell` le hace abrir a cada uno su propia ventana. Todo el código que lanza procesos usa `eim/operation/nowindow.py` (`creationflags=no_window_flags()`): `CREATE_NO_WINDOW` cuando el proceso no tiene consola y 0 cuando la tiene, así que en una terminal se sigue viendo la salida. Todo lanzamiento nuevo de procesos debe usarlo y, si no captura la salida del hijo, pasarle `stdout=sys.__stdout__`: con `CREATE_NO_WINDOW` y sin eso, lo que el hijo imprime se pierde (le pasó a `priority run`).
+- **No cerrar la pestaña si aparece:** cerrarla mata la pasada en curso de esa tarea (vigilante, colector…). Si sigue saliendo alguna después del arreglo, mira en el Programador de tareas cuál conserva `powershell.exe` como programa.
+
+## 22. La API muere en bucle con código 3221226505 (2026-12-10)
+`3221226505` es `0xC0000409`: un aborto nativo. No deja traza de Python ni lo ve `faulthandler`; el
+módulo culpable sale en el Visor de eventos (Aplicación, «Application Error»). Si es
+`_duckdb…pyd`, hay dos causas conocidas:
+
+- **Índice de `obs.duckdb` dañado** (2026-12-10). Señal previa en `vigilante.err.log`: «Failed to
+  delete all rows from index». Se repara **solo** en el arranque siguiente al FATAL, o al cuarto
+  si tres pasadas seguidas del indexador mueren a medias; lo dice el registro con «observatorio:
+  obs.duckdb con el índice dañado: rehecha». A mano, con la API parada:
+  `python -m eim.observability.repair data/obs/obs.duckdb`. No se pierde ninguna fila y la dañada
+  queda al lado como `obs.duckdb.corrupto-<sello>` (bórrala cuando ya no la quieras: pesa 1–2 GB).
+- **Un parquet truncado** tras un apagón (2026-11-19, 2026-12-07): aparta el `part-*.parquet` sin
+  pie `PAR1` renombrándolo a `corrupto-…`.
+
+## 23. «compartir: … .lock: File exists» (2026-12-10)
+La experiencia compartida falla en cada intento porque un `git` cortado a medias (apagón, plazo
+agotado) dejó su candado dentro de `data/share_repo/…/.git/`. Se quita **solo** en el siguiente
+intento en cuanto tiene más de 15 min (`LOCK_STALE_S`). A mano, sin ningún `git.exe` en marcha:
+borra ese `.lock` (solo el archivo que nombra el error).

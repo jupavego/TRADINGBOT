@@ -44,8 +44,8 @@ if ($Quitar) {
 if ($Instalar) {
   # 02:10 UTC: despues de la copia diaria (00:00) y del informe de la cantera (01:30).
   $utc = [DateTime]::SpecifyKind([DateTime]"2026-11-24T02:10:00", [DateTimeKind]::Utc)
-  $accion = New-ScheduledTaskAction -Execute "powershell.exe" -WorkingDirectory $v2 -Argument (
-    "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`"")
+  $accion = New-ScheduledTaskAction -Execute "wscript.exe" -WorkingDirectory $v2 -Argument (
+    "//B //Nologo `"$(Join-Path $PSScriptRoot 'eim_oculto.vbs')`" /esperar `"$PSCommandPath`"")
   $cuando = New-ScheduledTaskTrigger -Daily -At $utc.ToLocalTime()
   $ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries

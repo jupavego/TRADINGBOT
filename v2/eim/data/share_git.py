@@ -20,6 +20,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from eim.operation.nowindow import flags as no_window_flags
+
 PREFIX = "machine/"
 MAX_FILE = 90 * 1024 * 1024
 IGNORE = ".*.partial/\n_*/\n"
@@ -45,7 +47,8 @@ class GitTransport:
                "-c", "core.longpaths=true", *args]     # T117: Windows corta en 260 caracteres
         try:
             out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env,
-                                 timeout=self.timeout, encoding="utf-8", errors="replace")
+                                 timeout=self.timeout, encoding="utf-8", errors="replace",
+                                 creationflags=no_window_flags())
         except (OSError, subprocess.SubprocessError) as exc:
             raise GitError(f"git {args[0]}: {exc}") from exc
         if check and out.returncode != 0:
@@ -76,6 +79,18 @@ class GitTransport:
         finally:
             path.unlink(missing_ok=True)
 
+    @staticmethod
+    def _drop_stale_locks(repo: Path) -> None:
+        """Quita los `.lock` que dejó un git cortado a medias (apagón, plazo agotado): con uno ahí,
+        todo lo siguiente falla con «File exists» y la carpeta no vuelve a sincronizar sola (2
+        días, 2026-12-08). Estos clones solo los toca EIM, bajo `lock()`, y ninguna orden suya
+        dura más que `timeout`: uno de más de `LOCK_STALE_S` no es de nadie."""
+        git = repo / ".git"
+        for p in (*git.glob("*.lock"), *(git / "refs").rglob("*.lock")):
+            with contextlib.suppress(OSError):
+                if time.time() - p.stat().st_mtime > LOCK_STALE_S:
+                    p.unlink()
+
     def remote_heads(self) -> dict[str, str]:
         """{máquina: sha} de las ramas `machine/*` del repo remoto."""
         out = self._git(None, "ls-remote", "--heads", self.url, PREFIX + "*")
@@ -88,6 +103,7 @@ class GitTransport:
     # --- ciclo ---------------------------------------------------------------------------
     def _ensure_own(self, heads: dict[str, str]) -> None:
         if (self.own / ".git").exists():
+            self._drop_stale_locks(self.own)
             return
         self.own.mkdir(parents=True, exist_ok=True)
         self._git(self.own, "init", "-q")
@@ -115,6 +131,7 @@ class GitTransport:
                 if m == self.machine:
                     continue
                 d = self.view / m
+                self._drop_stale_locks(d)
                 if not (d / ".git").exists():
                     self._git(None, "clone", "-q", "--depth", "1", "--branch", PREFIX + m,
                               self.url, str(d))
@@ -151,7 +168,7 @@ class GitTransport:
 
 def available() -> bool:
     try:
-        return subprocess.run(["git", "--version"], capture_output=True, timeout=10
-                              ).returncode == 0
+        return subprocess.run(["git", "--version"], capture_output=True, timeout=10,
+                              creationflags=no_window_flags()).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False

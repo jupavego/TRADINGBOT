@@ -72,7 +72,7 @@ class Operation:
         self.extra_dbs = extra_dbs or {}   # otras bases abiertas que entran en la copia (T73)
         self._step_lock = threading.RLock()
         self._compact_at = 0
-        self._backup_retry_at = 0          # tras un fallo, reintento espaciado (BACKUP_RETRY_MS)
+        self._backup_retry_at = 0     # fallo o incompleta: reintento espaciado (BACKUP_RETRY_MS)
         self.backup_in_thread = backup_in_thread
         self._backup_lock = threading.Lock()                 # una copia a la vez
         self._backup_thread: threading.Thread | None = None
@@ -211,11 +211,11 @@ class Operation:
             self.log.write("micro_compactada", "warn", error=f"{type(e).__name__}: {e}")
 
     def backup_if_due(self, now: int) -> None:
-        """Copia de seguridad diaria (UTC). Un fallo alerta (una vez) y se reintenta cada
-        `BACKUP_RETRY_MS` (no en cada ciclo); una copia con bases ausentes alerta y no se repite
-        ese día. Nunca detiene la operación: con `backup_in_thread` (en vivo) corre en un hilo y
-        el ciclo solo espera el tramo de `reports.duckdb` + estado (T115); el resultado se
-        publica en el ciclo siguiente (las alertas no se tocan desde otro hilo)."""
+        """Copia de seguridad diaria (UTC). Un fallo o una copia con bases ausentes alerta (una
+        vez) y se reintenta cada `BACKUP_RETRY_MS` (no en cada ciclo): solo una completa es la
+        del día (2026-12-14). Nunca detiene la operación: con `backup_in_thread` (en vivo) corre
+        en un hilo y el ciclo solo espera el tramo de `reports.duckdb` + estado (T115); el
+        resultado se publica en el ciclo siguiente (las alertas no se tocan desde otro hilo)."""
         running = self._backup_thread is not None and self._backup_thread.is_alive()
         if not running and self._backup_done is not None:     # el hilo ya terminó de escribir
             done, self._backup_done = self._backup_done, None
@@ -247,12 +247,12 @@ class Operation:
         hooks_service.service_event("operation.backup", "copia diaria hecha")
         if not s["absent"]:
             return "Copia de seguridad", ""             # resuelve un fallo o una incompleta
+        self._backup_retry_at = now + BACKUP_RETRY_MS   # incompleta: no es la del día, se repite
         return "Copia de seguridad incompleta", "; ".join(
             f"{k}: {v}" for k, v in s["absent"].items())
 
     def _publish_backup(self, now: int, title: str, err: str) -> None:
-        self.alerts.update(now, [Condition("copia_seguridad", BACKUP, bool(err), WARN, title,
-                                           err)])
+        self.alerts.update(now, [Condition("copia_seguridad", BACKUP, bool(err), WARN, title, err)])
 
     def backup_now(self, with_market: bool = False, clock: Callable[[], float] = time.time):
         """Copia a demanda o diaria, una a la vez. `reports.duckdb` y el estado del servicio se
@@ -274,6 +274,10 @@ class Supervisor:
     async def run(self, max_cycles: int | None = None) -> None:
         op, st = self.op, self.op.status
         st["state"] = "operando"
+        try:    # 2026-12-14: latido al empezar; un arranque lento no gasta el plazo del 1.er ciclo
+            op.heartbeat()
+        except Exception as e:  # noqa: BLE001 - el bucle no debe morir
+            hooks_service.service_error("operation.supervisor", e, mode=op.desk.mode)
         n = 0
         while max_cycles is None or n < max_cycles:
             n += 1

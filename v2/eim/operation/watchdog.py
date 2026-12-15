@@ -23,6 +23,7 @@ from typing import IO
 from eim.observability import hooks_service
 from eim.operation.alerts import CRITICAL, SERVICE, Alert
 from eim.operation.notify import JsonLog, WindowsToast
+from eim.operation.nowindow import flags as no_window_flags
 from eim.operation.origin import stamp
 from eim.operation.port_watch import GRACE_S, LOST_S, PortWatch, Probe
 
@@ -136,7 +137,8 @@ def spawn_with_tail(cmd: list[str], env: dict[str, str], keep: int = 30,
     """
     proc = subprocess.Popen(cmd, env=env,  # noqa: S603
                             stdout=subprocess.PIPE if stamp_stdout else None,
-                            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+                            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+                            creationflags=no_window_flags())
     proc.tail = deque(maxlen=keep)  # type: ignore[attr-defined]
     threading.Thread(target=_pump, args=(proc.stderr, "stderr", proc.tail),  # type: ignore[attr-defined]
                      daemon=True).start()

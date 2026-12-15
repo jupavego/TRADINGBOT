@@ -5,11 +5,15 @@ hora. Lee el libro fijo y la vista de la mesa principal, compara cada operación
 habría dejado con cada regla del pre-registro `t187_asimetria_v1` y guarda la revisión en
 `data/paper/asym/reviews.jsonl`. **Solo decide en las tres fechas fijas** (con los datos
 anteriores a cada una, una sola vez por fecha, en `looks.json`); el primer veredicto queda en
-`verdicts.json` y no se revisa. Lo de costo y riesgo que PASA entra solo en `adopted.json`, que la
-mesa principal aplica desde su instante (`EIM_ASYM_ADOPT=0` lo impide). Late en el mapa como
-`paper.asymmetry`.
+`verdicts.json` y no se revisa. **Lo que PASA solo se avisa** (`por_decidir`): lo adopta el usuario,
+porque la medida que decide no pasa su nulidad (T216, ◆ 2026-12-11). Con `EIM_ASYM_ADOPT=1` lo de
+costo y riesgo entra solo en `adopted.json`, que la mesa principal aplica desde su instante. Late
+en el mapa como `paper.asymmetry`.
 
-No cambia nada de la corrida de T31: mide en sombra, y lo que adopta solo vale para decisiones
+Al lado de cada cifra va la **sensibilidad declarada** «solo la portátil» (`asym.sensitivity`,
+enmienda de T196): se publica y queda escrita en cada mirada, pero no decide.
+
+No cambia nada de la corrida de T31: mide en sombra, y lo que se adopta solo vale para decisiones
 posteriores al cierre de T31.
 """
 
@@ -25,8 +29,10 @@ from pathlib import Path
 
 from fastapi import APIRouter, Query
 
-from eim.paper import ledger, universe
-from eim.paper.asym import adoption
+from eim.data.machine import machine_id
+from eim.operation.orchestrator import role_of
+from eim.paper import ledger, provenance, universe
+from eim.paper.asym import adoption, sensitivity
 from eim.paper.asym import prereg as P
 from eim.paper.asym.loss_side import Pair, capped_loss, capped_weight, measured, one_bet
 from eim.paper.asym.maker_live import (
@@ -71,10 +77,11 @@ def _usd(ps: list[Pair]) -> dict:
 
 
 class AsymWatch:
-    def __init__(self, desk, data_dir: Path, *, adopt: bool = True,
+    def __init__(self, desk, data_dir: Path, *, adopt: bool = False,
                  profiles: tuple[ProfileParams, ...] = PROFILES,
-                 clock: Callable[[], int] = _now) -> None:
+                 clock: Callable[[], int] = _now, role: str | None = None) -> None:
         self.desk, self.adopt_on, self.clock = desk, adopt, clock
+        self.role = role or role_of(machine_id(data_dir))
         self.by_id = {p.id: p for p in profiles}
         self.dir = Path(data_dir) / "paper" / "asym"
         self.adopted_path = self.dir / "adopted.json"
@@ -114,9 +121,28 @@ class AsymWatch:
                 paths[sym] = v.path
         run, pending = runner_pairs(meas, paths)
         self._maker_pairs()
-        return {"n_rows": len(meas), "t187a": capped_loss(meas, est), "t187b": one_bet(meas),
+        return {"laptop": self._laptop(counted, run, fb),
+                "n_rows": len(meas), "t187a": capped_loss(meas, est), "t187b": one_bet(meas),
                 "t187c": capped_weight(meas, counted, fb), "t188": run,
                 "t188_pending": pending, "maker": list(self.maker.values())}
+
+    def _laptop(self, counted: list[dict], run: list[Pair], fb) -> dict:
+        """Las parejas de «solo la portátil», o por qué no están. Nunca tumba lo que decide."""
+        if self.role != "laptop":
+            return {"why": sensitivity.ELSEWHERE}
+        try:
+            where = provenance.origins(self.desk.pstore)
+            return {"pairs": sensitivity.laptop_pairs(counted, where, run, fb)}
+        except Exception as exc:  # noqa: BLE001 - la sensibilidad no decide: se dice y se sigue
+            log.warning("sensibilidad «solo la portátil»: %s", exc)
+            return {"why": f"no se pudo calcular: {type(exc).__name__}: {exc}"}
+
+    @staticmethod
+    def beside(m: dict, before_day: int | None = None) -> dict:
+        """La sensibilidad declarada, para ponerla al lado de `judge`."""
+        lap = m["laptop"]
+        return (sensitivity.report(lap["pairs"], before_day) if "pairs" in lap
+                else sensitivity.unavailable(lap["why"]))
 
     @staticmethod
     def judge(m: dict, look: int | None, before_day: int | None = None) -> dict:
@@ -138,7 +164,8 @@ class AsymWatch:
         look = due_look(now)
         if look is not None and str(look) not in looks:
             cut = P.checkpoints_ms()[look] // P.DAY_MS
-            looks[str(look)] = clean({"at": now, "results": self.judge(m, look, cut)})
+            looks[str(look)] = clean({"at": now, "results": self.judge(m, look, cut),
+                                      "sensibilidad": self.beside(m, cut)})
             adoption.write_json(path, looks)
         return looks
 
@@ -152,7 +179,7 @@ class AsymWatch:
                     if rule not in decided and v.get("state") != RUNNING:
                         decided[rule] = v
             verdicts = adoption.settle(self.dir / "verdicts.json", decided, now)
-            adopted = adoption.adopt(self.adopted_path, verdicts, self.adopt_on)
+            adopted = adoption.adopt(self.adopted_path, verdicts, self.adopt_on, now)
             entry = clean(self._entry(m, now, verdicts, adopted))
             self.dir.mkdir(parents=True, exist_ok=True)
             with (self.dir / "reviews.jsonl").open("a", encoding="utf-8") as fh:
@@ -177,8 +204,10 @@ class AsymWatch:
         return {"at": now, "mode": "SIMULADO", "prereg": P.VERSION,
                 "fingerprint": P.fingerprint(), "start": P.START_ISO,
                 "next_look": nxt[0] if nxt else None, "operaciones_medidas": m["n_rows"],
-                "rules": rules, "verdicts": verdicts, "adopted": adopted,
+                "rules": rules, "sensibilidad": self.beside(m),
+                "verdicts": verdicts, "adopted": adopted,
                 "adopt_enabled": self.adopt_on,
+                "por_decidir": adoption.undecided(verdicts, adopted),
                 "source": "libro fijo (universo oficial de T144) y vista de la mesa principal"}
 
     def maybe_run(self) -> bool:

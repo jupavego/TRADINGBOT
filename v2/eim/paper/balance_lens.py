@@ -25,6 +25,11 @@ OFFICIAL_LABEL = ("Oficial (T144): operaciones vividas, con peso y sin `retro`, 
                   "equipos; una vela = una operación")
 ALL_LABEL = ("Todo lo calculado: la vista recalculada desde todos los contextos guardados "
              "(incluye reconstruidas por backtest y `retro`). No es cifra de resultado.")
+#: T210: las fichas por perfil y la curva de capital salen de los MISMOS libros que `balance_all`,
+#: así que son esa lente y lo declaran; la cifra oficial de cada perfil va al lado.
+PROFILES_NOTE = ("Las fichas por perfil y la curva «Capital por perfil» salen de la vista "
+                 "recalculada (lente «Todo lo calculado»): mecánica del motor, no cifra de "
+                 "resultado. Al lado va la del universo oficial (T144), del libro fijo.")
 
 
 def _by_origin(trades_by_profile: Mapping[str, Sequence[dict]], now: int) -> dict[str, dict]:
@@ -49,7 +54,8 @@ def payload(pstore, symbol: str, view_books: Mapping[str, object], names: Mappin
     for key, n in _by_origin(view, now).items():
         calc[key]["by_origin"] = n
     lens = {"default": "oficial", "universe": universe.declaration()["universe"],
-            "labels": {"oficial": OFFICIAL_LABEL, "todo": ALL_LABEL}, "error": ""}
+            "labels": {"oficial": OFFICIAL_LABEL, "todo": ALL_LABEL}, "error": "",
+            "profiles": "todo", "profiles_note": PROFILES_NOTE}
     try:
         official = balance(accounting.balance_trades(pstore, symbol), names, now, timeframes)
     except Exception as exc:  # noqa: BLE001 - un libro ilegible no tumba el panel

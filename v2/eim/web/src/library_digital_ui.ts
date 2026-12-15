@@ -2,8 +2,8 @@
  * Solo informa: de dónde sale cada recomendación y qué aportó el conocimiento a las operaciones. */
 import './library_digital.css'
 import {
-  fetchDigContradictions, fetchDigLearning, fetchDigNursery, fetchDigOverview, fetchDigRef, fetchDigRefs,
-  type DigConsensus, type DigLearning, type DigNursery, type DigNurseryFact, type DigOverview, type DigRef,
+  fetchClosings, fetchDigContradictions, fetchDigLearning, fetchDigNursery, fetchDigOverview, fetchDigRef, fetchDigRefs,
+  type Closing, type Closings, type DigConsensus, type DigLearning, type DigNursery, type DigNurseryFact, type DigOverview, type DigRef,
   type DigRefBrief, type DigSummary,
 } from './library_digital_api'
 import { esc } from './panels'
@@ -19,6 +19,12 @@ const pct = (x: number | null | undefined): string => x == null ? '—' : `${Mat
 const fact = (f: DigNurseryFact): string => `<li><b>${esc(f.verdict)}</b> · ${esc(f.work)} · prospecto ${esc(f.prospect)} ` +
   `(${esc(f.agent)}, ${esc(f.theme)}) · n ${f.n ?? 0}, d ${num(f.d_mean, 3)} R <span class="muted">— ${esc(f.motivo)}</span></li>`
 
+const closing = (c: Closing): string => `<li><b>${esc(c.task)}</b> · ${esc(c.title)} · ${esc(c.due.slice(0, 10))} · ` +
+  `<span class="dig-st" data-s="${esc(c.state)}">${esc(c.state)}</span>` +
+  (c.headline ? `<br>${esc(c.headline)}` : '') +
+  (c.decision ? `<br>◆ ${esc(c.decision.split('**').join(''))}${c.decided ? ` <span class="muted">— decidido: ${esc(c.decided.note)}</span>` : ''}` : '') +
+  (c.report ? ` <span class="muted">— v2/${esc(c.report)}</span>` : '') + '</li>'
+
 export class DigitalPanel {
   private ov: DigOverview | null = null
   private refs: DigRefBrief[] = []
@@ -26,6 +32,7 @@ export class DigitalPanel {
   private learn: DigLearning | null = null
   private contra: DigConsensus[] = []
   private nursery: DigNursery | null = null
+  private closings: Closings | null = null
   private filt = { q: '', category: '', availability: '' }
 
   constructor(private root: HTMLElement) {
@@ -42,8 +49,9 @@ export class DigitalPanel {
   }
 
   async reload(): Promise<void> {
-    const [ov, refs, learn, contra, nur] = await Promise.allSettled([
-      fetchDigOverview(), fetchDigRefs(this.filt), fetchDigLearning(), fetchDigContradictions(), fetchDigNursery()])
+    const [ov, refs, learn, contra, nur, clo] = await Promise.allSettled([
+      fetchDigOverview(), fetchDigRefs(this.filt), fetchDigLearning(), fetchDigContradictions(), fetchDigNursery(), fetchClosings()])
+    this.closings = clo.status === 'fulfilled' ? clo.value : null
     this.nursery = nur.status === 'fulfilled' ? nur.value : null
     this.ov = ov.status === 'fulfilled' ? ov.value : null
     this.refs = refs.status === 'fulfilled' ? refs.value.refs : []
@@ -126,6 +134,13 @@ export class DigitalPanel {
       `<ul class="lit-list">${firm.slice(0, 12).map(fact).join('') || '<li>Todo no concluyente por ahora (veredicto por defecto).</li>'}</ul>`
   }
 
+  private cierres(): string {
+    const c = this.closings
+    if (!c || !c.items.length) return `<p class="meta">${esc(c?.note ?? 'No disponible: la API aún no sirve los cierres.')}</p>`
+    return `<p class="meta">SIMULADO · ${esc(c.machine ?? '')} · pasada ${esc((c.at ?? '').slice(0, 16).replace('T', ' '))} UTC. ${esc(c.note)}</p>` +
+      `<ul class="lit-list">${c.items.map(closing).join('')}</ul>`
+  }
+
   private trace(): string {
     const l = this.learn
     if (!l) return '<p class="meta">Sin libro del bróker disponible.</p>'
@@ -154,6 +169,8 @@ export class DigitalPanel {
       `<select id="dig-av">${av}</select><button id="dig-go">Buscar</button></div>` +
       (this.detail ? this.detailHtml(this.detail) : '') + this.list() +
       `<details class="dig-sec" open><summary>Trazabilidad: operaciones del bróker y literatura</summary>${this.trace()}</details>` +
+      `<details class="dig-sec"${this.closings?.open_decisions ? ' open' : ''}><summary>Cierres por fecha` +
+      `${this.closings?.open_decisions ? ` (◆ ${this.closings.open_decisions} por decidir)` : ''}</summary>${this.cierres()}</details>` +
       `<details class="dig-sec"><summary>Cantera: teorías puestas a prueba en BTC (${this.nursery?.n ?? 0})</summary>${this.cantera()}</details>` +
       `<details class="dig-sec"><summary>Contradicciones entre fuentes (${o.contradictions})</summary><ul class="lit-list">${con || '<li>Ninguna.</li>'}</ul></details>` +
       `<details class="dig-sec"><summary>Últimas investigaciones</summary><ul class="lit-list">${res || '<li>Aún ninguna en este equipo.</li>'}</ul></details>` +

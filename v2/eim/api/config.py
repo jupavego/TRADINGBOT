@@ -44,9 +44,9 @@ class Settings:
     EIM_PAPER=0 desactiva el servicio en vivo del bróker simulado (T47) y EIM_PAPER_S fija los
     segundos entre ciclos; EIM_PAPER_LIVE_FIRST_FROM (fecha ISO UTC u `off`; por defecto el cierre
     de T31) enciende solo «lo vivo manda» en el bróker (T182); EIM_PAPER_PHASE2_FROM (igual)
-    enciende sola la fase 2 de T194 (riesgo con costos y freno gradual); EIM_ASYM_ADOPT=0 impide
-    que el vigía de asimetría adopte solo lo que pase (T187–T189); EIM_ARB_ASSETS (p. ej. "BTC" o
-    "BTC,ETH") elige los activos del escáner
+    enciende sola la fase 2 de T194 (riesgo con costos y freno gradual); EIM_ASYM_ADOPT=1 deja
+    que el vigía de asimetría adopte solo lo que pase (T187–T189; por defecto solo avisa, ◆
+    2026-12-11); EIM_ARB_ASSETS (p. ej. "BTC" o "BTC,ETH") elige los activos del escáner
     de arbitraje y EIM_ARB_TRI_ASSETS los de sus ciclos triangulares (foco actual, T122: BTC, sin
     ETH)."""
 
@@ -99,7 +99,9 @@ class Settings:
     # T194: desde cuándo se encienden solos el riesgo con costos y el freno gradual (UTC, ms).
     # None en las pruebas; `from_env` pone el cierre de T31 salvo EIM_PAPER_PHASE2_FROM
     paper_phase2_from_ms: int | None = None
-    asym_adopt: bool = True      # T187–T189 (fase 3): EIM_ASYM_ADOPT=0 impide adoptar solo
+    # T187–T189 (fase 3): solo avisa (◆ 2026-12-11, la medida no pasa su nulidad, T216);
+    # EIM_ASYM_ADOPT=1 deja que adopte solo lo que pase
+    asym_adopt: bool = False
     extra: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -153,5 +155,5 @@ class Settings:
             paper_live_first_from_ms=_when(env.get("EIM_PAPER_LIVE_FIRST_FROM",
                                                    T31_CLOSE_UTC)),
             paper_phase2_from_ms=_when(env.get("EIM_PAPER_PHASE2_FROM", T31_CLOSE_UTC)),
-            asym_adopt=env.get("EIM_ASYM_ADOPT", "1") != "0",
+            asym_adopt=env.get("EIM_ASYM_ADOPT", "0") == "1",
         )

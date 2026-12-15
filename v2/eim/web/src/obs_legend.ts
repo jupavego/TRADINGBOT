@@ -16,7 +16,7 @@ export function legendHtml(): string {
     <ul class="obs-lg-states">${st}</ul>
     <p class="obs-lg-shapes"><b>Formas:</b> ◖▬◗ agente · ▭ servicio · ▭ con tapa: almacén · ⬡ puerta (riesgo)</p>
     <p><b>Flechas:</b> <span class="obs-lg-a solid"></span> declarada · <span class="obs-lg-a dev"></span> vista y no declarada ·
-      <span class="obs-lg-a unseen"></span> declarada y nunca vista · <span class="obs-lg-a dash"></span> planeada (punteado)</p>
+      <span class="obs-lg-a unseen"></span> declarada y nunca vista · <span class="obs-lg-a dash"></span> planeada (punteado) · <span class="obs-lg-a origin"></span> origen (copia en código, no flujo en vivo)</p>
     <p class="muted">Pasa el cursor sobre cualquier palabra subrayada para ver qué significa.</p></details>`
 }
 

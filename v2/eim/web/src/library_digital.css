@@ -20,4 +20,6 @@
 .dig-ver[data-ok="true"] { border-style: solid; color: var(--up); border-color: var(--up); }
 .dig-sec { margin-top: 8px; font-size: 12px; }
 .dig-sec summary { cursor: pointer; color: var(--text); }
+.dig-st[data-s="informado"] { color: var(--up); }
+.dig-st[data-s="fallo"] { color: var(--down); }
 @media (max-width: 600px) { .dig-list td:nth-child(4) { display: none; } }

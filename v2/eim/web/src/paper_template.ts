@@ -21,8 +21,10 @@ export const TEMPLATE = `
 <section class="pp-balance" data-x="bal" aria-label="Balance de operaciones ganadas y perdidas"></section>
 <section class="pp-eqbox" aria-label="Capital por perfil">
   <div class="pp-eq-h"><h4 class="sh">Capital por perfil</h4>
-    <small class="muted">capital realizado + no realizado (USDT) · % frente al capital inicial (línea punteada) ·
-      clic en un perfil para verlo abajo (velas, cuenta y pestañas); su línea de color oculta o muestra la curva</small></div>
+    <small class="muted">línea continua: vista recalculada del bróker (todo lo calculado; capital realizado + no realizado, USDT) ·
+      discontinua fina: universo oficial (T144, libro fijo sin <code>retro</code>; capital inicial + PnL de lo que cuenta) ·
+      % frente al capital inicial (línea punteada) · clic en un perfil para verlo abajo; su línea de color oculta o muestra las curvas</small>
+    <small class="pp-eqnote" data-x="eqnote"></small></div>
   <div class="pp-eqrow"><div class="pp-eq" data-x="eq"></div>
     <div class="pp-eqleg" data-x="eqleg" role="group" aria-label="Perfiles: elegir uno y ver su curva de capital"></div></div>
 </section>

@@ -12,16 +12,23 @@
     y no hay cambios sin confirmar; si no, no toca nada y lo dice.
   - Con cambios sin confirmar en archivos del repo: no toca nada y lo dice (los archivos nuevos sin
     rastrear no cuentan; si el avance los pisara, git se niega solo).
-  Tras avanzar:
-  - La web (Vite en modo dev) recarga sola con el código nuevo.
+  Con main igual a GitHub (al día o recién avanzado), lanza el despliegue automático (T197,
+  `python -m eim.operation.deploy run`, con el Python de `v2\.venv`): aplica lo que falte desde el
+  último despliegue de este equipo, sin ningún guion `aplicar_*.cmd`:
+  - La web (Vite en modo dev) recarga sola; si cambió `v2/eim/web/` se compila para comprobarla y
+    si cambió `package-lock.json` corre antes `npm install`.
+  - Los archivos de despliegue nuevos de `v2/deploy/` (pasos y comprobaciones declarados).
   - Si cambió código de Python de `v2/eim/` (fuera de `web/`), reinicia SOLO la API (uvicorn): el
-    vigilante la relanza al momento con el código nuevo (-SinReiniciar lo evita). El vigilante y
-    los recolectores siguen con el código anterior hasta «Parar» + «Arrancar servicio».
-  - Si cambió `v2/eim/web/package-lock.json`, corre `npm install` en la web.
+    vigilante la relanza al momento con el código nuevo (-SinReiniciar lo evita) y se comprueba
+    `/v2/health`. El vigilante y los recolectores siguen con el código anterior hasta «Parar» +
+    «Arrancar servicio» (reinicio completo: T198).
   - Si cambiaron las dependencias de Python, lo avisa: hay que correr `actualizar_colaborador.ps1`.
-  - Con main igual a GitHub (al día o recién avanzado), deja `v2/data/roadmap_live/` idéntica a
-    `PLAN/roadmap.html`, `status.js` y `CONDICIONANTES.md`: así los dos colaboradores ven la misma
-    hoja de ruta, como mucho 5 min después de fusionar en GitHub.
+  Resultado del despliegue en `v2/data/operation/deploy.json` (fila «despliegue» del orquestador).
+  - Con main igual a GitHub (al día o recién avanzado), y antes del despliegue, rehace
+    `v2/data/roadmap_live/` desde `PLAN/STATUS.md` y `CONDICIONANTES.md` (T203, `python -m
+    eim.operation.roadmap run`): los dos colaboradores ven la misma hoja de ruta, como mucho 5 min
+    después de fusionar en GitHub, y los condicionantes que cumplen su comprobación salen solos
+    del Vigía.
   Deja el resultado en `v2/data/operation/sync_main.json` (lo lee el icono de la bandeja para
   avisar) y una línea por vuelta en `v2/data/operation/logs/sync_main.log`. Git va sin preguntas:
   si pide credenciales, falla y lo registra en vez de quedarse esperando.
@@ -55,7 +62,7 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $res = [ordered]@{
   at = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
   status = "error"; branch = ""; from = ""; to = ""; commits = 0
-  api_restarted = $false; npm_install = $false; python_deps = $false; roadmap = $false; message = ""
+  deploy = ""; roadmap = $false; message = ""
 }
 
 function G {
@@ -76,9 +83,24 @@ function Terminar([string]$estado, [string]$mensaje) {
 }
 
 function Publicar-HojaDeRuta {
-  # Hoja de ruta compartida: con main igual a GitHub, la carpeta viva que sirve el icono
-  # (roadmap.html, status.js y CONDICIONANTES.md) queda idéntica en todos los equipos. Copia solo
-  # lo que difiere, así que se repara sola aunque la vuelta que trajo el cambio fuera de otra versión.
+  # Hoja de ruta compartida: con main igual a GitHub, la carpeta viva que sirve el icono queda
+  # igual en todos los equipos. Devuelve el texto para el mensaje ("" si no cambió nada).
+  # T203: la rehace `python -m eim.operation.roadmap run` desde PLAN/STATUS.md (no copia un
+  # status.js que una rama pudo dejar atrasado): evalúa las comprobaciones de CONDICIONANTES.md,
+  # quita del Vigía lo ya cumplido (aquí o en el otro equipo) y relee lo publicado para comprobar
+  # que coincide con STATUS.md (`v2/data/operation/roadmap.json`, fila «hoja_ruta_sola» del
+  # orquestador). Sin el Python del EIM, copia como antes solo lo que difiere.
+  $py = Join-Path $raiz "v2\.venv\Scripts\python.exe"
+  if (Test-Path $py) {
+    $ErrorActionPreference = "Continue"
+    $env:PYTHONIOENCODING = "utf-8"
+    Push-Location (Join-Path $raiz "v2")
+    try { $out = @(& $py -m eim.operation.roadmap run 2>&1 | ForEach-Object { "$_" }) } catch { $out = @("[error] $_") } finally { Pop-Location }
+    $linea = ("" + ($out | Where-Object { $_ -match '^\[' } | Select-Object -Last 1)).Trim()
+    if ($linea -match '^\[publicada\]') { $res.roadmap = $true; return "hoja de ruta actualizada" }
+    if ($linea -match '^\[(error|aviso)\]') { return "hoja de ruta: $linea" }
+    return ""
+  }
   $vivo = Join-Path $raiz "v2\data\roadmap_live"
   $copiados = 0
   try {
@@ -91,9 +113,28 @@ function Publicar-HojaDeRuta {
       Copy-Item -LiteralPath $src -Destination $dst -Force
       $copiados++
     }
-  } catch { return $false }
-  if ($copiados -gt 0) { $res.roadmap = $true }
-  return ($copiados -gt 0)
+  } catch { return "" }
+  if ($copiados -gt 0) { $res.roadmap = $true; return "hoja de ruta actualizada" }
+  return ""
+}
+
+function Desplegar([string]$desde) {
+  # T197: despliegue automático de lo que falte en este equipo (deploy.json). Corre aquí mismo, en
+  # este proceso oculto y bajo el mismo cerrojo: nunca se solapan dos despliegues.
+  $py = Join-Path $raiz "v2\.venv\Scripts\python.exe"
+  if (-not (Test-Path $py)) { $res.deploy = "error"; return "sin desplegar: falta v2\.venv (corre v2\scripts\actualizar_colaborador.ps1)" }
+  $argv = @("-m", "eim.operation.deploy", "run")
+  if ($desde) { $argv += @("--since", $desde) }
+  if ($SinReiniciar) { $argv += "--no-restart" }
+  $ErrorActionPreference = "Continue"
+  $env:PYTHONIOENCODING = "utf-8"
+  try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
+  Push-Location (Join-Path $raiz "v2")
+  try { $out = @(& $py @argv 2>&1 | ForEach-Object { "$_" }) } catch { $out = @("despliegue: $_") } finally { Pop-Location }
+  $linea = ("" + ($out | Where-Object { $_ -match '^\[' } | Select-Object -Last 1)).Trim()
+  if (-not $linea) { $linea = ("" + ($out | Select-Object -Last 1)).Trim() }
+  $res.deploy = if ($linea -match '^\[(\w[^\]]*)\]') { $Matches[1] } else { "error" }
+  return $linea
 }
 
 try {
@@ -130,47 +171,21 @@ try {
   }
   if ($antes -eq $remoto) {
     $res.to = $res.from
-    $hr = if (Publicar-HojaDeRuta) { " Hoja de ruta actualizada." } else { "" }
-    Terminar "up_to_date" "Al día con GitHub (main $($res.from)).$hr"
+    $hr = Publicar-HojaDeRuta
+    $hr = if ($hr) { " " + $hr.Substring(0, 1).ToUpper() + $hr.Substring(1) + "." } else { "" }
+    $dep = Desplegar ""
+    $dp = if ($res.deploy -and $res.deploy -ne "nada") { " Despliegue: $dep" } else { "" }
+    Terminar "up_to_date" "Al día con GitHub (main $($res.from)).$hr$dp"
   }
 
   $res.commits = [int](((G rev-list --count "$antes..$remoto") -join "").Trim())
   G merge --ff-only --quiet origin/main | Out-Null
   if ($LASTEXITCODE -ne 0) { Terminar "error" "git no pudo avanzar main (¿archivos sin rastrear que se pisarían?). Revisa con 'git status'." }
 
-  $cambios = @(G diff --name-only $antes $remoto | Where-Object { $_ })
   $extra = @()
-
-  if ($cambios -contains "v2/eim/web/package-lock.json") {
-    $web = Join-Path $raiz "v2\eim\web"
-    Push-Location $web
-    try { & npm install --no-audit --no-fund 2>&1 | Out-Null; $res.npm_install = ($LASTEXITCODE -eq 0) } catch { } finally { Pop-Location }
-    if ($res.npm_install) { $extra += "dependencias de la web instaladas" } else { $extra += "falló 'npm install' en la web" }
-  }
-
-  if (@($cambios | Where-Object { $_ -match '^v2/(pyproject\.toml|requirements[^/]*\.txt)$' }).Count -gt 0) {
-    $res.python_deps = $true
-    $extra += "cambiaron las dependencias de Python: corre v2\scripts\actualizar_colaborador.ps1"
-  }
-
-  $py = @($cambios | Where-Object { $_ -match '^v2/eim/.*\.py$' -and $_ -notmatch '^v2/eim/web/' })
-  if ($py.Count -gt 0) {
-    if ($SinReiniciar) {
-      $extra += "hay cambios de la API: se aplican al reiniciar el servicio"
-    } else {
-      $api = @(Get-CimInstance Win32_Process -Filter "Name like 'python%'" -ErrorAction SilentlyContinue |
-               Where-Object { $_.CommandLine -match '-m\s+uvicorn\s+eim\.api\.main:app' -and $_.CommandLine -match "--port\s+$PuertoApi(\s|$)" })
-      if ($api.Count -gt 0) {
-        $api | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-        $res.api_restarted = $true
-        $extra += "API reiniciada con el código nuevo (la relanza el vigilante)"
-      } else {
-        $extra += "hay cambios de la API: se aplican cuando arranque el servicio"
-      }
-    }
-  }
-
-  if (Publicar-HojaDeRuta) { $extra += "hoja de ruta actualizada" }
+  $hr = Publicar-HojaDeRuta
+  if ($hr) { $extra += $hr }
+  $extra += "despliegue: " + (Desplegar $antes)
 
   $msg = "main actualizado: $($res.commits) commits nuevos ($($res.from) -> $($res.to))."
   if ($extra.Count -gt 0) { $msg += " " + ($extra -join "; ") + "." }

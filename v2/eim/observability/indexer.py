@@ -26,6 +26,7 @@ import duckdb
 from eim.observability import thresholds as T
 from eim.observability.derive import fold_decision, fold_run
 from eim.observability.events import ObsEvent
+from eim.observability.repair import PassGuard
 from eim.observability.store import (
     DECISION_COLS,
     EVENT_COLS,
@@ -57,11 +58,13 @@ def _ref_rows(e: ObsEvent) -> list[tuple]:
 class Indexer:
     def __init__(self, store: ObsStore, spool_dir: str | Path, *,
                  clock: Callable[[], float] = time.time,
-                 bridges: Iterable[tuple[str, Bridge]] = ()) -> None:
+                 bridges: Iterable[tuple[str, Bridge]] = (),
+                 guard: PassGuard | None = None) -> None:
         self.store = store
         self.spool = Path(spool_dir)
         self.clock = clock
         self.bridges = list(bridges)
+        self.guard = guard              # rastro en disco de las pasadas a medias (2026-12-10)
         self.last_pass_ms: int | None = None
         self.last_error: str | None = None
         self.passes = 0
@@ -169,6 +172,8 @@ class Indexer:
         fallan igual y el observatorio no vuelve hasta reiniciar la API (2026-11-19)."""
         if not isinstance(exc, duckdb.FatalException) and "invalidated" not in str(exc):
             return
+        if self.guard is not None:      # reabrir no arregla el índice: se rehace al arrancar
+            self.guard.mark_fatal()
         try:
             self.store.reconnect()
             log.warning("observatorio: conexión reabierta tras un error fatal")
@@ -177,6 +182,15 @@ class Indexer:
 
     def run_once(self) -> dict[str, Any]:
         """Una pasada: spool + puentes. Nunca lanza; deja el último error en `status()`."""
+        if self.guard is None:
+            return self._pass()
+        self.guard.enter()
+        try:
+            return self._pass()
+        finally:
+            self.guard.leave()
+
+    def _pass(self) -> dict[str, Any]:
         out = {"new": 0, "corrupt": 0, "files": 0, "bridge": 0}
         try:
             self.store.sync_catalog(self.now_ms())

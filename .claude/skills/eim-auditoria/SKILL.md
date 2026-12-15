@@ -21,7 +21,9 @@ recalcula las que se pueden recalcular con el disco e informa de los desvíos
 cerrar nada ni para mantener una decisión cerrada**: estas decisiones siguen vigentes por la ◆ del
 usuario, no por la cifra, y un desvío de la re-derivación se informa como dato, nunca reabre nada
 (en entradas o en la puerta reabriría T139 y contaría en Holm). De estas cifras, solo el signo de la
-puerta tiene nulidad registrada (`t215_signo_puerta`); por la regla de T216 ninguna otra decide sola.
+puerta (`t215_signo_puerta`) y la mejora de M8 (`t135_ic_dias`) tienen nulidad registrada; por la
+regla de T216 ninguna otra decide sola. El PASA de T135 salió de una regla que no pasa la suya
+(`t135_veredicto`): no se cita.
 
 | Tema | Decisión vigente | Dónde | Cifra (T218) |
 |---|---|---|---|
@@ -29,7 +31,7 @@ puerta tiene nulidad registrada (`t215_signo_puerta`); por la regla de T216 ning
 | Entradas direccionales | Cerrada con **P1** (vinculante, fecha límite 2027-05-06). Reabrir exige una fuente con ≥ 1 año de historia propia | T139 | `t139_recomendacion` re-derivable con coste · `t139_familia_holm` re-derivable con coste · `t215_signo_puerta_15m` re-derivable · `t215_signo_puerta_1h` re-derivable · `t212_signo_rapida_tramos` **artefacto** · `t212_signo_lenta_1h_tramos` **artefacto** · `t212_signo_lenta_4h_tramos` **artefacto** |
 | Salidas | Ninguna de 87 variantes se adopta; la escalera sigue | T134 | `t134_rechazadas` re-derivable con coste |
 | Apartar el stop / filtrar por costo | Cerrada: 0 de 520 versiones | T137 | `t137_validadas` re-derivable con coste · `t137_intentos` re-derivable con coste |
-| M8 | Se **mide** en papel (A/B), no se adopta; veredicto ≥ 2026-12-06 | T135 | sin cifra: la sostiene ◆ del usuario (T135: medir, no adoptar) |
+| M8 | Medida en papel (A/B de 4 semanas, cerrado 2026-12-09): en datos nuevos mejora a la escalera **solo por costo** (+0,027 R, IC por días [+0,0002, +0,055], p exacta 0,036) y sigue perdiendo; **no se adopta** | T135 | `t135_delta_m8` re-derivable con coste |
 | Qué se adapta solo | **Solo costo y riesgo**, con umbral escrito en `AUTO_ADAPT` (`eim/paper/t143_config.py`) y en la corrida aparte `t143` | T143, memoria «automejora acotada» | sin cifra: la sostiene ◆ del usuario (automejora acotada); el umbral es configuración, no una cifra medida |
 | Universo de resultados | Libro de los 4 perfiles, vivas, con peso, **sin `retro`** (`counts_as_result`) | T144 | sin cifra: la sostiene definición de T144 (`counts_as_result`) |
 | Al cerrar T31 (2026-11-27) | Encender `risk_includes_costs` y el freno gradual; decidir si la variante t143 pasa a oficial | `PLAN/T31.md`, T136 | sin cifra: la sostiene plan de T31 y T136 (fecha, no cifra) |
@@ -113,8 +115,20 @@ vale decir «las lentas sí distinguen»: era el mismo artefacto con el signo a 
 giros es justo lo que haría inmedible cualquier puerta alternativa (T139 P1).
 
 **Quinta trampa, de T210: leer una diferencia semanal sin su diferencia mínima detectable.** Con la
-varianza de la escalera (sd ≈ 0,46 R), una semana solo distingue ≈ 0,12 R/op: cualquier Δ menor que eso
-se informa como «dentro del ruido» y no se convierte en hallazgo, ni al alza ni a la baja.
+varianza de la escalera (sd ≈ 0,46 R) y operaciones independientes una semana distinguiría ≈ 0,12 R/op,
+pero **no lo son**: las de un mismo día comparten el camino del BTC (ICC 0,091 con ≈ 24 por día,
+efecto de diseño ≈ 3,1), así que la dmd real de un ΔE[R] semanal es **≈ 0,24–0,27 R/op** y la de
+un E[R] de perfil ≈ 0,09–0,11. Cualquier Δ menor se informa «dentro del ruido» y no se convierte en
+hallazgo, ni al alza ni a la baja. Desde T210 la herramienta lo trae hecho: dmd junto a cada E[R]
+(tablas de §1 y consola), la tabla «últimos 7 días frente a los 7 anteriores» por perfil, la dmd
+del cambio desde la auditoría anterior (`DESDE …: all.e_r +0.046 (dmd ±0.109: ruido)`) y, en el
+semanal, la sección «La utilidad, con su potencia» (nulidades `t210_giro_semana` y `t210_er_cero`).
+Un E[R] **frente a 0** no se lee así: una pérdida que su IC por días separa de 0 sale «frágil», no
+«ruido» (2026-12-14: −0,064 R/op, IC por días −0,118 … −0,010, dmd ±0,078). El IC 95 % de siempre
+supone operaciones independientes y es ≈ 1,7× estrecho; el bueno es el «por días». Y antes de
+leer una utilidad por perfil, mira su **partición**: 207 topes completos (`SL`) dejaron −12 564 USDT
+y el resto +8 505 (1 tope ≈ 6,6 ganancias); el signo lo ponen los topes, no la ventaja. Los
+perfiles no son cuatro muestras: 90 % cortas y ρ̄ diaria +0,24 (≈ 2 independientes de 3).
 
 **Sexta trampa, de T215: contar el sesgo como si fuera la causa.** El desequilibrio es del veto, no de
 las estrategias (la sombra genera 39 % de largos), y en una ventana en que el lado largo rinde peor,
@@ -156,6 +170,23 @@ de órdenes stop sin deslizamiento declarado no se lleva al usuario.** Corrida d
 91 % del real, así que un IC por bloques de ese tamaño es algo estrecho: vale para un «no», mira
 con cuidado un «sí» justo.
 
+**La composición del libro, medida sola (T219, 2026-12-15).** Lo que antes se veía de refilón
+—15 días sin una larga, conservador plano, fichas en otra contabilidad, cuatro perfiles que son una
+apuesta— ya no se cuenta a mano: la consola trae `COMPOSICIÓN`, `INDEPENDENCIA`, `CONTABILIDADES`
+y `AVISOS (T219)`, y el informe su §8 (reparto y concentración HHI por lado, marco, perfil,
+estrategia, apalancamiento y régimen, con su Δ desde la anterior; riesgo vivo; actividad por
+perfil; las tres contabilidades; la cadena de independencia). El orquestador la repite cada día
+(`--composicion` → `reports/audit/composicion_<fecha>.md`). Primera lectura (2026-12-15, n = 1 221):
+**4 avisos** — conservador 47 d sin abrir con 666 rechazos en 7 d (todos `observacion`); el 84 % del
+riesgo vivo en **una idea** (`ind_supertrend` 4h corta en tres perfiles), que dispara a la vez el
+del marco y el de la estrategia; fichas −1 800 USDT frente a libro −4 305 (501 frente a 1 183
+operaciones: es **cobertura**, no cálculo; `accounting` cuadra al céntimo). Independencia: 1 221
+operaciones = 907 ideas = 602 decisiones (marco, vela, lado) = **67 apuestas direccionales** (lado,
+día) en 54 d; muestra efectiva ≈ 396 (ICC 0,091); perfiles ≈ 2,0 de 3. **Los avisos no son
+oportunidades:** no llevan vía, no piden nulidad y no abren ni cierran nada (T145 D); se citan con
+su cifra y su umbral. Un aviso que se repite semana tras semana (el de las fichas, mientras sigan
+siendo «la vista» de T210) se dice en una línea, sin convertirlo en hallazgo nuevo.
+
 ## 2. Procedimiento (5 pasos; no leas nada más salvo que un paso lo pida)
 
 1. **Correr** (≈ 30 s, ligero, no hace falta la cola; la API tiene que estar en marcha):
@@ -168,7 +199,8 @@ con cuidado un «sí» justo.
 2. **Hitos de calendario** (comprueba la fecha de hoy contra esta lista; actualízala al cerrarse uno):
    - 2026-11-17 → T128 cerrada: la base de líderes crece ≈ +53 MB/día (antes ≈ +90); lo que falta es T178.
    - 2026-11-27 → **cierre de T31**: informe final, `risk_includes_costs` y freno gradual, ◆ sobre la variante t143.
-   - 2026-12-06 → T135: veredicto del A/B de M8 (`reports/t135_ab/`), sin revisar antes.
+   - 2026-12-06 → T135: cumplido. PASA el 2026-12-07 (Δ +0,027 R, solo costo) y T135 cerrada el
+     2026-12-09 sin adoptar M8 (`reports/t135_ab/`).
    - 2026-12-17 03:25 UTC → **primera revisión de la cantera** (día 30 de `cantera_v1`); el
      informe de T172 sale solo al día siguiente (`reports/nursery/`). Siguientes: días 61, 91,
      121, 152 y **182 = 2027-05-18, cierre de la fase** (◆ de graduaciones, aunque no haya ninguna).
@@ -180,8 +212,8 @@ con cuidado un «sí» justo.
    - `◆` → pregunta al usuario, con la cifra y la vía; no la implementes.
    - `cerrada` → se informa en una línea, sin proponer nada.
    - `esperar` → anota cuánto falta (p. ej. n de la variante).
-4. **Profundizar solo si** hay una oportunidad nueva, un disparador nuevo o «cerca», o el E[R] de
-   los últimos 7 días sale del IC de la línea base. Dónde mirar, y nada más:
+4. **Profundizar solo si** hay una oportunidad nueva, un disparador nuevo o «cerca», o el ΔE[R] de
+   los últimos 7 días sale **por encima de su dmd** (línea `SEMANA (T210)`). Dónde mirar, y nada más:
    - costo → `eim/paper/cost_ledger.py`, `reports/t143_maker.md`, `/v2/paper/variant/t143`
    - riesgo → `reports/t136_riesgo.md`, `eim/paper/risk_budget.py`
    - calibración → `/v2/calibration?symbol=BTCUSDT&tf=1h`, `reports/t150_calibracion.md`, `PLAN/T160.md`
@@ -192,7 +224,8 @@ con cuidado un «sí» justo.
 5. **Cerrar** (en un worktree propio si hay que escribir en `PLAN/`, nunca en la carpeta principal):
    - una entrada corta al final de `PLAN/BITACORA.md` (fecha, 3 cifras clave con su Δ, hallazgos, ◆);
    - cada hallazgo accionable → una tarea `PLAN/Txx.md` de la fase 25 o una línea en `PLAN/BACKLOG.md`
-     bajo T159 (regla del usuario: los diagnósticos acaban en el plan, no en una lista suelta);
+     bajo T159 con su estado delante, `[→ Txx]` o `[caduca AAAA-MM-DD · reabre: …]` (T220; regla del
+     usuario: los diagnósticos acaban en el plan, no en una lista suelta);
    - si algo cambió en §0 o §1 de esta skill, actualízala en el mismo PR;
    - si la tarea produjo una cifra que **sostiene una decisión vinculante**, entra en el inventario
      (`v2/reports/cifras/inventario.json`: valor, unidad, fecha, commit, comando exacto, datos,
@@ -210,7 +243,10 @@ con cuidado un «sí» justo.
 ## 4. Mantener la herramienta
 
 Las reglas viven en `eim/analytics/audit/levers.py` (umbrales arriba del archivo) y las cifras en
-`kpis.py`. Una palanca nueva = una función con su vía, su referencia y su prueba en
+`kpis.py`. Los avisos de composición (T219) tienen sus umbrales en `drift.py` (perfil parado,
+lado, riesgo vivo) y `accounts.py` (contabilidades); el reparto en `composition.py`, la
+independencia en `independence.py` y el texto en `compose_render.py`; pruebas en
+`tests/analytics/test_t219_composition.py`. Cambiar un umbral es cambiar código, con su prueba. Una palanca nueva = una función con su vía, su referencia y su prueba en
 `tests/analytics/test_audit.py`. Si cambia una decisión de §0, cambia también la vía en `levers.py`.
 Si la palanca nueva **decide** algo con un estadístico, entra además en el registro de nulidades
 (`eim/analytics/nulls/registry.py`, con su caso y los ids de oportunidad que sostiene) y se corre

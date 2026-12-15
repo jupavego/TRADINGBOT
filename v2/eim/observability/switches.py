@@ -75,6 +75,10 @@ CHECKS: dict[str, Check] = {
     "intermarket": lambda e, _d: None if e.get("EIM_INTERMARKET", "1") != "0" else
     "Apagado con EIM_INTERMARKET=0: no se descargan oro ni índices y el agente intermercado "
     "dice «sin datos». Se enciende quitando la variable (T183).",
+    "library_llm": lambda e, _d: None if (e.get("EIM_LIBRARY_LLM") == "1"
+                                          and e.get("ANTHROPIC_API_KEY")) else
+    "Apagada a propósito: consulta con un modelo de lenguaje que solo informa. Se enciende con "
+    "EIM_LIBRARY_LLM=1 y ANTHROPIC_API_KEY (costo de API por pregunta; T55, T231).",
     "video": lambda e, _d: None if e.get("EIM_VIDEO") == "1" else
     "Apagado: opcional. Se enciende con EIM_VIDEO=1 y la clave de YouTube (T64).",
 }

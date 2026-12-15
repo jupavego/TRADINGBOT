@@ -10,6 +10,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from eim.operation.nowindow import flags as no_window_flags
+
 MAIN = "origin/main"
 
 
@@ -21,7 +23,8 @@ def git(repo: Path, *args: str, timeout: float = 60.0, check: bool = True) -> st
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
     try:
         out = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
-                             timeout=timeout, env=env, encoding="utf-8", errors="replace")
+                             timeout=timeout, env=env, encoding="utf-8", errors="replace",
+                             creationflags=no_window_flags())
     except (OSError, subprocess.SubprocessError) as e:
         raise GitFailed(f"git {args[0]}: {e}") from e
     if check and out.returncode != 0:
@@ -70,7 +73,7 @@ def git_bytes(repo: Path, *args: str, timeout: float = 120.0) -> bytes:
     """Como `git`, pero sin decodificar (parches con contenido que no es UTF-8)."""
     try:
         out = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
-                             timeout=timeout)
+                             timeout=timeout, creationflags=no_window_flags())
     except (OSError, subprocess.SubprocessError) as e:
         raise GitFailed(f"git {args[0]}: {e}") from e
     if out.returncode != 0:
