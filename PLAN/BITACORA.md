@@ -5338,3 +5338,15 @@ pm run build.
 - **Abierto:** ver el primer reinicio en vivo en los dos equipos. Con T198 hay 9 tareas ◐ y el tope es 8 (T220): solo avisa.
 - **En curso:** la rama `claude/t198-reinicio-escalonado`, con su PR hacia `main` sin fusionar.
 - **Siguiente paso:** fusionar el PR. En cada equipo, el despliegue pide el reinicio y corre el simulacro; `python -m eim.operation.restart verify` sale con 0 cuando se cumple.
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T198 ☑ — estrenada en los dos equipos
+
+- **Hecho:** fusionado el PR #448 (00:21 UTC del 16-dic), los dos equipos pidieron y aplicaron solos su primer reinicio escalonado. Portátil: 159 s, terminado a las 00:28; vigilante y API con proceso nuevo, y líderes, captura y liquidaciones, los de antes. `juanpablo-cpu`: terminado a las 00:25, con `restart verify` en 0 (llegó por el espejo del orquestador).
+- **Comprobado por fuera en la portátil:** lista de procesos, latidos, `/v2/health`, orquestador sin nada en rojo, las dos comprobaciones aplazadas del despliegue (00:32) y 11 ciclos de operación sin fallos. La captura siguió en la misma corrida y sin saltos de secuencia, pero con retrasos: 3,4 s al arrancar la API y 8,4 s al traer `main` y compilar. La hora de las 00 UTC se queda en el 98,93 % (cálculo a mano; mínimo, 99 %): sin esos 12 s habría pasado por poco.
+- **No comprobado:** la corrida de la captura en `juanpablo-cpu` (el reinicio no la incluía, pero desde aquí no se ve) y el cambio de dependencias con el lock real (BACKLOG).
+- **Visto de paso:** el disco USB de la portátil falló a las 19:01 y a las 23:49 UTC y tumbó la API con `3221225478`, antes de la fusión; el vigilante la relanzó. Las cuatro alertas críticas de «Protección en estado inconsistente» salen en cada arranque desde el 28-nov y el 3-dic: no son de T198 (BACKLOG, T142 y T228).
+- **Archivos:** solo `PLAN/` (`STATUS`, `T198`, `BACKLOG`, `BACKLOG_ARCHIVO`, `CONDICIONANTES`, `ESTADO_PROYECTO`, `BITACORA`, `status.js`).
+- **Pruebas:** vale el gate `gate-20261215-204927` (verde, 5 281 pasan, 0 fallan): el código es el mismo, huella `98c33861751f9067`.
+- **BACKLOG:** archivadas las líneas de T209 y T116; tres nuevas (dependencias con el lock real, fallo de disco durante un reinicio, fila verde mientras espera).
+- **En curso:** nada de T198. Quedan 8 tareas ◐, justo el tope.
+- **Siguiente paso:** primera mirada de T187–T189 el 2026-12-17 00:00 UTC; la escribe sola la pieza de T202.
