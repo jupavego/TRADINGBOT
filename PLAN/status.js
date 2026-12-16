@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-16T11:20:45",
+ "generated": "2026-12-16T17:09:56",
  "phases": [
   {
    "n": 0,
@@ -3109,31 +3109,10 @@ window.EIM_STATUS = {
     "T196",
     "T197"
    ],
-   "state": "progress",
-   "notes": "**Fusionada el 2026-12-16 (PR #450). La portátil cumple su ficha; `juanpablo-cpu` la aplicó pero sale en ámbar, y falta saber por qué.** El motivo de un aviso se verá en el icono, el mapa y el otro equipo con la rama `claude/t199-cierre` (gate verde, sin fusionar). Lo que hay que activar en un equipo (variable `EIM_*`, tarea de Windows) va en una migración numerada, `v2/deploy/config/NNNN-nombre.json`: cada equipo aplica las suyas una vez, pide el reinicio a T198 y vuelve atrás si el servicio no arranca. Lo puesto a mano sin declarar sale en ámbar. `v2/eim/operation/hostconf*.py`; OPERACION §6, RUNBOOK §25. Ficha `PLAN/T199.md`.",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-16: los dos equipos aplicaron solos sus migraciones y cumplen su ficha (PR #450).** En `juanpablo-cpu` avisó de que el vigilante del conjunto estaba desactivado, y se reactivó a mano. El motivo de un aviso se ve en el icono, el mapa y el otro equipo (PR #451). Las tres primeras migraciones declaran lo que ya había: la primera que cambie algo aún no se ha visto en vivo. Lo que hay que activar en un equipo (variable `EIM_*`, tarea de Windows) va en una migración numerada, `v2/deploy/config/NNNN-nombre.json`: cada equipo aplica las suyas una vez, pide el reinicio a T198 y vuelve atrás si el servicio no arranca. Lo puesto a mano sin declarar sale en ámbar. `v2/eim/operation/hostconf*.py`; OPERACION §6, RUNBOOK §25. Ficha `PLAN/T199.md`.",
    "effort": "bajo",
-   "phase": 32,
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Ver que este equipo aplicó solo sus migraciones de configuración y cumple su ficha (python -m eim.operation.hostconf status). No hay que correr nada: se comprueba sola",
-     "when": "ya",
-     "check": "python -m eim.operation.hostconf verify",
-     "key": "T199|juanpablo-cpu|python -m eim.operation.hostconf verify"
-    }
-   ],
-   "track": {
-    "start": "2026-12-15T21:00Z",
-    "end": null,
-    "milestone": null,
-    "progress": "Código, pruebas y ensayo en Windows 100 % · en vivo 1 de 2 equipos (la portátil; juanpablo-cpu, en ámbar)",
-    "requires": [
-     "PC encendido",
-     "icono de la bandeja en marcha"
-    ],
-    "machine": "cualquiera",
-    "needs": "Saber qué no coincide en juanpablo-cpu (hostconf status allí) y decidir si esa tarea debe estar activa"
-   }
+   "phase": 32
   },
   {
    "id": "T200",
