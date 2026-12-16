@@ -263,6 +263,13 @@ OPERATION: tuple[Component, ...] = (
       "Ámbar: espera su momento. Rojo: algo no volvió y se restauró la versión anterior.",
       cadence="cuando lo pide el despliegue", consumes=(("operation.deploy", "deploy_result"),),
       produces=("restart_result",)),
+    c("operation.config", "operation", "validacion", "service", "tray", "T199",
+      "Configuración del equipo",
+      "Aplica sola las variables y tareas de Windows que le tocan a este equipo, una vez y en "
+      "orden, y comprueba que siguen como deben. Ámbar: algo se cambió a mano sin anotarlo. Rojo: "
+      "una no se pudo aplicar o se deshizo porque un servicio no volvía con ella.",
+      cadence="al avanzar main", consumes=(("operation.deploy", "deploy_result"),),
+      produces=("config_result",)),
     c("operation.closings", "operation", "validacion", "service", "tray", "T202",
       "Cierres por fecha",
       "Cada día mira qué tareas tenían fecha de cierre y, si ya llegó, escribe su informe y lo deja "

@@ -67,17 +67,19 @@ def held(data_dir: Path, head: str) -> bool:
 
 
 def request(data_dir: Path, *, base: str, head: str, services: list[str],
-            deps: bool = False) -> dict:
+            deps: bool = False, config: list[int] | tuple[int, ...] = ()) -> dict:
     """Apunta lo que falta por reiniciar. Se suma a lo que ya esperaba, que conserva su versión
-    buena (`from`): la última en la que todo estaba en marcha. Un commit ya deshecho en este
-    equipo no se vuelve a pedir."""
+    buena (`from`): la última en la que todo estaba en marcha. `config`: las migraciones de
+    configuración (T199) que estrena este reinicio. Un commit ya deshecho en este equipo no se
+    vuelve a pedir."""
     if held(data_dir, head):
         return {}
     st, p = read_json(data_dir / STATE), pending(data_dir)
     p = p or {"from": base, "since_ms": J.now_ms(), "services": []}
     ids = V.ALL if deps else (*p["services"], *services)
     new = {**p, "to": head, "services": [s.id for s in V.ordered(ids)],
-           "deps": deps or bool(p.get("deps")), "blocked": 0}
+           "deps": deps or bool(p.get("deps")), "blocked": 0,
+           "config": sorted({*p.get("config", []), *config})}
     write_json(data_dir / STATE, {"version": 1, "status": "espera", "at": J.now_ms(),
                                   "message": "reinicio pendiente", **st, "pending": new})
     return new

@@ -23,6 +23,7 @@ from pathlib import Path
 
 from eim.operation import orch_journal as J
 from eim.operation import orchestrator as orc
+from eim.operation.hostconf_ficha import refresh_process
 from eim.operation.orch_registry import REGISTRY, Entry, Probe, Trigger
 from eim.operation.orch_schedule import launch_due
 
@@ -121,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         _print(st)
         return 0
+    refresh_process(data.resolve())            # T199: el icono puede traer variables viejas
     st = orc.tick(data, a.root, emit=a.cmd != "drill")
     if a.cmd == "tick":
         launch_due(data, Path(a.root) if a.root else data.parent, st["machine"], st["beat_ms"])

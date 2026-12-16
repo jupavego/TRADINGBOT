@@ -115,6 +115,12 @@ class Host(S.Host):
         rc, out = self.git("reset", "--keep", "--quiet", good)
         return rc == 0, f"main de vuelta en {good[:7]}" if rc == 0 else f"git no pudo: {out[-200:]}"
 
+    def undo_config(self, ids: list[int], why: str) -> tuple[bool, str]:
+        """Las variables de esas migraciones (T199) vuelven a su valor anterior."""
+        from eim.operation import hostconf
+        from eim.operation.hostconf_win import Machine
+        return hostconf.undo(self.data, ids, why, Machine(self.root))
+
     # --- dependencias -------------------------------------------------------------------------
     def env_state(self) -> tuple[str, str]:
         from eim.operation import restart_env as E

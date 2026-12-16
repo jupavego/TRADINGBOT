@@ -5,8 +5,10 @@
     python -m eim.operation.deploy check                              # valida v2/deploy/*.json
     python -m eim.operation.deploy drill                              # simulacro de fallo
 
-`run` aplica también el reinicio escalonado que esté pendiente (T198, `restart.py`). Imprime una
-línea (la recoge `sincronizar_main.ps1` en su mensaje) y sale con 1 si algo falló, 0 en lo demás.
+`run` aplica después las migraciones de configuración de este equipo (T199, `hostconf.py`) y el
+reinicio escalonado que esté pendiente (T198, `restart.py`). `check` valida también las migraciones.
+Imprime una línea (la recoge `sincronizar_main.ps1` en su mensaje) y sale con 1 si algo falló, 0 en
+lo demás.
 """
 
 from __future__ import annotations
@@ -18,7 +20,11 @@ from pathlib import Path
 from eim.operation import deploy as D
 from eim.operation import deploy_manifest as M
 from eim.operation import deploy_steps as S
+from eim.operation import hostconf as H
+from eim.operation import hostconf_files as F
 from eim.operation import restart as R
+from eim.operation.hostconf_ficha import refresh_process
+from eim.operation.hostconf_win import Machine
 from eim.operation.restart_host import Host
 
 
@@ -59,7 +65,12 @@ def main(argv: list[str] | None = None) -> int:
             except M.ManifestError as exc:
                 bad += 1
                 print(f"  MAL   {exc}")
-        return 1 if bad else 0
+        migs, wrong = F.available(root)
+        for g in migs:
+            print(f"  bien  {g.name}: {g.task} · {g.host}")
+        for text in wrong:
+            print(f"  MAL   {text}")
+        return 1 if bad or wrong else 0
     if a.cmd == "status":
         st = S.read_json(data / D.STATE)
         if not st:
@@ -78,8 +89,16 @@ def main(argv: list[str] | None = None) -> int:
               "icono: la pasada siguiente lo quita.")
         return 0
     h = Host(root, data, a.port)
+    refresh_process(data)                              # el icono puede traer variables viejas
     out = D.run(root, data, h, role, machine, since=a.since, no_restart=a.no_restart)
     word, text = out.get("status_now") or out.get("status"), out.get("message", "")
+    if word in ("ok", "aviso", "nada") and sys.platform == "win32":
+        conf = H.run(root, data, Machine(root), role, machine, h.head())
+        refresh_process(data)
+        if not conf.get("status_now"):                 # hubo algo que aplicar o que avisar
+            said = f"configuración: {conf['message']}"
+            text = said if word == "nada" else f"{text}; {said}"
+            word = conf["status"] if word == "nada" or conf["status"] == "error" else word
     if not a.no_restart:
         again = R.after_deploy(data, h, machine, out)
         if not again.get("status_now"):                # hubo algo pendiente en esta vuelta

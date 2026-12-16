@@ -4,7 +4,9 @@ Mira lo que subiría un `git add -A` (versionado + sin seguir y no ignorado) y a
 - una base DuckDB (`*.duckdb`, `*.duckdb.wal`…), o una suelta fuera de `v2/data/` aunque esté
   ignorada (una orden lanzada desde la carpeta equivocada crea un almacén nuevo donde no toca);
 - un volcado de variables (`.env`, `*.env`, `env_EIM*`, o `"EIM_X": "…"` / `EIM_X=…` en un archivo
-  de datos), como los paquetes de traslado y respaldo (`EIM_migracion/`, `env_EIM.json`);
+  de datos), como los paquetes de traslado y respaldo (`EIM_migracion/`, `env_EIM.json`). Única
+  excepción: una migración de configuración válida (T199, `v2/deploy/config/`), que declara
+  variables a propósito y cuyo formato rechaza claves, modo de ejecución e identidad del equipo;
 - una clave en claro: `EIM_*KEY|SECRET|TOKEN|PASSWORD` asignada a un valor que parece real.
 
 Las carpetas ignoradas enteras (`v2/data/`, `v2/backups/`, `EIM_migracion/`, `.venv/`) no se
@@ -12,12 +14,16 @@ abren: ahí los datos están donde deben. Si falla: muévelo fuera del repo o ig
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from eim.operation import hostconf_files as F
+from eim.operation.deploy_manifest import ManifestError
 
 REPO = Path(__file__).resolve().parents[3]
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # sin el repo de un hook
@@ -35,6 +41,16 @@ def _ls(root: Path, *args: str) -> list[str]:
     out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--exclude-standard", *args],
                          env=ENV, capture_output=True, check=True).stdout
     return [f for f in out.decode("utf-8").split("\0") if f]
+
+
+def _is_migration(f: str, text: str) -> bool:
+    """¿Es una migración que su propio validador acepta? Estar en la carpeta no basta."""
+    if Path(f).parent.as_posix() != f"v2/{F.DIR}" or not f.endswith(".json"):
+        return False
+    try:
+        return bool(F.parse(Path(f).stem, json.loads(text)))
+    except (ManifestError, ValueError):
+        return False
 
 
 def findings(root: Path) -> list[str]:
@@ -57,7 +73,7 @@ def findings(root: Path) -> list[str]:
         text = raw.decode("utf-8", errors="replace")
         if m := SECRET.search(text):
             found.append(f"{f}: clave en claro ({m.group(0)[:40]}…)")
-        if not f.endswith(CODE) and (m := DUMP.search(text)):
+        if not f.endswith(CODE) and (m := DUMP.search(text)) and not _is_migration(f, text):
             found.append(f"{f}: volcado de variables EIM_* ({m.group(0).strip()[:40]}…)")
     return found
 
@@ -95,7 +111,16 @@ def test_planted_files_are_caught(tmp_path):
     (tmp_path / "notas.txt").write_text(fake + "\n", encoding="utf-8")  # la lleva en claro
     (tmp_path / "doc.md").write_text("Define `EIM_TESTNET_API_KEY=…` y `EIM_COPY_SIM=off`.\n",
                                      encoding="utf-8")
+    conf = tmp_path / "v2" / F.DIR
+    conf.mkdir(parents=True)
+    good = {"task": "T199", "host": "laptop", "summary": "x", "restart": []}
+    for name, env in (("0001-buena", {"EIM_VIDEO": "1"}), ("0002-equipo", {"EIM_MACHINE": "pc"}),
+                      ("0003-clave", {"EIM_API_" + "TOKEN": "Ab3dEf6hIj9kLm2nOp5q"})):
+        (conf / f"{name}.json").write_text(json.dumps({**good, "env": env}), encoding="utf-8")
+    (conf / "0004-volcado.json").write_text('{"EIM_VIDEO": "1"}', encoding="utf-8")
     got = "\n".join(findings(tmp_path))
+    assert "0001-buena" not in got and "0002-equipo.json: volcado" in got
+    assert "0003-clave.json: clave en claro" in got and "0004-volcado.json: volcado" in got
     assert "eim/reports.duckdb: base DuckDB fuera de v2/data/" in got
     assert "reports.duckdb.wal: base DuckDB que git subiría" in got
     assert ".env: archivo de variables" in got and "paquete.json: volcado" in got

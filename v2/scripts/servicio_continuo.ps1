@@ -69,6 +69,17 @@ foreach ($k in @($delUsuario.Keys)) {
     [Environment]::SetEnvironmentVariable($k, $delUsuario[$k], "Process")
   }
 }
+# T199: en lo que fijan las migraciones de configuración manda el valor del usuario, no el heredado:
+# quien lanza esto (el icono) puede llevar abierto desde antes del cambio.
+$ficha = Join-Path $DataDir "operation\config\ficha.json"
+if (Test-Path -LiteralPath $ficha) {
+  try {
+    $fijadas = (Get-Content -LiteralPath $ficha -Raw -Encoding UTF8 | ConvertFrom-Json).managed
+    foreach ($k in @($fijadas.PSObject.Properties.Name)) {
+      if ($k -like "EIM_*") { [Environment]::SetEnvironmentVariable($k, $delUsuario[$k], "Process") }
+    }
+  } catch { Write-Warning "no se pudo leer la configuración del equipo ($ficha): $_" }
+}
 # T126: cada servicio fija su nivel de prioridad al arrancar (lo heredan todos los hijos).
 if (-not $env:EIM_PRIORITY) { $env:EIM_PRIORITY = "on" }
 

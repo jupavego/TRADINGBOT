@@ -67,11 +67,11 @@ def test_registry_is_consistent_and_covers_today_and_phase_32():
     assert today <= ids
     # Retiradas al quitarse su tarea programada: con la fila activa darían «no corrió» en falso.
     assert not {"ab_m8_semanal"} & ids                       # T135, cerrada el 2026-12-09
-    # T197, T198 y T201–T203 ya están construidas (activas); el resto de la fase 32, planeado.
+    # T197–T199 y T201–T203 ya están construidas (activas); el resto de la fase 32, planeado.
     planned = {e.task for e in REGISTRY if e.state == "planeado"}
-    assert {"T199", "T200", "T204"} <= planned
+    assert {"T200", "T204"} <= planned
     built = {e.task for e in REGISTRY if e.state == "activo"}
-    assert {"T197", "T198", "T201", "T202", "T203"} <= built
+    assert {"T197", "T198", "T199", "T201", "T202", "T203"} <= built
     assert all(e.check for e in REGISTRY)
     assert {e.host for e in REGISTRY} <= {"laptop", "juanpablo-cpu", "todos"}
 

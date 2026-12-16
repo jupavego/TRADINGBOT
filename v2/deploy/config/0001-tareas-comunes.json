@@ -1,0 +1,6 @@
+{
+  "task": "T199",
+  "host": "todos",
+  "summary": "Las dos tareas de Windows que ya tienen los dos equipos: arrancar los servicios al iniciar sesión y la copia externa diaria. Donde ya están no cambia nada; en un equipo nuevo se registran solas.",
+  "tasks": ["servicio", "copia_externa"]
+}

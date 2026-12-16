@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-15T19:59:32",
+ "generated": "2026-12-15T23:13:50",
  "phases": [
   {
    "n": 0,
@@ -2673,16 +2673,7 @@ window.EIM_STATUS = {
    "state": "done",
    "notes": "Hecha (2026-11-19): pestaña «Cantera» (tras Escuadrón) con la panorámica por agente como entrada y la ficha del prospecto como detalle; cabecera con modo SIMULADO, **contabilidad aparte** de los cuatro perfiles y de T144, promesas falsas que espera el azar (0,0068) y cobertura. Orden por agente y etapa (nunca por rendimiento), n < 30 atenuado con «muestra insuficiente», d̃ bruto/encogido y días hasta veredicto (MinTRL con α = 0,05/m, z = 3,09). `v2/eim/nursery/panel.py`, `GET /v2/nursery` (`panel`) y `GET /v2/nursery/prospect/{id}`, `v2/eim/web/src/cantera_*.ts`; nota `PLAN/notas/T171_panel_cantera.md`",
    "effort": "medio",
-   "phase": 27,
-   "where": [
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Traer main y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama cantera/espejo de Santivego/eim-shared-data; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar mirror_publish.error vacío en GET /v2/nursery",
-     "when": "ya",
-     "check": "http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0",
-     "key": "T171|juanpablo-cpu|http /v2/nursery mirror_publish.error == \"\" ; http /v2/nursery mirror_publish.last_ok_ms > 0"
-    }
-   ]
+   "phase": 27
   },
   {
    "id": "T172",
@@ -3118,10 +3109,38 @@ window.EIM_STATUS = {
     "T196",
     "T197"
    ],
-   "state": "pending",
-   "notes": "**Abierta 2026-11-20 (pedido del usuario: automatizar lo manual).** Fase 32, bajo el orquestador T205; ver `PLAN/T199.md`. Lo que reinicie nace apagado hasta el cierre de T31.",
+   "state": "progress",
+   "notes": "**Construida y ensayada 2026-12-15; falta verla en los dos equipos al fusionar.** Lo que hay que activar en un equipo (variable `EIM_*`, tarea de Windows) va en una migración numerada, `v2/deploy/config/NNNN-nombre.json`: cada equipo aplica las suyas una vez, pide el reinicio a T198 y vuelve atrás si el servicio no arranca. Lo puesto a mano sin declarar sale en ámbar. `v2/eim/operation/hostconf*.py`; OPERACION §6, RUNBOOK §25. Ficha `PLAN/T199.md`.",
    "effort": "bajo",
-   "phase": 32
+   "phase": 32,
+   "where": [
+    {
+     "machine": "laptop",
+     "text": "Ver que este equipo aplicó solo sus migraciones de configuración y cumple su ficha (python -m eim.operation.hostconf status). No hay que correr nada: se comprueba sola",
+     "when": "ya",
+     "check": "python -m eim.operation.hostconf verify",
+     "key": "T199|laptop|python -m eim.operation.hostconf verify"
+    },
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Ver que este equipo aplicó solo sus migraciones de configuración y cumple su ficha (python -m eim.operation.hostconf status). No hay que correr nada: se comprueba sola",
+     "when": "ya",
+     "check": "python -m eim.operation.hostconf verify",
+     "key": "T199|juanpablo-cpu|python -m eim.operation.hostconf verify"
+    }
+   ],
+   "track": {
+    "start": "2026-12-15T21:00Z",
+    "end": null,
+    "milestone": null,
+    "progress": "Código, pruebas y ensayo en Windows 100 % · en vivo 0 de 2 equipos",
+    "requires": [
+     "PC encendido",
+     "icono de la bandeja en marcha"
+    ],
+    "machine": "cualquiera",
+    "needs": "Tu sí para fusionar; después, cada equipo aplica lo suyo y lo comprueba solo"
+   }
   },
   {
    "id": "T200",
@@ -3599,17 +3618,17 @@ window.EIM_STATUS = {
   }
  ],
  "backlog": {
-  "task": 89,
+  "task": 88,
   "expires": {
    "2027-01-13": 1,
    "2027-01-31": 6,
    "2027-02-28": 23,
-   "2027-03-31": 47,
+   "2027-03-31": 50,
    "2027-05-18": 5,
    "2027-06-30": 23,
    "2027-08-05": 1
   },
   "untagged": 0,
-  "archived": 72
+  "archived": 73
  }
 };
