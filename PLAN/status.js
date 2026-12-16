@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-15T15:47:26",
+ "generated": "2026-12-15T19:59:32",
  "phases": [
   {
    "n": 0,
@@ -3104,38 +3104,10 @@ window.EIM_STATUS = {
     "T197",
     "T31"
    ],
-   "state": "progress",
-   "notes": "**Construida 2026-12-15; falta verla en vivo en los dos equipos tras fusionar.** El vigilante, los líderes, los recolectores y las dependencias nuevas entran solos: uno a uno, en ventana tranquila y comprobando que cada uno vuelve a latir; si algo no vuelve (también la API), `main` y `.venv` regresan a la última versión buena, se relanza lo tocado y el commit queda retenido. Ensayado entero en un clon aislado con los guiones, el vigilante y la cola reales (siete casos; captura sin cortes cuando no le tocaba). `v2/eim/operation/restart*.py`, fila `reinicio_escalonado`, `operation.restart` en el mapa, `v2/deploy/T198.json`; OPERACION §6, RUNBOOK §24. Ficha `PLAN/T198.md`.",
+   "state": "done",
+   "notes": "**Cerrada 2026-12-15: el vigilante, los líderes, los recolectores y las dependencias entran solos al fusionar, uno a uno y con vuelta atrás.** Estrenada en los dos equipos con el PR #448, sin tocar nada a mano: la portátil en 159 s (00:28 UTC del 16-dic), con la captura HFT en la misma corrida, y `juanpablo-cpu` a las 00:25 UTC. El cambio de dependencias se probó en el ensayo aislado, no con el lock real: queda en BACKLOG para la primera rama `deps-AAAA-MM`. `v2/eim/operation/restart*.py`, `v2/deploy/T198.json`; OPERACION §6, RUNBOOK §24. Ficha `PLAN/T198.md`.",
    "effort": "medio",
-   "phase": 32,
-   "where": [
-    {
-     "machine": "laptop",
-     "text": "Ver el primer reinicio escalonado en vivo: al fusionar, el despliegue lo pide solo y el vigilante toma el código nuevo en la primera ventana tranquila, con la captura HFT en la misma corrida. Si falla o espera, python -m eim.operation.restart status dice por qué (RUNBOOK.md §24)",
-     "when": "ya",
-     "check": "python -m eim.operation.restart verify",
-     "key": "T198|laptop|python -m eim.operation.restart verify"
-    },
-    {
-     "machine": "juanpablo-cpu",
-     "text": "Ver el primer reinicio escalonado en vivo: al fusionar, el despliegue lo pide solo y el vigilante toma el código nuevo en la primera ventana tranquila, con la captura HFT en la misma corrida. Si falla o espera, python -m eim.operation.restart status dice por qué (RUNBOOK.md §24)",
-     "when": "ya",
-     "check": "python -m eim.operation.restart verify",
-     "key": "T198|juanpablo-cpu|python -m eim.operation.restart verify"
-    }
-   ],
-   "track": {
-    "start": "2026-12-15T17:00Z",
-    "end": null,
-    "milestone": null,
-    "progress": "Código, pruebas y ensayo aislado hechos; falta verlo en vivo en los dos equipos",
-    "requires": [
-     "PC encendido",
-     "icono de la bandeja en marcha"
-    ],
-    "machine": "cualquiera",
-    "needs": "Fusionar el PR. Cada equipo lo estrena solo; cuando los dos tengan su primer reinicio en verde, se cierra"
-   }
+   "phase": 32
   },
   {
    "id": "T199",
@@ -3627,17 +3599,17 @@ window.EIM_STATUS = {
   }
  ],
  "backlog": {
-  "task": 91,
+  "task": 89,
   "expires": {
    "2027-01-13": 1,
    "2027-01-31": 6,
    "2027-02-28": 23,
-   "2027-03-31": 45,
+   "2027-03-31": 47,
    "2027-05-18": 5,
-   "2027-06-30": 22,
+   "2027-06-30": 23,
    "2027-08-05": 1
   },
   "untagged": 0,
-  "archived": 70
+  "archived": 72
  }
 };
