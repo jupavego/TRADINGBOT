@@ -6,6 +6,7 @@ Una pasada (`tick`, la lanza el icono de la bandeja cada 5 min en cada equipo):
    a su hora (p. ej. el equipo estaba apagado), **falló**, **corrió sin dejar su efecto**,
    **colgado** (inicio sin fin), en curso o en verde. Lo que solo late por el diario y se dio de
    alta después de su última hora no se exige hasta la siguiente (sin falsas alarmas al estrenar).
+   De lo que falló o no dejó su efecto, `reason_es` lleva también lo que dijo la propia pasada.
 3. Responde: con `EIM_ORCH_ACT=1`, reintento acotado (`retries`) y vuelta atrás si la hay, un
    movimiento pesado a la vez (por la cola de T126/T127), solo si sus dependencias están en verde
    y nunca uno que reinicie servicios antes del cierre de T31. Sin esa variable, **solo avisa**.
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
@@ -42,6 +44,7 @@ REASON_ES = {"ok": "en verde", "en_curso": "en curso", "no_corrio": "no corrió 
              "otro_equipo": "corre en otro equipo", "pendiente": "aún sin pasada que exigir",
              "programado": "programado",
              "previo": "su fecha pasó antes del alta (ver la comprobación)"}
+WHY_CHARS = 140                                           # cabe en un aviso de Windows
 
 Launcher = Callable[[Entry, tuple[str, ...], Path], bool]
 
@@ -96,12 +99,29 @@ def effect_ok(effect: Probe, got: J.Seen | None, beat: J.Seen, now_ms: int) -> b
 
 
 # --- juicio ---------------------------------------------------------------------------------
+_KEYS = re.compile(r"(?i)(\w*(?:_key|secret|token|passw)\w*)\s*[=:]\s*\S+")
+_HOME = re.compile(r"(?i)\b[a-z]:[\\/]+users[\\/]+[^\\/\s\"']+")
+
+
+def why(e: Entry, seen: J.Seen) -> str:
+    """Lo que dijo la propia pasada, en una línea. Sale de este equipo (espejo): sin claves ni la
+    carpeta del usuario."""
+    from eim.observability.redact import MASK, redact_text
+    if e.beat.kind == "newest":                           # su texto es la ruta, no un motivo
+        return ""
+    text = _KEYS.sub(rf"\1={MASK}", redact_text(" ".join(seen.text.split())))
+    text = re.sub(r"^\S+T\d\d:\d\d\S*\s+", "", _HOME.sub("~", text))      # sin la hora del registro
+    return text if len(text) <= WHY_CHARS else text[:WHY_CHARS - 1].rstrip() + "…"
+
+
 def assess(e: Entry, seen: J.Seen | None, effect: J.Seen | None, now_ms: int, first_ms: int,
            machine: str, *, retries_left: int = 0) -> dict:
     """Estado de un automatismo: `level` (verde/aviso/rojo/gris) y `reason` (REASON_ES)."""
     def out(level: str, reason: str) -> dict:
+        said = why(e, seen) if seen and reason in ("fallo", "sin_efecto") else ""
         return {"id": e.id, "name": e.name, "task": e.task, "host": e.host, "level": level,
-                "reason": reason, "reason_es": REASON_ES[reason], "trigger": e.trigger.text(),
+                "reason": reason, "trigger": e.trigger.text(),
+                "reason_es": REASON_ES[reason] + (f": {said}" if said else ""),
                 "check": e.check, "last_ms": seen.at_ms if seen else None,
                 "last_text": seen.text if seen else "", "state": e.state}
     if e.state == "planeado":

@@ -542,7 +542,9 @@ API la huella del código es la del arranque: el código que de verdad corre, au
   equipo, disparador, cómo se sabe que corrió, qué efecto debe dejar, reintentos y vuelta atrás. Cada
   pasada deja `data/operation/orchestrator/state.json`; el mapa pinta `operation.orchestrator`
   (verde / ámbar / rojo, y en su detalle el semáforo de cada automatismo) y el icono avisa una vez
-  por motivo de lo que **no corrió a su hora**, **falló**, **no dejó su efecto** o **se colgó**, de
+  por motivo de lo que **no corrió a su hora**, **falló**, **no dejó su efecto** o **se colgó** (si
+  falló o no dejó su efecto, con lo que dijo la propia pasada, también en la foto que ve el otro
+  equipo: sin claves ni la carpeta del usuario), de
   cuando todo vuelve a verde y, como **vigía del vigía**, de cuando el orquestador lleva 15 min sin
   latir. Lo nuevo anota inicio y fin con `python -m eim.operation.orchestrator mark <id> start|end
   [--result fail]` (en Python, `orch_journal.journal_run`); lo que ya existía se lee de su propio

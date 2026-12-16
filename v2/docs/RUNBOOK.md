@@ -606,7 +606,8 @@ el commit retenido.
 
 ## 25. La configuración del equipo no es la de su ficha, o una migración falló (T199)
 Empieza siempre por `python -m eim.operation.hostconf status`: dice qué migraciones tiene este equipo,
-de dónde sale cada variable y qué no cumple.
+de dónde sale cada variable y qué no cumple. El motivo va también en el aviso del icono y, para ver el
+de otro equipo, en `GET /v2/orchestrator` → `peers`.
 
 - **Ámbar, «… se puso sin migración», «ya no está» o «(la ficha dice …)»:** alguien la cambió a mano.
   Si debe quedarse, decláralo en una migración (`v2/deploy/config/`) o anótalo con `... hostconf accept
