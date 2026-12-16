@@ -5382,3 +5382,15 @@ pm run build.
 - **CONDICIONANTES:** fuera la fila de T199 de la portátil (cumplida sola a las 14:02 UTC); sigue la de `juanpablo-cpu`.
 - **En curso:** la rama `claude/t199-cierre`, sin fusionar.
 - **Siguiente paso:** fusionarla, leer el motivo de `juanpablo-cpu` y decidir si esa tarea debe estar activa. T199 se cierra cuando `hostconf verify` salga con 0 allí.
+
+## 2026-12-16 · laptop-i6pf9ovp-fce8d9 · T199 ☑ — los dos equipos cumplen su ficha
+
+- **Hecho:** fusionado el PR #451 (16:24 UTC), `juanpablo-cpu` lo desplegó a las 16:29 y la portátil a las 16:32. En la foto de las 16:43 ya se leyó desde aquí el motivo del ámbar: la tarea «EIM - vigilante del conjunto» estaba desactivada. Se reactivó a mano y `hostconf verify` dio 0 allí a las 21:43 UTC (por el espejo). En la foto de las 21:58 su fila aún sale en ámbar: las tareas de Windows se revisan cada 6 h y la próxima toca hacia las 02:00 UTC.
+- **Corrige la entrada anterior:** de las dos tareas sospechosas, era el vigilante del conjunto.
+- **No se sabe:** desde cuándo estaba apagada ni quién la apagó. Hay dos apagados temporales anotados (17 y 30 de noviembre), los dos con su reactivación. Mientras lo estuvo, nadie levantaba solo los servicios de datos de ese equipo si se caían.
+- **Sin ver en vivo:** una migración que cambie algo de verdad. Las tres primeras declaran lo que ya estaba puesto; el cambio, el reinicio y la vuelta atrás están probados en el ensayo.
+- **CONDICIONANTES:** fuera las dos filas de T199 que quedaban.
+- **Archivos:** solo `PLAN/` (`STATUS`, `T199`, `CONDICIONANTES`, `ESTADO_PROYECTO`, `BITACORA`, `status.js`).
+- **Pruebas:** vale el gate `gate-20261216-143839` (verde, 5 329 pasan, 0 fallan): el código es el mismo, huella `de7b34accae5beea`.
+- **En curso:** nada de T199. Quedan 8 tareas ◐, justo el tope.
+- **Siguiente paso:** primera mirada de T187–T189 el 2026-12-17 00:00 UTC; la escribe sola la pieza de T202.
