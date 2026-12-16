@@ -5370,3 +5370,15 @@ pm run build.
 - **Abierto:** verla en vivo en los dos equipos. Con T199 hay 9 tareas ◐ y el tope es 8 (T220): solo avisa.
 - **En curso:** la rama `claude/t199-config-equipo`, sin fusionar.
 - **Siguiente paso:** fusionar. Cada equipo levanta su ficha, anota sus migraciones y corre el simulacro; `python -m eim.operation.hostconf verify` sale con 0 cuando se cumple.
+
+## 2026-12-16 · laptop-i6pf9ovp-fce8d9 · T199 ◐ — en vivo en la portátil, ámbar en `juanpablo-cpu`, y el motivo de los avisos
+
+- **En vivo (PR #450, fusionado a las 13:54 UTC):** la portátil desplegó a las 14:01, dio por puestas `0001` y `0002` y cumple su ficha (`hostconf verify` 0); el simulacro se vio en rojo en el mapa y la pasada siguiente lo quitó. `juanpablo-cpu` desplegó a las 13:59 y aplicó sin error, pero su fila quedó en ámbar («corrió pero no dejó su efecto») y seguía así en su foto de las 16:04.
+- **Deducción, sin confirmar:** una tarea de Windows de `0001` o `0003` está desactivada allí; por lo que corrió hoy, «servicio continuo» o «vigilante del conjunto». Lo dice `python -m eim.operation.hostconf status` en ese equipo.
+- **Problema:** el motivo exacto estaba en el diario de ese equipo, pero ni el icono, ni el mapa, ni la foto que ve el otro equipo lo mostraban.
+- **Hecho:** en lo que falla o no deja su efecto, `reason_es` lleva también lo que dijo la propia pasada: una línea, 140 caracteres como mucho, sin claves ni la carpeta del usuario, porque la foto va al repositorio privado compartido. En lo que no corrió a su hora no se añade nada: su último texto es de la pasada anterior. El icono no repite el aviso si solo cambia el texto.
+- **Archivos:** `v2/eim/operation/orchestrator.py`, `v2/tests/operation/test_t199_hostconf.py`, `v2/docs/{OPERACION,RUNBOOK}.md`, `PLAN/`.
+- **Pruebas:** gate verde por la cola, `gate-20261216-143839` (huella `de7b34accae5beea`): 5 329 pasan, 0 fallan, 37 omitidas, 101 min con 16 pausas. Dos trozos fallaron a la primera tras varias pausas y pasaron al repetirse: `test_runner::test_timeout_kills_the_bot_and_is_degraded_not_an_exception` y `test_catchup_race::test_lo_vivo_importado_a_mitad_del_lote_no_se_pisa` (plazo de reloj de 30 s; cada pausa dura 95). El trozo del icono se ensayó aparte con un estado de prueba.
+- **CONDICIONANTES:** fuera la fila de T199 de la portátil (cumplida sola a las 14:02 UTC); sigue la de `juanpablo-cpu`.
+- **En curso:** la rama `claude/t199-cierre`, sin fusionar.
+- **Siguiente paso:** fusionarla, leer el motivo de `juanpablo-cpu` y decidir si esa tarea debe estar activa. T199 se cierra cuando `hostconf verify` salga con 0 allí.

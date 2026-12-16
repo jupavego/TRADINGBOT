@@ -15,6 +15,7 @@ from eim.operation import orch_journal as J
 from eim.operation import orchestrator as orc
 from eim.operation import restart as R
 from eim.operation.hostconf_drill import DrillMachine, drill
+from eim.operation.orch_mirror import compact
 from eim.operation.orch_registry import BY_ID
 from eim.operation.restart_drill import BAD, GOOD
 from tests.operation.t198_host import FakeHost
@@ -217,6 +218,32 @@ def test_something_set_by_hand_shows_amber_until_it_is_explained(env, capsys):
     assert go(env, m)["status"] == "ok" and row(env)[0] == "verde"
     m.win.clear()                                      # alguien borró la tarea de Windows
     assert "falta la tarea" in verify(env, m, capsys)[1]
+
+
+def test_the_reason_travels_to_the_tray_the_map_and_the_other_machine(env):
+    put(env[0], "0001-a", host="todos", tasks=["vigilante", "servicio"])
+    m = DrillMachine(env[0], tasks=("vigilante", "servicio"))
+    m.win[F.WIN_TASKS["vigilante"].name]["state"] = "Disabled"     # se respeta, y se dice
+    assert go(env, m)["status"] == "aviso" and not m.calls
+    st = orc.evaluate(env[1], env[0], "laptop-x", J.now_ms(), (BY_ID["config_equipo"],))
+    why = "corrió pero no dejó su efecto: la tarea «EIM - vigilante del conjunto» está desactivada"
+    assert st["items"][0]["reason_es"] == why and why in orc.summary_text(st)
+    assert st["items"][0]["reason"] == "sin_efecto"                # el icono no repite el aviso
+    assert compact(st, J.now_ms())["items"][0]["reason_es"] == why
+
+
+@pytest.mark.parametrize("said,shown", [
+    ("2026-12-16T01:50:05Z FALLO: sin red", "falló: FALLO: sin red"),
+    ("KeyError: 'plan'\n  en la pasada", "falló: KeyError: 'plan' en la pasada"),
+    ("EIM_TELEGRAM_" + "TOKEN=abc123 no vale", "falló: EIM_TELEGRAM_TOKEN=[REDACTED] no vale"),
+    ("no existe C:\\Users\\alguien\\EIM\\x.py", "falló: no existe ~\\EIM\\x.py"),
+    ("", "falló"),
+])
+def test_what_leaves_the_machine_has_no_keys_nor_user_folder(env, said, shown):
+    J.mark(env[1], "config_equipo", "end", "fail", said)
+    assert row(env) == ("rojo", shown)
+    J.mark(env[1], "config_equipo", "end", "fail", "x" * 300)
+    assert len(row(env)[1]) == len("falló: ") + orc.WHY_CHARS and row(env)[1].endswith("…")
 
 
 def test_a_key_is_never_written_anywhere(env, capsys):
