@@ -155,12 +155,17 @@ def _api_back(r: Pass) -> bool | None:
 
 
 def give_back(r: Pass, p: dict, touched: list[Service], swapped: bool, why: str) -> dict:
-    """Vuelve a la versión anterior: código, entorno y servicios tocados. Nunca lanza."""
+    """Vuelve a la versión anterior: código, entorno, configuración (T199) y servicios tocados.
+    Nunca lanza."""
     ids = [s.id for s in touched]
     if ids:
         r.h.stop_services(ids)                         # antes de cambiar el código de los guiones
     if swapped:
         r.add("entorno anterior de Python", *r.h.unswap_env())
+    config = False
+    if ids and p.get("config"):
+        config, text = r.h.undo_config(p["config"], why)
+        r.add("configuración anterior del equipo", config, text)
     back = _previous(r, p["from"], p["to"], why)
     down = []
     for s in touched:
@@ -170,7 +175,7 @@ def give_back(r: Pass, p: dict, touched: list[Service], swapped: bool, why: str)
             down.append(s.name)
     if back and ids and "vigilante" not in ids and _api_back(r) is False:
         down.append("API")                             # T197 ya la había reiniciado con lo nuevo
-    return _undone(r, p["from"], p["to"], why, back, ids, down)
+    return _undone(r, p["from"], p["to"], why, back, ids, down, config=config)
 
 
 def undo_api(r: Pass, good: str, bad: str, why: str, pending: dict | None) -> dict:
@@ -181,8 +186,10 @@ def undo_api(r: Pass, good: str, bad: str, why: str, pending: dict | None) -> di
 
 
 def _undone(r: Pass, good: str, bad: str, why: str, back: bool, ids: list[str], down: list[str],
-            pending: dict | None = None) -> dict:
-    where = f"de vuelta en {good[:7]}" if back else "no se pudo volver de versión"
+            pending: dict | None = None, config: bool = False) -> dict:
+    where = " y ".join([f"de vuelta en {good[:7]}"] * back
+                       + ["con la configuración anterior"] * config) \
+        or "no se pudo volver de versión"
     tail = f"; SIGUE CAÍDO: {', '.join(down)}" if down else \
         "; todo en marcha" if ids else "; no se tocó ningún servicio"
     msg = f"{why}. Se deshizo: {where}{tail}"

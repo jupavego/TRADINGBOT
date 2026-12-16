@@ -50,7 +50,7 @@ if ($Instalar) {
   $cuando = New-ScheduledTaskTrigger -Daily -At $utc.ToLocalTime()
   $ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries
-  Register-ScheduledTask -TaskName $tarea -Action $accion -Trigger $cuando -Settings $ajustes | Out-Null
+  Register-ScheduledTask -TaskName $tarea -Action $accion -Trigger $cuando -Settings $ajustes -Force | Out-Null
   Write-Host "Tarea registrada: $tarea"
   exit 0
 }

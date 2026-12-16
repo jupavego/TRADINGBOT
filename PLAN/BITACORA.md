@@ -5350,3 +5350,23 @@ pm run build.
 - **BACKLOG:** archivadas las líneas de T209 y T116; tres nuevas (dependencias con el lock real, fallo de disco durante un reinicio, fila verde mientras espera).
 - **En curso:** nada de T198. Quedan 8 tareas ◐, justo el tope.
 - **Siguiente paso:** primera mirada de T187–T189 el 2026-12-17 00:00 UTC; la escribe sola la pieza de T202.
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T203 — condicionantes cumplidos solos, plegados
+
+- **Hecho:** 1 condicionante(s) de `PLAN/CONDICIONANTES.md` se comprobaron cumplidos solos (`python -m eim.operation.roadmap`) y se quitan de la tabla con `python -m eim.operation.roadmap plegar`.
+- **T171** (juanpablo-cpu): Traer main y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama cantera/espejo de Santivego/eim-shared-data; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar mirror_publish.error vacío en GET /v2/nursery. Comprobado el 2026-12-15T16:43:54Z en `juanpablo-cpu`: mirror_publish.error = ""; mirror_publish.last_ok_ms = 1797352953385.
+
+## 2026-12-15 · laptop-i6pf9ovp-fce8d9 · T199 ◐ — configuración por equipo, construida y ensayada
+
+- **Hecho:** lo que hay que activar en un equipo (variable `EIM_*` de usuario, tarea de Windows, orden `python -m eim.…` de una vez) se declara en una migración numerada de `v2/deploy/config/`. Cada equipo aplica las suyas una vez, en orden, detrás del despliegue (T197); si cambia una variable que lee un servicio en marcha, pide su reinicio a T198, y si el servicio no vuelve, la variable recupera su valor anterior. En cada vuelta comprueba que el equipo es el de su ficha (las tareas, cada 6 h): lo puesto a mano sin declarar sale en ámbar.
+- **Decisiones:** (1) las tres primeras migraciones solo declaran lo que ya estaba puesto a mano, entre ello `EIM_MICRO_IGNORE_LIQ_GAPS` (T228): no cambian nada. (2) No admiten claves, modo de ejecución, acceso a la API, identidad del equipo ni carpeta de datos. (3) Lo cambiado a mano se avisa y no se corrige solo: puede ser a propósito. (4) `servicio_continuo.ps1`, el despliegue y el orquestador releen las variables gestionadas, porque el icono que los lanza puede llevar días abierto con las viejas.
+- **Ensayo aislado:** variables en una clave temporal del registro, una tarea de Windows de prueba (registrada, reconocida y borrada) y el trozo nuevo del lanzador con variables heredadas viejas. Las cinco tareas de la portátil que declaran `0001` y `0002` están activas y apuntan a esta carpeta. Las variables y tareas reales no se tocaron.
+- **Sin probar:** nada se ha visto todavía en vivo, y las tareas de `juanpablo-cpu` que declara `0003` salen de los documentos: desde la portátil no se ven. Si faltara alguna, la registraría.
+- **CONDICIONANTES:** fuera la fila de T171 (cumplida sola el 15-dic), la última de «traer main y reiniciar»; dos de T199, con comprobación automática.
+- **BACKLOG:** archivada la línea de T228 sobre la variable sin registro; tres nuevas de T199 (dependencias y variable en la misma fusión; tareas fuera del catálogo; la prueba de milisegundos).
+- **Archivos:** nuevos `v2/eim/operation/hostconf{,_cli,_drill,_ficha,_files,_win}.py`, `v2/deploy/T199.json`, `v2/deploy/config/000{1,2,3}-*.json`, `v2/tests/operation/test_t199_{files,hostconf}.py`; cambiados `v2/eim/operation/{deploy_cli,orch_cli,orch_registry,restart,restart_host,restart_pass}.py`, `v2/scripts/{servicio_continuo,cantera_informe_mensual}.ps1`, el catálogo y el mapa isométrico, `v2/docs/{OPERACION,RUNBOOK}.md`, `v2/deploy/README.md`, `CLAUDE.md`, dos pruebas y `PLAN/`.
+- **Higiene del repositorio:** el primer gate (`gate-20261216-023505`) salió rojo por dos pruebas. Una, `test_hygiene`, caza volcados de variables `EIM_*` en archivos de datos, y las migraciones las declaran a propósito: lleva ahora una excepción solo para la que pasa su propio validador (que rechaza claves); la búsqueda de claves no cambia, y lo demás de esa carpeta se sigue cazando. La otra, la de milisegundos de `test_emit`, 54,1 ms con tope de 50 y el equipo cargado (BACKLOG).
+- **Pruebas:** gate verde por la cola, `gate-20261216-032534` (huella `ae3a639d3d5167b9`): 5 323 pasan, 0 fallan, 37 omitidas, 48 min. Tipos de la web: 0 errores en 111 archivos.
+- **Abierto:** verla en vivo en los dos equipos. Con T199 hay 9 tareas ◐ y el tope es 8 (T220): solo avisa.
+- **En curso:** la rama `claude/t199-config-equipo`, sin fusionar.
+- **Siguiente paso:** fusionar. Cada equipo levanta su ficha, anota sus migraciones y corre el simulacro; `python -m eim.operation.hostconf verify` sale con 0 cuando se cumple.

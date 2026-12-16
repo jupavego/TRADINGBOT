@@ -1,0 +1,11 @@
+{
+  "task": "T199",
+  "summary": "Estrena la configuración por equipo: levanta la ficha con lo que el equipo ya tiene, aplica las migraciones de v2/deploy/config/ y hace un simulacro de fallo que se ve en el mapa y en el icono.",
+  "steps": [
+    {"kind": "python", "args": ["-m", "eim.operation.hostconf", "drill"], "timeout_s": 120}
+  ],
+  "checks": [
+    {"kind": "http", "path": "/v2/health", "timeout_s": 180},
+    {"kind": "http", "path": "/v2/orchestrator", "timeout_s": 60}
+  ]
+}

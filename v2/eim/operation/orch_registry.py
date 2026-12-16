@@ -104,11 +104,11 @@ def _log(name: str) -> Probe:
 
 
 def _planned(id: str, name: str, task: str, check: str, *, after: tuple[str, ...] = (),
-             restarts: bool = False, event: str = "", every_s: int = 0) -> Entry:
+             event: str = "", every_s: int = 0) -> Entry:
     trig = Trigger("event", event=event) if event else \
         Trigger("interval", every_s=every_s, grace_s=every_s)
     return Entry(id, name, task, "todos", trig, Probe("journal"), check=check, after=after,
-                 restarts=restarts, state="planeado",
+                 state="planeado",
                  notes="Dado de alta antes de construirse: al construirse anota inicio y fin con "
                        "`python -m eim.operation.orchestrator mark`.")
 
@@ -216,6 +216,11 @@ REGISTRY: tuple[Entry, ...] = (
           timeout_s=HOUR,
           notes="Lo lanza `sincronizar_main.ps1` en cada vuelta del icono; el propio despliegue "
                 "reintenta una vez por commit. Simulacro: `python -m eim.operation.deploy drill`."),
+    Entry("config_equipo", "Configuración por equipo al sincronizar", "T199", "todos",
+          Trigger("event", event="avanzó main"), Probe("json_at", "data/operation/config.json"),
+          Probe("json_at", "data/operation/config/cumple.json"), after=("despliegue",),
+          check="las variables `EIM_*` y las tareas de Windows del equipo son las de su ficha",
+          rollback="si un servicio no vuelve, las variables de antes", restarts=True),
     Entry("reinicio_escalonado", "Reinicio completo y escalonado", "T198", "todos",
           Trigger("event", event="lo pide el despliegue"),
           Probe("json_at", "data/operation/restart.json"), restarts=True, after=("despliegue",),
@@ -260,9 +265,6 @@ REGISTRY: tuple[Entry, ...] = (
                 "avanzar main, antes del despliegue). Lo cumplido en el otro equipo llega por el "
                 "espejo del orquestador. Simulacro: `python -m eim.operation.roadmap drill`."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
-    _planned("config_equipo", "Configuración por equipo al sincronizar", "T199",
-             "las variables `EIM_*` del equipo son las de su ficha",
-             event="avanzó main", restarts=True, after=("despliegue",)),
     _planned("autochequeo", "Autochequeo tras cada encendido", "T200",
              "API, bróker, cantera y vigías responden tras arrancar",
              event="tras cada encendido", after=("reinicio_escalonado", "config_equipo")),

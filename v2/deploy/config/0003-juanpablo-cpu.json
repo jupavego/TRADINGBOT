@@ -1,0 +1,8 @@
+{
+  "task": "T199",
+  "host": "juanpablo-cpu",
+  "summary": "Lo propio de juanpablo-cpu que se puso a mano: la microestructura no cuenta como huecos las reconexiones de liquidaciones (T150; el usuario lo aprobó en T228 y quedó sin registrar) y sus tareas de Windows: vigilante del conjunto (T148), cantera (T172) y DVOL (T165).",
+  "env": {"EIM_MICRO_IGNORE_LIQ_GAPS": "1"},
+  "restart": ["vigilante"],
+  "tasks": ["vigilante", "cantera", "dvol"]
+}

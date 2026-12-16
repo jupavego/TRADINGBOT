@@ -11,6 +11,10 @@ colaboradores ven lo mismo. Para añadir o quitar un condicionante, se edita aqu
 hoja de ruta viva se rehace sola desde este archivo y `STATUS.md` en cada vuelta del icono (T203;
 `python PLAN/build_roadmap.py` sigue siendo lo que refresca `PLAN/status.js` en la rama).
 
+**Activar algo en un equipo no es un condicionante (T199):** traer `main`, reiniciar, poner una variable
+`EIM_*` o registrar una tarea de Windows lo hacen solos el despliegue y las migraciones de
+`v2/deploy/config/` (`v2/deploy/README.md`). Aquí solo va lo que pide mirar, medir o decidir.
+
 Una fila por condicionante. Al cumplirse, se borra la fila (queda en la BITÁCORA). Columnas:
 tarea · equipo · qué hay que hacer allí · fecha (desde cuándo se puede, o «ya») · comprobación.
 
@@ -28,7 +32,8 @@ pasar), solo de lectura: `http /v2/RUTA` (la API local responde) o `http /v2/RUT
 |---|---|---|---|---|
 | T172 | juanpablo-cpu | Comprobar el primer informe real (`v2/reports/nursery/`) y que los hechos se ven en la Biblioteca (tras reiniciar la API) | 2026-12-18 | `archivo reports/nursery/cantera_*.md ; http /v2/library/digital/learning/nursery n > 0` |
 | T66 | juanpablo-cpu | Medir la muestra etiquetada (`python -m eim.video.visual eval`): RapidOCR y el entorno de motores (`C:\eim-localai`) solo están allí | cuando haya ≥ 40 etiquetas | — |
-| T171 | juanpablo-cpu | Traer `main` y reiniciar la API: la pestaña «Cantera» muestra allí el balance de ganadas y perdidas y el capital por agente, y la API empieza a publicar el **espejo en vivo** que ve la portátil (rama `cantera/espejo` de `Santivego/eim-shared-data`; esa cuenta de git necesita permiso de escritura en ese repo). Comprobar `mirror_publish.error` vacío en `GET /v2/nursery` | ya | `http /v2/nursery mirror_publish.error == "" ; http /v2/nursery mirror_publish.last_ok_ms > 0` |
+| T199 | laptop | Ver que este equipo aplicó solo sus migraciones de configuración y cumple su ficha (`python -m eim.operation.hostconf status`). No hay que correr nada: se comprueba sola | ya | `python -m eim.operation.hostconf verify` |
+| T199 | juanpablo-cpu | Ver que este equipo aplicó solo sus migraciones de configuración y cumple su ficha (`python -m eim.operation.hostconf status`). No hay que correr nada: se comprueba sola | ya | `python -m eim.operation.hostconf verify` |
 | T96 | laptop | En pausa por tu decisión en T95: no empezar antes de la revisión automática de ese día (tarea «EIM - revision para decidir T96», informe en `TRADINGBOT/_revision_t96.md`); arranca solo si dice «ARRANCAR T96» | 2026-12-29 | — |
 | T97 | laptop | En pausa por tu decisión del 2026-11-26 (sin proveedor de acciones aprobado, ◆2 de T88): se decide con el informe de la revisión de T96 de ese día (`TRADINGBOT/_revision_t96.md`). Si dice «ARRANCAR T96», se te pregunta el proveedor y T97 arranca; si no, sigue en pausa con T96 (`PLAN/notas/T97_pausa.md`) | 2026-12-29 | — |
 
@@ -63,4 +68,5 @@ una tarea (☑), se borra su fila.
 | T66 | 2026-11-20T15:00Z | — | — | Código y pruebas 100 % · muestra etiquetada 0 de 40 fotogramas | tu decisión ◆, material de video permitido | juanpablo-cpu | Etiquetar a mano ≥ 40 fotogramas de videos propios o aportados (formato en `v2/tests/fixtures/video/labels/README.md`); luego `eval` allí y decides si la lectura visual es fiel |
 | T45 | — | — | — | Código 100 % · prueba real 0 % (aparcada) | claves de testnet | cualquiera | Se retoma si creas claves de Binance testnet sin permiso de retiro |
 | T222 | 2026-11-28T00:00Z | 2027-05-28T00:00Z | veredicto final (1.ª mirada el 2027-02-28) | ◆ «sí» (2026-11-28) · herramienta hecha y probada en sintético · 0 de 2 miradas | PC encendido, API en marcha | cualquiera | Nada hasta el 2027-02-28: ese día, `python scripts/t222_marco_15m.py --look 1` con la familia de Holm del día y los cambios de régimen anotados (§3.6) |
+| T199 | 2026-12-15T21:00Z | — | — | Código, pruebas y ensayo en Windows 100 % · en vivo 0 de 2 equipos | PC encendido, icono de la bandeja en marcha | cualquiera | Tu sí para fusionar; después, cada equipo aplica lo suyo y lo comprueba solo |
 | T206 | 2026-11-20T15:00Z | — | — | Arreglo fusionado y gate de confirmación verde el 2026-11-26 (5 032 pasadas, 0 fallos) | PC encendido, API en marcha | juanpablo-cpu | Mirar en vivo si la memoria de la API deja de crecer y cerrar los dos criterios que quedan (candado por serie y `/v2/health` que marque una ruta colgada). Lo demás está en BACKLOG |

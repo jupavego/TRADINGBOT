@@ -1,0 +1,6 @@
+{
+  "task": "T199",
+  "host": "laptop",
+  "summary": "Las tareas de Windows propias de la portátil, ya registradas a mano: opciones de Deribit (T213), escáner diario (T95) y la revisión del 29 de diciembre para decidir T96.",
+  "tasks": ["opciones", "escaner", "revision_t96"]
+}

@@ -25,6 +25,7 @@ Comandos desde `v2/`. `API=http://127.0.0.1:8000`. Todo POST lleva `X-EIM-Confir
 | La interfaz no carga, pero la operación sigue con latido | icono «EIM sin puerto», `puerto sin escuchar` en `proceso_reiniciado`, «la API NO escucha» en `continuity check` | §16 |
 | Una esfera sin datos / degradada, un recolector apagado, la unidad de datos desconectada, un servicio que corre desde otra carpeta | etiqueta de la esfera, `en_pausa` / `reanudado` en `micro*/logs`, `AVISO: … corre desde` | §19 |
 | «Reinicio completo y escalonado» en rojo, o «main se queda en …» al sincronizar | `operation.restart`, `python -m eim.operation.restart status` | §24 |
+| «Configuración por equipo» en rojo o en ámbar, o una variable `EIM_*` que no es la esperada | `operation.config`, `python -m eim.operation.hostconf status` | §25 |
 | Se abre sola una pestaña negra de PowerShell (Windows Terminal) cada cierto tiempo | ninguna: es una tarea programada visible | §21 |
 
 Dónde mirar: pestaña «Operación» de la UI · `GET $API/v2/operation` · registro
@@ -602,3 +603,22 @@ el commit retenido.
 - **«las dependencias nuevas no sirven»:** no se tocó nada; el porqué, en
   `data/operation/restart/env.json` y en la cola (`python -m eim.operation.jobs list`).
 - **Apagarlo del todo:** `EIM_RESTART=0` (solo avisa).
+
+## 25. La configuración del equipo no es la de su ficha, o una migración falló (T199)
+Empieza siempre por `python -m eim.operation.hostconf status`: dice qué migraciones tiene este equipo,
+de dónde sale cada variable y qué no cumple.
+
+- **Ámbar, «… se puso sin migración», «ya no está» o «(la ficha dice …)»:** alguien la cambió a mano.
+  Si debe quedarse, decláralo en una migración (`v2/deploy/config/`) o anótalo con `... hostconf accept
+  --note "por qué"`. Si no, devuélvela a lo que dice la ficha con `setx`. Nada la corrige solo.
+- **Ámbar, «falta la tarea», «está desactivada» o «lanza otra carpeta»:** una migración ya hecha no se
+  repite. Regístrala con su guion de `v2/scripts/` (`-Instalar`) o, si debe llegar sola, con una
+  migración nueva que la pida otra vez.
+- **Rojo, «NNNN-…: …»:** esa migración no se pudo aplicar, se deshizo lo suyo y las siguientes esperan.
+  Se arregla en una rama: como no está hecha en ningún equipo que la muestre en rojo, se puede corregir
+  el mismo archivo; si otro equipo ya la aplicó, ese no la repite y hace falta una nueva para él.
+- **Rojo, «se deshizo la última migración»:** con esa variable un servicio no volvió a arrancar; el
+  motivo, en `... restart status` (§24). La variable ya tiene su valor anterior. Se quita el rojo con
+  una migración nueva, con el valor bueno.
+- **«y no se pudo deshacer: …»:** la variable pudo quedar a medias. Compárala con la ficha (`status`) y
+  ponla a mano con `setx`.
