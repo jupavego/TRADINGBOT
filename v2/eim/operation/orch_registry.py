@@ -104,16 +104,11 @@ def _log(name: str) -> Probe:
 
 
 def _planned(id: str, name: str, task: str, check: str, *, after: tuple[str, ...] = (),
-             restarts: bool = False, heavy: bool = False, event: str = "", every_s: int = 0,
-             at: str = "") -> Entry:
-    if event:
-        trig = Trigger("event", event=event)
-    elif at:
-        trig = Trigger("daily", at=at, grace_s=6 * HOUR)
-    else:
-        trig = Trigger("interval", every_s=every_s, grace_s=every_s)
+             restarts: bool = False, event: str = "", every_s: int = 0) -> Entry:
+    trig = Trigger("event", event=event) if event else \
+        Trigger("interval", every_s=every_s, grace_s=every_s)
     return Entry(id, name, task, "todos", trig, Probe("journal"), check=check, after=after,
-                 restarts=restarts, heavy=heavy, state="planeado",
+                 restarts=restarts, state="planeado",
                  notes="Dado de alta antes de construirse: al construirse anota inicio y fin con "
                        "`python -m eim.operation.orchestrator mark`.")
 
@@ -215,12 +210,18 @@ REGISTRY: tuple[Entry, ...] = (
                 "API reiniciada si cambió Python y `/v2/health` y las comprobaciones declaradas "
                 "en verde (`data/operation/deploy.json`)",
           retries=1, command=_ps("sincronizar_main.ps1"), restarts=True,
-          rollback="no retrocede main (la vuelta siguiente lo volvería a avanzar): lo desplegado "
-                   "se queda en el último commit bueno, la interfaz en marcha no se toca si el "
-                   "build falla y se queda en rojo hasta que llegue el arreglo a main",
+          rollback="lo desplegado se queda en el último commit bueno y en rojo hasta el arreglo; "
+                   "la interfaz en marcha no se toca si el build falla; si la API no vuelve a "
+                   "responder, `main` vuelve a la versión anterior (T198)",
           timeout_s=HOUR,
           notes="Lo lanza `sincronizar_main.ps1` en cada vuelta del icono; el propio despliegue "
                 "reintenta una vez por commit. Simulacro: `python -m eim.operation.deploy drill`."),
+    Entry("reinicio_escalonado", "Reinicio completo y escalonado", "T198", "todos",
+          Trigger("event", event="lo pide el despliegue"),
+          Probe("json_at", "data/operation/restart.json"), restarts=True, after=("despliegue",),
+          check="en ventana tranquila, cada servicio vuelve a latir antes de tocar el siguiente",
+          rollback="`main` y `.venv` vuelven a la última versión buena y se relanza lo tocado",
+          timeout_s=2 * HOUR, notes="`python -m eim.operation.restart status | drill`."),
     Entry("gate_nocturno", "Gate nocturno por trozos", "T201", "juanpablo-cpu",
           Trigger("daily", at="04:00", grace_s=6 * HOUR), Probe("journal"),
           Probe("json_at", "data/operation/gate.json"),
@@ -259,9 +260,6 @@ REGISTRY: tuple[Entry, ...] = (
                 "avanzar main, antes del despliegue). Lo cumplido en el otro equipo llega por el "
                 "espejo del orquestador. Simulacro: `python -m eim.operation.roadmap drill`."),
     # --- fase 32: se dan de alta ya, planeados; se registran aquí al construirse -------------
-    _planned("reinicio_escalonado", "Reinicio completo y escalonado", "T198",
-             "todos los servicios vuelven a latir en orden, en ventana tranquila",
-             event="lo pide el despliegue", restarts=True, after=("despliegue",)),
     _planned("config_equipo", "Configuración por equipo al sincronizar", "T199",
              "las variables `EIM_*` del equipo son las de su ficha",
              event="avanzó main", restarts=True, after=("despliegue",)),

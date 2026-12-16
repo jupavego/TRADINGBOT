@@ -256,6 +256,13 @@ OPERATION: tuple[Component, ...] = (
       "Sustituye a los guiones aplicar_*.cmd; si falla, queda en rojo hasta el arreglo.",
       cadence="al avanzar main",
       produces=("deploy_result",)),
+    c("operation.restart", "operation", "validacion", "service", "tray", "T198",
+      "Reinicio escalonado",
+      "Cuando un cambio toca el vigilante, los líderes, los recolectores o las dependencias, "
+      "espera un momento tranquilo y los reinicia uno a uno, comprobando que cada uno vuelve. "
+      "Ámbar: espera su momento. Rojo: algo no volvió y se restauró la versión anterior.",
+      cadence="cuando lo pide el despliegue", consumes=(("operation.deploy", "deploy_result"),),
+      produces=("restart_result",)),
     c("operation.closings", "operation", "validacion", "service", "tray", "T202",
       "Cierres por fecha",
       "Cada día mira qué tareas tenían fecha de cierre y, si ya llegó, escribe su informe y lo deja "

@@ -5,8 +5,8 @@
     python -m eim.operation.deploy check                              # valida v2/deploy/*.json
     python -m eim.operation.deploy drill                              # simulacro de fallo
 
-Imprime una línea (la recoge `sincronizar_main.ps1` en su mensaje) y sale con 1 si el despliegue
-falló, 0 en lo demás.
+`run` aplica también el reinicio escalonado que esté pendiente (T198, `restart.py`). Imprime una
+línea (la recoge `sincronizar_main.ps1` en su mensaje) y sale con 1 si algo falló, 0 en lo demás.
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ from pathlib import Path
 from eim.operation import deploy as D
 from eim.operation import deploy_manifest as M
 from eim.operation import deploy_steps as S
+from eim.operation import restart as R
+from eim.operation.restart_host import Host
 
 
 def _machine(data: Path) -> tuple[str, str]:
@@ -75,7 +77,13 @@ def main(argv: list[str] | None = None) -> int:
               f"{got['orchestrator_level']} ({got['orchestrator_reason']}). Mira el mapa y el "
               "icono: la pasada siguiente lo quita.")
         return 0
-    out = D.run(root, data, S.Host(root, a.port), role, machine, since=a.since,
-                no_restart=a.no_restart)
-    print(f"[{out.get('status_now') or out.get('status')}] {out.get('message', '')}")
-    return 1 if out.get("status_now") is None and out.get("status") == "error" else 0
+    h = Host(root, data, a.port)
+    out = D.run(root, data, h, role, machine, since=a.since, no_restart=a.no_restart)
+    word, text = out.get("status_now") or out.get("status"), out.get("message", "")
+    if not a.no_restart:
+        again = R.after_deploy(data, h, machine, out)
+        if not again.get("status_now"):                # hubo algo pendiente en esta vuelta
+            text = again["message"] if word == "nada" else f"{text}; {again['message']}"
+            word = again["status"] if word == "nada" or again["status"] == "error" else word
+    print(f"[{word}] {text}")
+    return 1 if word == "error" else 0

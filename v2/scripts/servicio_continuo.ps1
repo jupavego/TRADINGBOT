@@ -27,6 +27,9 @@
   espere a la primera y solo complete lo que falte; desde la sesión 0 (sin escritorio) no lanza el
   icono de la bandeja, que llega con la tarea de inicio de sesión.
 
+  -Solo <a,b> (T198, reinicio escalonado): lanza solo esos servicios (vigilante, lideres, captura,
+  liquidaciones, video, consumo) y nada más: ni la interfaz, ni la hoja de ruta, ni el icono.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File v2\scripts\servicio_continuo.ps1 -ConWeb
 #>
@@ -34,7 +37,8 @@ param(
   [switch]$ConWeb,
   [switch]$DatosNuevos,
   [string]$DataDir = "",
-  [int]$Puerto = 8000
+  [int]$Puerto = 8000,
+  [string]$Solo = ""
 )
 $ErrorActionPreference = "Stop"
 $v2 = Split-Path -Parent $PSScriptRoot
@@ -68,6 +72,14 @@ foreach ($k in @($delUsuario.Keys)) {
 # T126: cada servicio fija su nivel de prioridad al arrancar (lo heredan todos los hijos).
 if (-not $env:EIM_PRIORITY) { $env:EIM_PRIORITY = "on" }
 
+# T198: con -Solo, qué bloques tocan. Sin él, todos.
+$soloEstos = @($Solo.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+function Toca([string]$servicio) { $soloEstos.Count -eq 0 -or $soloEstos -contains $servicio }
+# Con -Solo, «ya corre» es el de esta carpeta de datos: el de otra no impide lanzarlo.
+function DeAqui([string]$orden) {
+  $soloEstos.Count -eq 0 -or ($orden -and $orden.IndexOf($DataDir, [StringComparison]::OrdinalIgnoreCase) -ge 0)
+}
+
 function Escuchando([int]$p) {
   [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)
 }
@@ -100,7 +112,9 @@ function Conservar([string]$ruta, [int]$guardar = 10) {
 # LLM local para el agente `context` (Ollama, solo en 127.0.0.1): se arranca si está instalado y no
 # corre ya; el agente lo usa en segundo plano (no bloquea el ciclo) y sin él dice «sin datos».
 $ollama = if ($env:EIM_OLLAMA_EXE) { $env:EIM_OLLAMA_EXE } else { "E:\Ollama\ollama.exe" }
-if (Test-Path $ollama) {
+if (-not (Toca "vigilante")) {
+  # Contexto vive en la API: sin ella no hace falta
+} elseif (Test-Path $ollama) {
   if (Escuchando 11434) {
     Write-Host "Ollama ya corre en 127.0.0.1:11434: no se lanza otro."
   } else {
@@ -129,8 +143,10 @@ if (Test-Path $ollama) {
 if (-not $env:EIM_NOTIFY) { $env:EIM_NOTIFY = "0" }
 
 $vigOp = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
-  Where-Object { $_.CommandLine -match '-m\s+eim\.operation\s+run(\s|$)' })
-if (Escuchando $Puerto) {
+  Where-Object { $_.CommandLine -match '-m\s+eim\.operation\s+run(\s|$)' -and (DeAqui $_.CommandLine) })
+if (-not (Toca "vigilante")) {
+  # T198: no toca
+} elseif (Escuchando $Puerto) {
   Write-Host "Ya hay un servicio en el puerto ${Puerto}: no se lanza otro."
 } elseif ($vigOp -or (Ocupado (Join-Path $DataDir "operation\supervisor.lock"))) {
   Write-Host "El vigilante de la API ya corre y aún arranca: no se lanza otro."
@@ -149,8 +165,10 @@ if (Escuchando $Puerto) {
 # Líderes (T41): sin puerto que mirar; se busca el proceso por su línea de órdenes. El cerrojo
 # data/leaders/supervisor.lock impide de todos modos un segundo vigilante.
 $lideres = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
-  Where-Object { $_.CommandLine -match '-m\s+eim\.leaders\s.*\s(supervise|run)(\s|$)' })
-if ($lideres -or (Ocupado (Join-Path $DataDir "leaders\supervisor.lock"))) {
+  Where-Object { $_.CommandLine -match '-m\s+eim\.leaders\s.*\s(supervise|run)(\s|$)' -and (DeAqui $_.CommandLine) })
+if (-not (Toca "lideres")) {
+  # T198: no toca
+} elseif ($lideres -or (Ocupado (Join-Path $DataDir "leaders\supervisor.lock"))) {
   Write-Host "El servicio de líderes ya corre: no se lanza otro."
 } else {
   $argv = @("-m", "eim.leaders", "--root", "`"$DataDir`"", "supervise")
@@ -176,8 +194,10 @@ if ($lideres -or (Ocupado (Join-Path $DataDir "leaders\supervisor.lock"))) {
 # lanza para esos activos; uno que siga vivo de antes se para con detener_servicio.ps1 -Todo.
 $activos = @("BTCUSDT")
 $conHft = @("BTCUSDT")
+$activosMicro = if (Toca "captura") { $activos } else { @() }
+$activosLiq = if (Toca "liquidaciones") { $activos } else { @() }
 $procs = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue)
-foreach ($a in $activos) {
+foreach ($a in $activosMicro) {
   if ($conHft -contains $a) {
     Write-Host "Microestructura de ${a}: la deriva la captura HFT (T128); el recolector T23 no se lanza."
     continue
@@ -203,9 +223,11 @@ foreach ($a in $activos) {
 # (`eim.data.collectors.hft_supervise`, cerrojo data\micro_hft\supervisor.lock, latido
 # data\micro_hft\heartbeat.json) relanza la captura si cae y cada 10 min audita la calidad de las
 # horas cerradas, compacta y poda los crudos de más de 45 días. Logs: hft.out.log / hft.err.log.
-$vigHft = @($procs | Where-Object { $_.CommandLine -match "eim\.data\.collectors\.hft_supervise\s+BTCUSDT" })
-$recHft = @($procs | Where-Object { $_.CommandLine -match "eim\.data\.collectors\.hft_ws\s+BTCUSDT" })
-if ($vigHft -or (Ocupado (Join-Path $DataDir "micro_hft\supervisor.lock"))) {
+$vigHft = @($procs | Where-Object { $_.CommandLine -match "eim\.data\.collectors\.hft_supervise\s+BTCUSDT" -and (DeAqui $_.CommandLine) })
+$recHft = @($procs | Where-Object { $_.CommandLine -match "eim\.data\.collectors\.hft_ws\s+BTCUSDT" -and (DeAqui $_.CommandLine) })
+if (-not (Toca "captura")) {
+  # T198: no toca
+} elseif ($vigHft -or (Ocupado (Join-Path $DataDir "micro_hft\supervisor.lock"))) {
   Write-Host "El vigilante de la captura HFT ya corre: no se lanza otro."
 } elseif ($recHft) {
   Write-Host "Hay una captura HFT SIN vigilante (PID $($recHft.ProcessId -join ', ')): detenla para que el vigilante la relance con latido."
@@ -219,10 +241,10 @@ if ($vigHft -or (Ocupado (Join-Path $DataDir "micro_hft\supervisor.lock"))) {
 
 # Liquidaciones en vivo (Binance/Bybit/OKX): alimentan al agente `liquidations`. Sin puerto: se
 # busca por línea de órdenes para no duplicar. Uno por activo en foco.
-foreach ($a in $activos) {
+foreach ($a in $activosLiq) {
   $sufijo = if ($a -eq "BTCUSDT") { "" } else { "_$a" }
   $liq = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -match "eim\.data\.collectors\.liq_ws\s+$a" })
+    Where-Object { $_.CommandLine -match "eim\.data\.collectors\.liq_ws\s+$a" -and (DeAqui $_.CommandLine) })
   if ($liq -or (Ocupado (Join-Path $DataDir "micro\liq_collector$sufijo.lock"))) {
     Write-Host "El recolector de liquidaciones de $a ya corre: no se lanza otro."
   } else {
@@ -237,7 +259,7 @@ foreach ($a in $activos) {
 # Vigilancia de video (T64, opcional): solo con EIM_VIDEO=1. Una pasada por hora a la YouTube
 # Data API v3 (solo metadatos; necesita EIM_YOUTUBE_API_KEY), catálogo en data\video.duckdb y
 # latido en data\video\heartbeat.json. Cerrojo data\video\service.lock: no se duplica.
-if ($env:EIM_VIDEO -eq "1") {
+if ($env:EIM_VIDEO -eq "1" -and (Toca "video")) {
   if (Ocupado (Join-Path $DataDir "video\service.lock")) {
     Write-Host "El servicio de video ya corre: no se lanza otro."
   } else {
@@ -251,7 +273,9 @@ if ($env:EIM_VIDEO -eq "1") {
 
 # Registro de consumo (T127): CPU, RAM y prioridad de cada proceso del EIM y del equipo cada
 # 30 s en data\usage\ (sin abrir los procesos: también ve los de la sesión 0).
-if (Ocupado (Join-Path $DataDir "usage\usage.lock")) {
+if (-not (Toca "consumo")) {
+  # T198: no toca
+} elseif (Ocupado (Join-Path $DataDir "usage\usage.lock")) {
   Write-Host "El registro de consumo ya corre: no se lanza otro."
 } else {
   Start-Process -FilePath $py -ArgumentList @("-m", "eim.operation.usage", "run", "--data-dir", "`"$DataDir`"") `
@@ -259,6 +283,12 @@ if (Ocupado (Join-Path $DataDir "usage\usage.lock")) {
     -RedirectStandardOutput (Join-Path $logs "consumo.out.log") `
     -RedirectStandardError (Join-Path $logs "consumo.err.log") | Out-Null
   Write-Host "Registro de consumo lanzado (data\usage)."
+}
+
+if ($soloEstos.Count -gt 0) {
+  Write-Host "Solo: $($soloEstos -join ', ')."
+  try { $turno.ReleaseMutex() } catch { }
+  exit 0
 }
 
 # Equipo despierto: proceso aparte que pide a Windows no suspender por inactividad mientras la

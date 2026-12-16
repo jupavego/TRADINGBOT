@@ -8,8 +8,11 @@ con `main` igual a GitHub. Compara lo desplegado en este equipo (`deployed` de
    cambió algo de `v2/eim/web/` o un archivo de despliegue lo pide (la interfaz sigue servida por
    Vite en modo dev: el build es la comprobación de que compila).
 2. Los archivos de despliegue nuevos de `v2/deploy/` (`deploy_manifest.py`), una vez por equipo.
-3. Reinicio: la API, si cambió Python de `v2/eim/` (fuera de `web/`) o un archivo lo pide; el
-   reinicio completo y escalonado es T198 (hasta entonces queda como aviso).
+3. Reinicio: la API, si cambió Python de `v2/eim/` (fuera de `web/`) o un archivo lo pide. Si
+   además cambió el código del vigilante, los líderes o los recolectores, o las dependencias, lo
+   deja pedido al reinicio escalonado (`restart.py`, T198), que corre a continuación en cuanto la
+   ventana sea tranquila; si va a entrar ya el vigilante, la API va con él y no se reinicia dos
+   veces, y con dependencias nuevas espera al entorno que las tenga.
 4. Comprobaciones: `/v2/health` tras reiniciar la API y las que declaren los archivos. Con la API
    parada, las de HTTP quedan pendientes y se repiten en las vueltas siguientes (autochequeo
    completo: T200).
@@ -29,8 +32,10 @@ from pathlib import Path
 from eim.operation import deploy_manifest as M
 from eim.operation import deploy_steps as S
 from eim.operation import orch_journal as J
+from eim.operation import restart as R
+from eim.operation.restart_services import wanted
 
-STATE = "operation/deploy.json"
+STATE = S.STATE
 APPLIED = "operation/deploy/applied.json"
 HISTORY = "operation/deploy/history.jsonl"
 JOURNAL_ID = "despliegue"
@@ -47,7 +52,7 @@ def plan(changed: list[str], manifests: list[M.Manifest]) -> dict:
     web = [c for c in changed if c.startswith("v2/eim/web/")]
     py = [c for c in changed if _PY.match(c) and not c.startswith("v2/eim/web/")]
     asks = {m.restart for m in manifests}
-    restart = "all" if "all" in asks else "api" if py or "api" in asks else "none"
+    restart = "all" if "all" in asks else "api" if py or asks & {"api", "vigilante"} else "none"
     return {"npm_install": "v2/eim/web/package-lock.json" in changed,
             "build_web": bool(web) or any(m.build_web for m in manifests),
             "python_deps": any(_DEPS.match(c) for c in changed),
@@ -72,14 +77,15 @@ class _Run:
         return "error" if self.fail else "aviso" if self.warn else "ok"
 
 
-def _checks(r: _Run, h: S.Host, root: Path, checks: list[M.Action], api_up: bool) -> list[dict]:
-    """Corre las comprobaciones; devuelve las de HTTP aplazadas por tener la API parada."""
+def _checks(r: _Run, h: S.Host, root: Path, checks: list[M.Action], api_up: bool,
+            why: str = "la API está parada") -> list[dict]:
+    """Corre las comprobaciones; devuelve las de HTTP aplazadas hasta que la API tenga esto."""
     pending = []
     for a in checks:
         if a.kind == "http":
             if not api_up:
                 pending.append({"kind": "http", "path": a.path, "timeout_s": a.timeout_s})
-                r.add(f"comprobar {a.path}", None, "aplazada: la API está parada")
+                r.add(f"comprobar {a.path}", None, f"aplazada: {why}")
                 continue
             r.add(f"comprobar {a.path}", *S.wait_http(h, a.path, a.timeout_s))
         elif a.kind == "file":
@@ -97,6 +103,9 @@ def run(root: Path, data_dir: Path, h: S.Host, role: str, machine: str, *, since
     head = h.head()
     if not head:
         return {"status": "error", "message": "no se pudo leer HEAD del repo"}
+    if R.held(data_dir, head):                           # T198: no se despliega otra vez
+        return {**st, "status_now": "retenido", "message": f"con {head[:7]} un servicio no volvió "
+                "a arrancar: se espera al siguiente commit"}
     last = h.resolve(st.get("deployed", "")) if st.get("deployed") else ""
     if not last and not since:
         since = last_sync_from(data_dir) or "HEAD~1"     # primera vuelta en este equipo
@@ -126,9 +135,13 @@ def run(root: Path, data_dir: Path, h: S.Host, role: str, machine: str, *, since
         r.add("npm install", *h.npm("install", "--no-audit", "--no-fund"))
     if not r.fail and pl["build_web"]:
         r.add("compilar la web", *h.npm("run", "build"))
+    stale = h.deps_outdated() if pl["python_deps"] else []
     if pl["python_deps"]:
-        r.add("dependencias de Python", None, "cambiaron: corre v2\\scripts\\actualizar_colaborador"
-              ".ps1 (la configuración por equipo automática es T199)")
+        r.add("dependencias de Python", True, f"{len(stale)} versiones por cambiar: entorno nuevo "
+              f"aparte (T198): {', '.join(stale[:5])}" if stale else "el entorno ya las cumple")
+    # Un entorno que aún se prepara: la API nueva no arranca con las dependencias viejas.
+    deps = bool(stale) or bool(R.pending(data_dir).get("deps"))
+    more = wanted(root, changed, manifests)
     retired: list[str] = []
     for m in manifests:
         if r.fail:
@@ -144,9 +157,12 @@ def run(root: Path, data_dir: Path, h: S.Host, role: str, machine: str, *, since
         if not r.fail:
             ok_names.append(m.name)
     api_up = api_alive(h)
-    checks = [M.Action(**c) for c in pending]
+    checks, why = [M.Action(**c) for c in pending], "la API está parada"
     if not r.fail and pl["restart"] != "none":
-        if no_restart:
+        if deps or ("vigilante" in more and not no_restart and R.enabled() and not h.window()):
+            r.add("reiniciar la API", True, "va con el reinicio escalonado (T198)")
+            api_up, why = False, "la API se reinicia con el reinicio escalonado"
+        elif no_restart:
             r.add("reiniciar la API", None, "pedido sin reinicio: se aplica al reiniciar el "
                   "servicio")
         else:
@@ -156,14 +172,14 @@ def run(root: Path, data_dir: Path, h: S.Host, role: str, machine: str, *, since
             if got:
                 checks.insert(0, HEALTH)
                 h.sleep(5)                     # deja que el vigilante la relance
-        if pl["restart"] == "all":
-            r.add("reinicio completo", None, "el reinicio completo y escalonado llega con T198: "
-                  "recolectores y vigilante toman el código con «Parar» + «Arrancar servicio»")
     if not r.fail:
         for m in manifests:
             checks += list(M.for_host(m.checks, role))
         uniq = list({(a.kind, a.path, a.args): a for a in checks}.values())   # sin repetir
-        pending = _checks(r, h, root, uniq, api_up)
+        pending = _checks(r, h, root, uniq, api_up, why)
+    if not r.fail and (more or stale):
+        ask = R.request(data_dir, base=last or base, head=head, services=more, deps=bool(stale))
+        r.add("reinicio escalonado", True, "pedido: " + ", ".join(ask.get("services", [])))
     attempts = (st.get("attempts", 0) + 1) if st.get("failed_head") == head else 1
     out = {"version": 1, "at": J.now_ms(), "machine": machine, "role": role,
            "status": r.status, "from": base, "to": head, "commits_range": f"{base[:7]}..{head[:7]}",
