@@ -5394,3 +5394,16 @@ pm run build.
 - **Pruebas:** vale el gate `gate-20261216-143839` (verde, 5 329 pasan, 0 fallan): el código es el mismo, huella `de7b34accae5beea`.
 - **En curso:** nada de T199. Quedan 8 tareas ◐, justo el tope.
 - **Siguiente paso:** primera mirada de T187–T189 el 2026-12-17 00:00 UTC; la escribe sola la pieza de T202.
+
+## 2026-12-17 · laptop-i6pf9ovp-fce8d9 · T187–T189 ◐ — primera mirada: solo pasa la límite a 15 m, y no se adopta por ahora
+
+- **Hecho:** el vigía de la portátil hizo la mirada 1 a las 15:09 UTC. **T189 a 15 m PASA** (Δ +0,0371 R, IC 98,33 % [+0,0227; +0,0527], costo −0,0409 R, 1 476 ideas). Lo demás, EN CURSO: T187b +0,0036 R [−0,0062; +0,0149] y T187c +0,0013 R [−0,0001; +0,0030], 731 operaciones; T188 +0,0611 R [−0,0632; +0,1765], 730; T189 a 1 h y 4 h, con el costo bajando 0,0185 y 0,0088 R donde hacen falta 0,04.
+- **Solo la portátil (no decide):** T187b +0,0004 R, T187c +0,0011 R y T188 −0,0241 R, 245 operaciones.
+- **◆ del usuario:** la entrada límite a 15 m **no se adopta por ahora**. Sigue en pérdida (−0,080 R por idea, frente a −0,117 R a mercado; cifra provisional de las 16:15 UTC), la medida no pasa su nulidad (T216) y no hay mando para una sola regla ni para retirarla. Motivos en `PLAN/T189.md`.
+- **En este equipo:** informe `v2/reports/cierres/2026-12-17_t187_mirada_1_laptop-i6pf9ovp-fce8d9.md` (sin rastrear en git) escrito a mano con `closings run`, porque la pasada de hoy corrió antes que la mirada, y su ◆ cerrada con `closings decidir`. `EIM_ASYM_ADOPT` sigue en `0`.
+- **CONDICIONANTES:** T187, T188 y T189 pasan a la 2.ª mirada (2027-01-14), que salían al 100 % por fecha. Fila nueva de T189 para leer la mirada de `juanpablo-cpu`, que desde aquí no se ve.
+- **Archivos:** solo `PLAN/` (`STATUS`, `T187`, `T189`, `CONDICIONANTES`, `ESTADO_PROYECTO`, `BACKLOG`, `BITACORA`, `status.js`).
+- **Pruebas:** vale el gate `gate-20261216-143839` (verde, 5 329 pasan, 0 fallan): el código es el mismo, huella `de7b34accae5beea`. Además, las 71 pruebas del plan, BACKLOG, hoja de ruta y repositorio, en verde.
+- **Abierto:** la mirada 1 de `juanpablo-cpu`. Para dos líneas de BACKLOG cuyo disparador es T189: la de T223 (el sesgo de la sombra va contra la límite, así que no explica el PASA) sigue igual, y `forja_5m_v2` (T208) espera a que T189 cierre (2027-02-11).
+- **En curso:** la rama `claude/t189-mirada-1`, sin fusionar. Siguen 8 tareas ◐, justo el tope.
+- **Siguiente paso:** el primer informe de la cantera (T172) en `juanpablo-cpu`, desde el 2026-12-18 01:30 UTC; la 2.ª mirada de T187–T189, el 2027-01-14.

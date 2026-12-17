@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-16T17:09:56",
+ "generated": "2026-12-17T11:40:42",
  "phases": [
   {
    "n": 0,
@@ -2949,15 +2949,15 @@ window.EIM_STATUS = {
     "T182"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. **2026-12-11: la medida que decide no pasa su nulidad** (T189 a 1 h: 7,8 % de falsos PASA frente al 2,5 %; `PLAN/notas/T187_nulidad.md`), así que **el vigía solo avisa** (◆ delegada): lo que pase lo decide el usuario. Ficha `PLAN/T187.md` **2026-12-15:** el vigía ya calcula la sensibilidad «solo la portátil» de la enmienda de T196 (`eim/paper/asym/sensitivity.py`); va al lado, queda escrita en cada mirada y no decide.",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario 2026-11-18); entra al reiniciar la API.** Pre-registro `t187_asimetria_v1` (`PLAN/notas/T187_preregistro.md`, huella fijada por prueba): solo cuentan operaciones abiertas desde el 19-nov; tres miradas fijas 2026-12-17, 2027-01-14 y 2027-02-11 con IC 98,33 % por bloques de día; el primer veredicto no se revisa. Vigía `eim/api/asym_watch.py` cada hora (mapa `paper.asymmetry`, `GET /v2/paper/asymmetry`, `data/paper/asym/`). a (pérdida acotada) solo informa: se enciende con T194; b (una idea un riesgo) y c (peso > 1 solo con `m − se > 0`) se adoptan solas si pasan, desde el siguiente 00:00 UTC y nunca antes del cierre de T31. **2026-12-11: la medida que decide no pasa su nulidad** (T189 a 1 h: 7,8 % de falsos PASA frente al 2,5 %; `PLAN/notas/T187_nulidad.md`), así que **el vigía solo avisa** (◆ delegada): lo que pase lo decide el usuario. Ficha `PLAN/T187.md` **2026-12-15:** el vigía ya calcula la sensibilidad «solo la portátil» de la enmienda de T196 (`eim/paper/asym/sensitivity.py`); va al lado, queda escrita en cada mirada y no decide. **2026-12-17, primera mirada (portátil, 15:09 UTC): EN CURSO.** b: Δ +0,0036 R, IC [−0,0062; +0,0149]; c: +0,0013 R, [−0,0001; +0,0030]; 731 operaciones, 27 días. Siguiente: 2027-01-14.",
    "effort": "medio",
    "phase": 30,
    "goal": "Medir en sombra, sobre cada operación viva del libro fijo, tres reglas del lado de la pérdida, y",
    "track": {
     "start": "2026-11-19T00:00Z",
-    "end": "2026-12-17T00:00Z",
-    "milestone": "1.ª mirada (luego 14-ene y 11-feb)",
-    "progress": null,
+    "end": "2027-01-14T00:00Z",
+    "milestone": "2.ª mirada (luego 11-feb)",
+    "progress": "1.ª mirada hecha (2026-12-17): EN CURSO, 0 de 2 reglas con veredicto",
     "requires": [
      "PC encendido",
      "API en marcha",
@@ -2976,15 +2976,15 @@ window.EIM_STATUS = {
     "T187"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Corredor en sombra: 50 % escalera, 50 % SL inicial → break-even + costo tras +1 R → stop a 1 R del extremo, plazo 2/5/14 d por marco, orden adverso en la vela (`eim/paper/asym/runner.py`). **Aunque pase no se adopta solo** (cambia la salida, T139 P1): ◆ del usuario. Ficha `PLAN/T188.md`",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Corredor en sombra: 50 % escalera, 50 % SL inicial → break-even + costo tras +1 R → stop a 1 R del extremo, plazo 2/5/14 d por marco, orden adverso en la vela (`eim/paper/asym/runner.py`). **Aunque pase no se adopta solo** (cambia la salida, T139 P1): ◆ del usuario. Ficha `PLAN/T188.md` **2026-12-17, primera mirada (portátil): EN CURSO.** Δ +0,0611 R, IC [−0,0632; +0,1765], 730 operaciones; solo con la portátil, −0,0241 R (no decide). Siguiente: 2027-01-14.",
    "effort": "medio",
    "phase": 30,
    "goal": "Medir en sombra un corredor: la mitad sale como sale hoy (escalera) y la otra mitad sigue con el SL",
    "track": {
     "start": "2026-11-19T00:00Z",
-    "end": "2026-12-17T00:00Z",
-    "milestone": "1.ª mirada (luego 14-ene y 11-feb)",
-    "progress": null,
+    "end": "2027-01-14T00:00Z",
+    "milestone": "2.ª mirada (luego 11-feb)",
+    "progress": "1.ª mirada hecha (2026-12-17): EN CURSO",
     "requires": [
      "PC encendido",
      "API en marcha",
@@ -3003,15 +3003,22 @@ window.EIM_STATUS = {
     "T187"
    ],
    "state": "progress",
-   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Cada idea viva a mercado contra la misma como límite, 1 vela, la no ejecución cuenta 0 R (`maker_ab.pair_up` en `eim/paper/asym/maker_live.py`), por marco: 15 m por primera vez, 1 h/4 h confirmación en vivo de T143. Criterio de T143 §4 con ≥ 200 ideas por marco. Si pasa, desde el 2026-12-11 (◆) **solo se avisa** (ver T187); adoptada, vale en ese marco y solo para ideas posteriores (`ExecParams.maker_from_ms`, fuera de `exec_fingerprint`). Ficha `PLAN/T189.md`",
+   "notes": "**Midiendo desde 2026-11-19 (◆ del usuario).** Cada idea viva a mercado contra la misma como límite, 1 vela, la no ejecución cuenta 0 R (`maker_ab.pair_up` en `eim/paper/asym/maker_live.py`), por marco: 15 m por primera vez, 1 h/4 h confirmación en vivo de T143. Criterio de T143 §4 con ≥ 200 ideas por marco. Si pasa, desde el 2026-12-11 (◆) **solo se avisa** (ver T187); adoptada, vale en ese marco y solo para ideas posteriores (`ExecParams.maker_from_ms`, fuera de `exec_fingerprint`). Ficha `PLAN/T189.md` **2026-12-17, primera mirada (portátil): 15 m PASA y ◆ el usuario decide no adoptarla por ahora.** Δ +0,0371 R, IC [+0,0227; +0,0527], costo −0,0409 R, 1 476 ideas; con límite 15 m sigue en pérdida y la medida no pasa su nulidad. 1 h y 4 h, EN CURSO: el costo baja 0,0185 y 0,0088 R y hacen falta 0,04. Siguiente: 2027-01-14.",
    "effort": "bajo",
    "phase": 30,
    "goal": "Cada idea viva a mercado contra la misma idea como límite al precio pedido, 1 vela de vigencia",
+   "where": [
+    {
+     "machine": "juanpablo-cpu",
+     "text": "Leer allí el informe de la mirada 1 (v2/reports/cierres/) y, si plantea la ◆ de T189 a 15 m, cerrarla con lo ya decidido el 2026-12-17: python -m eim.operation.closings decidir t187_mirada_1 \"No se adopta por ahora\". Si su veredicto no coincide con el de la portátil, anotarlo en PLAN/T189.md",
+     "when": "2026-12-18"
+    }
+   ],
    "track": {
     "start": "2026-11-19T00:00Z",
-    "end": "2026-12-17T00:00Z",
-    "milestone": "1.ª mirada (luego 14-ene y 11-feb)",
-    "progress": null,
+    "end": "2027-01-14T00:00Z",
+    "milestone": "2.ª mirada (luego 11-feb)",
+    "progress": "1.ª mirada hecha (2026-12-17): 15 m PASA y no se adopta por ahora (◆) · 1 h y 4 h EN CURSO",
     "requires": [
      "PC encendido",
      "API en marcha",
