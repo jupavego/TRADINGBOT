@@ -90,9 +90,69 @@ def test_solo_el_arranque_de_la_interfaz_pide_conweb(monkeypatch):
     assert "-ConWeb" not in vistas[0] and vistas[1][-1] == "-ConWeb"
 
 
-@pytest.mark.parametrize("escucha", [True, False, None])
+@pytest.mark.parametrize("escucha", [True, False, None, fleet_web.ROTA])
 def test_la_decision_es_pura_y_no_toca_nada(escucha):
     from eim.operation.fleet_state import State
 
     d = fleet_web.decide(escucha, State(), 1_700_000_000_000)
     assert d.action in ("ok", "esperar") and not d.lift
+
+
+# ------------------------------------- 2026-12-18: escucha, pero con esbuild muerto (error 500)
+
+OK = (200, '{"eim_web":"ok"}')
+ROTA_503 = (503, '{"eim_web":"rota","error":"Error: The service is no longer running"}')
+PAGINA = (200, "<!doctype html><html>…</html>")   # un Vite anterior al punto de salud
+
+
+@pytest.mark.parametrize(("escucha", "respuesta", "esperado"), [
+    (False, OK, False),                    # sin escuchar no se pregunta nada
+    (None, OK, None),
+    (True, None, None),                    # escucha pero no contesta a tiempo: no se sabe
+    (True, OK, True),
+    (True, ROTA_503, fleet_web.ROTA),
+    (True, PAGINA, True),                  # sin el punto de salud, escuchar basta (como antes)
+    (True, (500, "<html>Internal Server Error</html>"), True),   # sin la marca no se para
+    (True, (503, '{"otro":"rota"}'), True),
+])
+def test_la_sonda_solo_da_rota_con_la_marca_del_punto_de_salud(escucha, respuesta, esperado):
+    pedidas = []
+
+    def fetch(url, timeout_s):
+        pedidas.append(url)
+        return respuesta
+
+    assert fleet_web.probe(5173, lambda p: escucha, fetch) == esperado
+    assert pedidas == ([f"http://127.0.0.1:5173{fleet_web.HEALTH}"] if escucha is True else [])
+
+
+def test_una_interfaz_rota_se_reinicia_con_conweb_y_se_dice_por_que(tmp_path):
+    lz = Lanzador()
+    assert pasada(tmp_path, T0, lz, fleet_web.ROTA)["interfaz"] == "esperar"
+    out = pasada(tmp_path, T0 + fleet_web.DOWN_S, lz, fleet_web.ROTA)
+    assert out["interfaz"] == "levantar" and out["interfaz_motivo"] == fleet_web.WHY_ROTA
+    assert lz.calls == 1 and out["action"] == "ok"            # los cinco siguen sin tocarse
+    ev = [e for e in eventos(tmp_path) if e["event"] == "interfaz_levantar"]
+    assert ev and ev[-1]["motivo"] == fleet_web.WHY_ROTA
+    out = pasada(tmp_path, T0 + fleet_web.DOWN_S + 300, lz, True)
+    assert out["interfaz"] == "recuperada"
+
+
+def test_el_aviso_dice_esbuild_y_no_puerto_cerrado():
+    rota = fleet_web.WebDecision("levantar", 900.0, 1, why=fleet_web.ROTA)
+    cerrada = fleet_web.WebDecision("levantar", 900.0, 1)
+    assert "esbuild" in fleet_web.alert(rota, 0, 0).detail
+    assert "sin escuchar" in fleet_web.alert(cerrada, 0, 0).detail
+
+
+def test_vite_el_guion_y_la_sonda_usan_el_mismo_punto_y_la_misma_marca():
+    """Tres lados que no se ven entre sí: si uno cambia la ruta o la marca, la sonda se queda
+    diciendo «sana» para siempre sin que nada falle."""
+    from pathlib import Path
+
+    v2 = Path(fleet_web.__file__).resolve().parents[2]
+    vite = (v2 / "eim" / "web" / "vite.config.ts").read_text(encoding="utf-8")
+    guion = (v2 / "scripts" / "servicio_continuo.ps1").read_text(encoding="utf-8")
+    assert f"'{fleet_web.HEALTH}'" in vite and f"eim_web: '{fleet_web.ROTA}'" in vite
+    assert f'{fleet_web.HEALTH}"' in guion
+    assert f'"eim_web"\\s*:\\s*"{fleet_web.ROTA}"' in guion

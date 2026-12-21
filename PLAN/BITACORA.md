@@ -5407,3 +5407,17 @@ pm run build.
 - **Abierto:** la mirada 1 de `juanpablo-cpu`. Para dos líneas de BACKLOG cuyo disparador es T189: la de T223 (el sesgo de la sombra va contra la límite, así que no explica el PASA) sigue igual, y `forja_5m_v2` (T208) espera a que T189 cierre (2027-02-11).
 - **En curso:** la rama `claude/t189-mirada-1`, sin fusionar. Siguen 8 tareas ◐, justo el tope.
 - **Siguiente paso:** el primer informe de la cantera (T172) en `juanpablo-cpu`, desde el 2026-12-18 01:30 UTC; la 2.ª mirada de T187–T189, el 2027-01-14.
+
+## 2026-12-18 · laptop-i6pf9ovp-fce8d9 · T206 ◐ — escuchar no basta: la interfaz con esbuild muerto se reinicia sola
+
+- **Incidente:** el disco D: se reinició a las 09:13 hora local (UASPStor 129 y unos 25 avisos `disk` 153), por tercera vez. esbuild cayó con `0xC0000006`, pero Vite siguió escuchando en 5173 y devolvía 500 en cada archivo nuevo («The service is no longer running»). El vigilante solo miraba el puerto y decía «ok». Se arregló a mano: se guardaron los registros (`v2/data/operation/logs/web.{out,err}.20261218-esbuild-0xC0000006.log`) y se reinició ese Vite. La API no se tocó.
+- **Hecho:** `eim/web/vite.config.ts` sirve `/__eim/salud`, que pide a esbuild una transformación mínima: 200 `ok` o 503 `rota`. `fleet_web.probe` cuenta como caída solo un 503 con esa marca, con los mismos 10 min, intentos y esperas de antes. Tanto el aviso como el registro dicen «esbuild caído». Con `-ConWeb`, `servicio_continuo.ps1` para solo el Vite de 5173, guarda sus registros y lo relanza. Un Vite sin el punto nuevo, o uno lento, no se toca.
+- **Archivos:** `v2/eim/web/vite.config.ts`, `v2/eim/operation/{fleet_web,fleet_watch}.py`, `v2/scripts/servicio_continuo.ps1`, `v2/tests/operation/test_t206_interfaz_vigilada.py`, `v2/docs/RUNBOOK.md`, `PLAN/` (`T206`, `STATUS`, `BACKLOG`, `BITACORA`).
+- **Pruebas:** gate verde por la cola, `gate-20261218-154720` (huella `4d8c37ee01bd9cbe`): 5 341 pasan, 0 fallan, 37 omitidas, 169 min con 15 pausas (esperó a la `copia_externa` en marcha). En vivo, con un Vite de prueba en 5174 al que se le mató esbuild:
+  - el punto de salud dio 503 «rota», mientras `/src/main.ts` seguía dando 200 desde la caché (por eso mirar un archivo no basta);
+  - el bloque real del guion, en PowerShell 5.1, paró solo ese Vite, guardó su registro y lo relanzó sano;
+  - con Vite sano, no tocó nada;
+  - la sonda de Python dio `rota`, `True` (el Vite de 5173 sin el punto) y `False` (puerto cerrado).
+- **Abierto:** BACKLOG `[→ T206]`. El guion da la interfaz por levantada si hay cualquier Vite de eim, también el de otro worktree, y entonces no relanza el principal. No ha pasado. El disco D: ha fallado tres veces, y su cable o el puerto USB siguen siendo sospechosos.
+- **En curso:** la rama `claude/t206-interfaz-rota`, sin fusionar. Siguen 8 tareas ◐, justo el tope. T206 ya lo estaba.
+- **Siguiente paso:** fusionarla. Vite se reinicia solo al cambiar `vite.config.ts`, y el vigilante usa el código nuevo en su siguiente vuelta. Comprobación a mano: `Invoke-WebRequest http://127.0.0.1:5173/__eim/salud` debe dar `{"eim_web":"ok"}`.
