@@ -148,8 +148,8 @@ def _copy_db(src: Path, dst_dir: Path) -> bool:
     return ok
 
 
-def _merge_db(con, db: str, exports: list[Export], import_id: str, now_ms: int, by: str
-              ) -> list[Result]:
+def _merge_db(con, db: str, exports: list[Export], import_id: str, now_ms: int, by: str,
+              merge=merge_table) -> list[Result]:
     out: list[Result] = []
     for e in exports:
         if db not in e.use:
@@ -167,8 +167,8 @@ def _merge_db(con, db: str, exports: list[Export], import_id: str, now_ms: int, 
                 out += [Result("val_versions", e.machine, v.new, v.dup, 0, v.incompatible),
                         Result("val_windows", e.machine, w.new, w.dup, 0, w.incompatible)]
                 continue
-            out.append(merge_table(con, sp, files(e.path, tabs[sp.name]),
-                                   tabs[sp.name]["columns"], e.machine, import_id))
+            out.append(merge(con, sp, files(e.path, tabs[sp.name]),
+                             tabs[sp.name]["columns"], e.machine, import_id))
     for r in out:
         e = next(x for x in exports if x.machine == r.src and db in x.use)
         con.execute("INSERT INTO import_log VALUES (?,?,?,?,?,?,?,?,?,?)",

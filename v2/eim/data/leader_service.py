@@ -10,14 +10,12 @@
 - Copia simulada en vivo (T42, `copy_mode` ≠ `off`): una subcuenta virtual por líder con
   las mismas ejecuciones, cotizaciones, marcas y reconciliaciones (`copy_live.py`).
 - Poda diaria de los rechazados (T128, `leader_prune.py`): 7 días de detalle y lo anterior
-  archivado ya plegado; la evaluación da las mismas cifras y la base deja de crecer. Si tras
-  la poda más del 30 % de la base está libre, el servicio sale con `COMPACT_EXIT` y el vigilante
-  la compacta y lo relanza (DuckDB no encoge el archivo con la base abierta: antes solo se
-  compactaba al arrancar el vigilante, y del 5 al 10 de noviembre pasó de 1,4 a 2,8 GB).
-- Latido en `data/leaders/heartbeat.json` (como mucho cada `HEARTBEAT_EVERY_S`) cada vez que
-  termina una tarea, bien o mal: el vigilante de proceso (`python -m eim.leaders supervise`)
-  relanza el servicio si nada termina en 15 min. Por tarea y no por vuelta del bucle: tras un
-  apagado largo la primera vuelta (arranque de cada líder con relleno) puede tardar minutos.
+  archivado ya plegado; la evaluación da las mismas cifras y la base deja de crecer. Si tras la
+  poda más del 30 % de la base está libre, sale con `COMPACT_EXIT` y el vigilante la compacta y lo
+  relanza (DuckDB no encoge el archivo con la base abierta).
+- Latido en `data/leaders/heartbeat.json` (como mucho cada `HEARTBEAT_EVERY_S`) al terminar cada
+  tarea, bien o mal: el vigilante (`python -m eim.leaders supervise`) relanza el servicio si nada
+  termina en 15 min. Lo que puede tardar más (instantánea, compartir experiencia) va aparte.
 """
 
 from __future__ import annotations
@@ -35,7 +33,7 @@ from eim.copytrading.copy_params import CopyParams
 from eim.copytrading.copy_risk import copy_config
 from eim.core.leaders import Leader
 from eim.data.copy_live import CopyLive
-from eim.data.duck_compact import MIN_BYTES, MIN_FREE
+from eim.data.duck_compact import free_share
 from eim.data.hl_market import exchange_spec
 from eim.data.leader_board import BoardStore
 from eim.data.leader_eval import evaluate, refresh_portfolios
@@ -67,17 +65,6 @@ FIRST_PRUNE_S = 1_800.0  # tras el arranque: relleno y primera evaluación ya he
 log = logging.getLogger(__name__)
 
 
-def free_share(store: LeaderStore, min_free: float = MIN_FREE,
-               min_bytes: int = MIN_BYTES) -> float | None:
-    """Parte libre de la base si compensa compactarla (las mismas reglas que `compact`); None
-    si no. Con la base abierta: lee los bloques sin forzar un volcado."""
-    total, free, size = store.query("SELECT total_blocks, free_blocks, block_size "
-                                    "FROM pragma_database_size()")[0]
-    if not total or total * size < min_bytes or free / total < min_free:
-        return None
-    return free / total
-
-
 class LeaderService(LeaderWatch):
     def __init__(self, store: LeaderStore, info: HyperliquidInfo, leaders: list[Leader], *,
                  root: str | Path, params: ScoreParams | None = None,
@@ -103,6 +90,7 @@ class LeaderService(LeaderWatch):
         self._stop: asyncio.Event | None = None
         self.share = None             # T61: `ShareAgent` (lo asigna la CLI `run` si hay nube)
         self._snap_task: asyncio.Task | None = None       # instantánea a pedido en curso
+        self._share_task: asyncio.Task | None = None      # `share.tick` en curso
         self.copy: CopyLive | None = None
         self._copy_logged: dict[str, float] = {}
         if copy_mode != "off":
@@ -216,21 +204,26 @@ class LeaderService(LeaderWatch):
             if got:
                 self._copy_call("cotizaciones", self.copy.on_quotes, got, self.now())
             self._copy_call("vuelta", self.copy.tick, self.now())
-        # Copia de la base pedida por `copy-sim` (T42) o por la copia de seguridad (T115): en una
-        # tarea aparte (≈ 5 min en vivo con 450 MB), así reconciliación, sondeos y la vuelta de
-        # la copia simulada no esperan. Una a la vez: el pedido siguiente aguarda a que acabe.
+        # En tareas aparte, para que nada espere por ellas: la copia de la base que pide `copy-sim`
+        # (T42) o la copia de seguridad (T115), de una en una y ≈ 5 min en vivo con 450 MB; y
+        # compartir experiencia (T61), que esperado aquí dejaba el servicio sin latido.
         if self._snap_task is None or self._snap_task.done():
             snap = take_snapshot_request(self.root)
             if snap is not None:
                 self._snap_task = asyncio.create_task(self._safe(
                     "instantánea", asyncio.to_thread(self.store.snapshot, snap)))
-        if self.share is not None and self.share.due():   # T61: exportar/importar experiencia
-            await self._safe("compartir", asyncio.to_thread(self.share.tick))
+        sharing = self._share_task is not None and not self._share_task.done()
+        if not sharing and self.share is not None and self.share.due():
+            self._share_task = asyncio.create_task(self._safe(
+                "compartir", asyncio.to_thread(self.share.tick)))
+            sharing = True
         now = time.monotonic()
         if now >= self._next["portfolio"]:
             self._next["portfolio"] = now + self.portfolio_every_s
             await self._safe("portfolio", asyncio.to_thread(
                 refresh_portfolios, self.store, self.info, self.now(), PORTFOLIO_PER_TICK))
+        if sharing:  # evaluar y podar esperan: la unión mueve las mismas tablas
+            return
         if now >= self._next["score"]:
             self._next["score"] = now + self.score_every_s
             await self._safe("evaluación", self.score_now())

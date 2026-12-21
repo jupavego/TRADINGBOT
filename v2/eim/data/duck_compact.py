@@ -46,6 +46,16 @@ def usage(path: Path) -> tuple[int, int]:
     return int(total), int(free)
 
 
+def free_share(store, min_free: float = MIN_FREE, min_bytes: int = MIN_BYTES) -> float | None:
+    """Parte libre de la base si compensa compactarla (las mismas reglas que `compact`); None
+    si no. Con la base abierta: lee los bloques sin forzar un volcado."""
+    total, free, size = store.query("SELECT total_blocks, free_blocks, block_size "
+                                    "FROM pragma_database_size()")[0]
+    if not total or total * size < min_bytes or free / total < min_free:
+        return None
+    return free / total
+
+
 def compact(path: str | Path, min_free: float = MIN_FREE, min_bytes: int = MIN_BYTES
             ) -> dict | None:
     """Compacta si compensa; None si no hacía falta. `CompactError` si la copia no cuadra
