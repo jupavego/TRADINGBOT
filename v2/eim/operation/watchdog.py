@@ -25,7 +25,7 @@ from eim.operation.alerts import CRITICAL, SERVICE, Alert
 from eim.operation.notify import JsonLog, WindowsToast
 from eim.operation.nowindow import flags as no_window_flags
 from eim.operation.origin import stamp
-from eim.operation.port_watch import GRACE_S, LOST_S, PortWatch, Probe
+from eim.operation.port_watch import FREE_S, GRACE_S, LOST_S, PortWatch, Probe, wait_free
 
 REPEAT_FLUSH = 500      # tope de repeticiones calladas antes de dejar un recuento
 
@@ -156,6 +156,7 @@ class Watchdog:
                  notify: Callable[[Alert], None] | None = None,
                  title: str = "Servicio reiniciado", port_probe: Probe | None = None,
                  port_grace_s: float = GRACE_S, port_lost_s: float = LOST_S,
+                 port_free_s: float = FREE_S,
                  planned_rc: int | None = None,
                  on_planned: Callable[[], None] | None = None,
                  hold: Callable[[], str | None] | None = None) -> None:
@@ -166,6 +167,7 @@ class Watchdog:
         self._clock, self._sleep = clock, sleep
         self._notify = notify if notify is not None else WindowsToast()
         self.port_probe, self.port_grace_s, self.port_lost_s = port_probe, port_grace_s, port_lost_s
+        self.port_free_s = port_free_s
         self.restarts = 0
         # Salida pedida por el propio servicio (T128: compactar la base): no es una caída, no
         # avisa ni espera; se hace `on_planned` y se relanza.
@@ -181,15 +183,30 @@ class Watchdog:
             proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
             proc.kill()
+            try:
+                proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                pass                  # sigue muriendo: `_port_free` espera a que suelte el puerto
 
-    def _watch(self, proc) -> str:
+    def _port_free(self, wait: bool) -> bool:
+        """¿Sigue ocupado el puerto al lanzar? Tras un reinicio, espera a que se libere."""
+        if self.port_probe is None:
+            return False
+        busy, waited = wait_free(self.port_probe, self._clock, self._sleep,
+                                 self.port_free_s if wait else 0.0, self.check_s)
+        if busy or waited:
+            self.log.write("puerto_ocupado" if busy else "puerto_liberado",
+                           "warn" if busy else "info", espera_s=waited)
+        return busy
+
+    def _watch(self, proc, inherited: bool = False) -> str:
         """Bloquea hasta que el proceso muere, se cuelga o pierde el puerto; devuelve el motivo. Una
         lectura fallida del latido (archivo reemplazándose en Windows) no lo «detiene»: vale el
         último leído (T42-12: antes volvía al arranque y reiniciaba con un falso «latido
         detenido»). Sin `port_probe`, el puerto no se mira: hay servicios que no tienen."""
         last = self._clock()
-        port = (PortWatch(self.port_probe, self.port_grace_s, self.port_lost_s, self._clock)
-                if self.port_probe is not None else None)
+        port = (PortWatch(self.port_probe, self.port_grace_s, self.port_lost_s, self._clock,
+                          inherited=inherited) if self.port_probe is not None else None)
         while True:
             self._sleep(self.check_s)
             rc = proc.poll()
@@ -243,12 +260,13 @@ class Watchdog:
         while max_starts is None or n < max_starts:
             n += 1
             self._wait_hold()
+            busy = self._port_free(wait=n > 1)
             t0 = self._clock()
             self.last_rc = None
             self.log.write("proceso_lanzado", cmd=" ".join(self.cmd), intento=n)
             proc = self._spawn(self.cmd, self.env)
             try:
-                why = self._watch(proc)
+                why = self._watch(proc, inherited=busy)
             except KeyboardInterrupt:
                 proc.terminate()
                 self.log.write("vigilante_detenido", reason="interrupción del usuario")
