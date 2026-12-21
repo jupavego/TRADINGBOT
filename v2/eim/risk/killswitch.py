@@ -3,12 +3,20 @@
 Se activa a mano o por reglas (drawdown, desconexión, desvío de reconciliación). Solo se
 desactiva a mano: una regla nunca lo apaga. Cada cambio de estado queda en `events`. Con
 `attach(path)` el estado se guarda en disco y sobrevive a un reinicio del proceso.
+
+Un archivo ilegible (corte a medio escribir, disco que falla) no tumba el arranque: se aparta
+para examinarlo y el kill-switch queda ACTIVO, porque sin saber si estaba encendido lo prudente
+es no abrir nada. Se apaga a mano, como siempre. Antes la excepción subía desde `create_app` y la
+API entraba en bucle de reinicios (diagnóstico del 2026-12-21). La escritura llega al disco
+(`fsync`) antes de sustituir el archivo, como `operation/state.py`.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import threading
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -33,25 +41,50 @@ class KillSwitch:
         self._path: Path | None = None
         self.events: list[KillEvent] = []
 
-    def attach(self, path: str | Path) -> None:
-        """Persiste el estado en `path`; si el archivo dice activo, se reactiva al cargar."""
+    def attach(self, path: str | Path, now: int | None = None) -> None:
+        """Persiste el estado en `path`; si el archivo dice activo, se reactiva al cargar.
+
+        Si no se puede leer, se aparta (`*.corrupto-<fecha>`) y se activa por seguridad."""
         p = Path(path)
         with self._lock:
             self._path = p
             if p.exists():
-                d = json.loads(p.read_text(encoding="utf-8"))
+                try:
+                    d = json.loads(p.read_text(encoding="utf-8"))
+                    if not isinstance(d, dict):
+                        raise ValueError("no es un objeto JSON")
+                except (OSError, ValueError) as exc:
+                    self._unreadable(p, exc, int(time.time() * 1000) if now is None else now)
+                    d = {}
                 if d.get("active"):
                     self._active, self._reason = True, str(d.get("reason", ""))
                     self._since, self._by = d.get("since"), str(d.get("by", ""))
             self._save()
+
+    def _unreadable(self, p: Path, exc: Exception, now: int) -> None:   # con el cerrojo tomado
+        try:
+            dest = p.with_suffix(f".corrupto-{time.strftime('%Y%m%d-%H%M%S')}")
+            p.replace(dest)
+            where = f"apartado en {dest.name}"
+        except OSError:
+            where = "no se pudo apartar"
+        reason = (f"estado del kill-switch ilegible ({type(exc).__name__}; {where}): "
+                  "activado por seguridad")
+        if not self._active:
+            self._active, self._reason, self._since = True, reason, now
+            self._by = "regla:estado_ilegible"
+        self.events.append(KillEvent(now, "activate", "regla:estado_ilegible", reason))
 
     def _save(self) -> None:          # llamar con el cerrojo tomado
         if self._path is None:
             return
         self._path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"active": self._active, "reason": self._reason,
-                                   "since": self._since, "by": self._by}), encoding="utf-8")
+        with tmp.open("w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"active": self._active, "reason": self._reason,
+                                 "since": self._since, "by": self._by}))
+            fh.flush()
+            os.fsync(fh.fileno())     # sin esto un corte puede dejar el archivo lleno de NUL
         tmp.replace(self._path)
 
     @property

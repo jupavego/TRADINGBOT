@@ -76,6 +76,10 @@ SL perdido → lo repone o cierra; órdenes huérfanas `eim-` → las cancela; p
 Causas (ver `reason` en `GET $API/v2/risk/kill-switch` y eventos): drawdown ≥ 15 %, desconexión
 ≥ 5 min, desvío de reconciliación ≥ 1 %, o manual. Seguir §2/§3 según la causa. Un drawdown del
 15 % en papel es motivo para **revisar la estrategia**, no para reactivar: anótalo en el informe.
+Con `by: regla:estado_ilegible`, `data/kill_switch.json` no se podía leer al arrancar (corte a medio
+escribir, disco que falla): se apartó como `kill_switch.corrupto-<fecha>` y se activó por seguridad,
+porque no se sabía si estaba encendido. Mirar ese archivo y los eventos `disk` 153 / UASPStor 129 del
+Visor de eventos; si no había motivo para tenerlo activo, desactivarlo a mano (§1).
 
 ## 5. Restaurar desde copia de seguridad
 > Para traer el historial de **otro equipo** (no restaurar el propio): `python -m eim.data.share import` (OPERACION.md §3.1).
