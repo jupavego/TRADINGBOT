@@ -34,8 +34,8 @@ def _extras(tmp_path, name):
     return ex
 
 
-def _cut_after(n_parts):            # sube n partes y la siguiente falla en los 3 intentos
-    return {n_parts + 1, n_parts + 2, n_parts + 3}
+def _cut_after(n_parts):            # sube n partes y la siguiente falla en todos los intentos
+    return set(range(n_parts + 1, n_parts + 1 + O.RETRIES))
 
 
 def test_a_cut_upload_resumes_from_the_last_part(tmp_path):
@@ -44,7 +44,7 @@ def test_a_cut_upload_resumes_from_the_last_part(tmp_path):
     t = Flaky(tmp_path / "gh", _cut_after(2))
     with pytest.raises(O.OffsiteError, match="corte simulado"):
         O.push(t, bk, "a", work=work, part_bytes=PART, sleep=sleeps.append)
-    assert sleeps == [20.0, 60.0] and O.remote_copies(t) == []      # a medias: no existe
+    assert sleeps == list(O.RETRY_WAIT_S[:O.RETRIES - 1]) and O.remote_copies(t) == []
     [pack_dir] = work.glob("pack-a__*")
     first = list(t.uploads)
     assert len(first) == 2 and (pack_dir / "pack.json").exists()
@@ -63,8 +63,14 @@ def test_a_part_that_fails_once_is_retried_in_the_same_run(tmp_path):
     sleeps = []
     t = Flaky(tmp_path / "gh", {2})
     meta = O.push(t, bk, "a", work=tmp_path / "w", part_bytes=PART, sleep=sleeps.append)
-    assert sleeps == [20.0] and t.calls == len(meta["parts"]) + 2   # + el meta + el reintento
+    assert sleeps == [O.RETRY_WAIT_S[0]]
+    assert t.calls == len(meta["parts"]) + 2                         # + el meta + el reintento
     assert O.remote_copies(t)[0].complete
+
+
+def test_retries_outlast_a_pause_of_the_job_queue():
+    """Las pausas de la cola duraron 95–335 s el 2026-12-21: los reintentos tienen que cubrirlas."""
+    assert O.RETRIES >= 4 and sum(O.RETRY_WAIT_S[:O.RETRIES - 1]) >= 2 * 335
 
 
 def test_the_resumed_copy_keeps_the_extras_of_the_first_attempt(tmp_path):
@@ -122,7 +128,7 @@ def test_publish_says_the_upload_was_resumed(tmp_path, monkeypatch):
     kw = {"repo": "prueba/datos", "machine": "equipo-a", "api": "http://127.0.0.1:9",
           "share": False, "home": tmp_path / "home"}
     r1 = publish.publish(clone / "v2", d, tmp_path / "bk", transport=Flaky(
-        tmp_path / "gh", {2, 3, 4}), **kw)                 # sube la parte; el meta falla
+        tmp_path / "gh", set(range(2, 2 + O.RETRIES))), **kw)   # sube la parte; el meta falla
     assert not r1["ok"]
     r2 = publish.publish(clone / "v2", d, tmp_path / "bk", transport=FakeReleases(
         tmp_path / "gh"), **kw)

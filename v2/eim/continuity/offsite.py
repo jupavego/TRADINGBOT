@@ -13,9 +13,12 @@ desde la última parte subida (T127): con `work`, el empaquetado queda en
 `<work>/pack-<máquina>__<copia>/` con `pack.json` (partes, SHA-256 y cuáles ya subieron) hasta
 que sube el `meta`; los extras quedan los del primer intento. Solo se retoma la MISMA copia:
 si llega otra más nueva, su empaquetado sustituye al anterior. Cada parte se reintenta
-(`RETRIES`): la pausa de la cola de trabajos puede cortar una conexión a medias. `pull` verifica
-cada parte, el zip y después la copia entera (`backup_restore.verify`). Cada equipo solo poda
-lo suyo.
+(`RETRIES`): la pausa de la cola de trabajos puede cortar una conexión a medias. Desde el
+2026-12-21 son 6 intentos con esperas de hasta 10 min y partes de 128 MiB: del 17 al 21-dic la
+primera parte (256 MiB) falló tres veces seguidas con HTTP 408 «Upload body timed out due to
+inactivity» mientras la cola pausaba el trabajo 95–335 s cada vez (RAM baja, huecos en la
+captura). `pull` verifica cada parte, el zip y después la copia entera
+(`backup_restore.verify`). Cada equipo solo poda lo suyo.
 Nunca viajan claves: la copia de T115 no las tiene y los extras tampoco (`extras.py`).
 """
 
@@ -41,10 +44,10 @@ __all__ = ["DEFAULT_REPO", "SEP", "TAG", "OffsiteError", "Releases", "RemoteCopy
 
 SEP = "__"
 FORMAT = 1
-PART_BYTES = 256 * 1024 * 1024
+PART_BYTES = 128 * 1024 * 1024    # 7 copias × 2 equipos ≈ 250 archivos en la versión
 BLOCK = 8 * 1024 * 1024
 ORPHAN_S = 86_400.0                 # partes sin `meta` más viejas: subida abandonada
-RETRIES, RETRY_WAIT_S = 3, (20.0, 60.0)
+RETRIES, RETRY_WAIT_S = 6, (30.0, 60.0, 120.0, 300.0, 600.0)   # más que una pausa de la cola
 
 
 def base_name(machine: str, backup: str) -> str:

@@ -5407,3 +5407,52 @@ pm run build.
 - **Abierto:** la mirada 1 de `juanpablo-cpu`. Para dos líneas de BACKLOG cuyo disparador es T189: la de T223 (el sesgo de la sombra va contra la límite, así que no explica el PASA) sigue igual, y `forja_5m_v2` (T208) espera a que T189 cierre (2027-02-11).
 - **En curso:** la rama `claude/t189-mirada-1`, sin fusionar. Siguen 8 tareas ◐, justo el tope.
 - **Siguiente paso:** el primer informe de la cantera (T172) en `juanpablo-cpu`, desde el 2026-12-18 01:30 UTC; la 2.ª mirada de T187–T189, el 2027-01-14.
+
+## 2026-12-18 · laptop-i6pf9ovp-fce8d9 · T206 ◐ — escuchar no basta: la interfaz con esbuild muerto se reinicia sola
+
+- **Incidente:** el disco D: se reinició a las 09:13 hora local (UASPStor 129 y unos 25 avisos `disk` 153), por tercera vez. esbuild cayó con `0xC0000006`, pero Vite siguió escuchando en 5173 y devolvía 500 en cada archivo nuevo («The service is no longer running»). El vigilante solo miraba el puerto y decía «ok». Se arregló a mano: se guardaron los registros (`v2/data/operation/logs/web.{out,err}.20261218-esbuild-0xC0000006.log`) y se reinició ese Vite. La API no se tocó.
+- **Hecho:** `eim/web/vite.config.ts` sirve `/__eim/salud`, que pide a esbuild una transformación mínima: 200 `ok` o 503 `rota`. `fleet_web.probe` cuenta como caída solo un 503 con esa marca, con los mismos 10 min, intentos y esperas de antes. Tanto el aviso como el registro dicen «esbuild caído». Con `-ConWeb`, `servicio_continuo.ps1` para solo el Vite de 5173, guarda sus registros y lo relanza. Un Vite sin el punto nuevo, o uno lento, no se toca.
+- **Archivos:** `v2/eim/web/vite.config.ts`, `v2/eim/operation/{fleet_web,fleet_watch}.py`, `v2/scripts/servicio_continuo.ps1`, `v2/tests/operation/test_t206_interfaz_vigilada.py`, `v2/docs/RUNBOOK.md`, `PLAN/` (`T206`, `STATUS`, `BACKLOG`, `BITACORA`).
+- **Pruebas:** gate verde por la cola, `gate-20261218-154720` (huella `4d8c37ee01bd9cbe`): 5 341 pasan, 0 fallan, 37 omitidas, 169 min con 15 pausas (esperó a la `copia_externa` en marcha). En vivo, con un Vite de prueba en 5174 al que se le mató esbuild:
+  - el punto de salud dio 503 «rota», mientras `/src/main.ts` seguía dando 200 desde la caché (por eso mirar un archivo no basta);
+  - el bloque real del guion, en PowerShell 5.1, paró solo ese Vite, guardó su registro y lo relanzó sano;
+  - con Vite sano, no tocó nada;
+  - la sonda de Python dio `rota`, `True` (el Vite de 5173 sin el punto) y `False` (puerto cerrado).
+- **Abierto:** BACKLOG `[→ T206]`. El guion da la interfaz por levantada si hay cualquier Vite de eim, también el de otro worktree, y entonces no relanza el principal. No ha pasado. El disco D: ha fallado tres veces, y su cable o el puerto USB siguen siendo sospechosos.
+- **En curso:** la rama `claude/t206-interfaz-rota`, sin fusionar. Siguen 8 tareas ◐, justo el tope. T206 ya lo estaba.
+- **Siguiente paso:** fusionarla. Vite se reinicia solo al cambiar `vite.config.ts`, y el vigilante usa el código nuevo en su siguiente vuelta. Comprobación a mano: `Invoke-WebRequest http://127.0.0.1:5173/__eim/salud` debe dar `{"eim_web":"ok"}`.
+## 2026-12-11 08:30 UTC · laptop-i6pf9ovp-fce8d9 · El servicio de líderes se reiniciaba en bucle
+
+- **Causa (demostrada con los registros y una reproducción):**
+  (1) **El latido se para al importar la experiencia de `juanpablo-cpu`.** El servicio esperaba a que acabara la importación y, mientras, ninguna otra tarea terminaba, o sea sin latido. Además la unión retenía el cerrojo de `leaders.duckdb` de principio a fin, y el bucle de eventos lo pide para guardar cada cotización: se paraba también la captura (WebSocket 510 s caído en un intento vigilado en vivo). A los 900 s el vigilante lo mata: 16 veces del 10-dic 23:51 UTC al 11-dic 07:52 UTC.
+  (2) **La importación no termina nunca.** O la mata el vigilante, o se queda sin memoria (tope de 1 GB de DuckDB) al llegar a `leader_positions`: 10 veces, entre las 00:23 y las 07:34 UTC. Reproducido en el SSD con el código de `main` y copias de los datos reales: una sola transacción con 1,6 M de ejecuciones sin confirmar y 11 368 «conflictos» que no lo son (la misma foto en dos formatos: aquí recodificada por T178).
+  (3) **Se repite sin espera.** Los 10 min de reintento contaban desde el principio del intento, que dura más, y al arrancar el proceso no había ninguna espera.
+  (4) **Por qué empezó el 10-dic:** entre las 14:04 y las 23:27 UTC cada intento fallaba antes, con un candado de git viejo. El primero que pasó de ahí fue el de las 23:37.
+- **Hecho:** líderes une **poco a poco** (`share_gradual.py`): compara sin cerrojo y escribe en tandas de ≈ 0,5 s, cada una confirmada. Compartir va en una tarea aparte; mientras dura no se evalúa ni se poda. La misma foto en dos formatos ya no es conflicto. Los reintentos esperan desde que acaba el intento, 10 min que se doblan hasta 1 h, y un reinicio a mitad cuenta como fallo. La API importa como antes.
+- **Medido:** en el SSD, con los datos reales, la importación completa termina en 335 s; el cerrojo, 2,5 s como mucho; guardar una cotización, 8 ms de mediana y 2,3 s de máximo. En D:, en una prueba cortada a los 240 s, 82 tandas: cerrojo 0,5 s de mediana y 13,9 s de máximo; guardar, 0,17 s y 14,6 s.
+- **Sin medir:** la importación entera en D: (estimada en 40–60 min) y el servicio de verdad con este código.
+- **Al desplegar:** será la primera importación de líderes que termine en la portátil. `leaders.duckdb` pasa de 0,48 a ≈ 1,7 GB y sus copias con ella; tras el reinicio siguiente capturaría 17 líderes en vez de 7; la evaluación completa, de 35 a 79 s (SSD). El despliegue automático solo reinicia la API: el servicio de líderes toma el código cuando se relance.
+- **Archivos:** `v2/eim/data/{share_gradual,share_retry}.py` y `v2/tests/share/test_gradual.py` (nuevos), `v2/eim/data/{duck_compact,leader_service,share_auto,share_import,share_spec}.py`, `v2/eim/leaders/cli.py`, `v2/docs/{OPERACION,RUNBOOK}.md`, `PLAN/{BACKLOG,BITACORA}.md`.
+- **Pruebas:** 14 nuevas; las 10 mutaciones del arreglo que se probaron las detectan. Gate por la cola (`20261211-082311`, sobre 3a50bad): **verde**, 5 074 pasan, 0 fallan y 37 omitidas.
+- **Abierto:** BACKLOG «Líderes en bucle (2026-12-11)» (1)–(6).
+- **En curso:** la rama `claude/lideres-latido`, sin subir.
+- **Siguiente paso:** con permiso del usuario, subirla y abrir el PR; al relanzarse líderes, comprobar que aparece `import_…-leaders.json` y que el latido no se para.
+
+## 2026-12-21 · laptop-i6pf9ovp-fce8d9 · Diagnóstico del proyecto y arreglos de robustez (rama `claude/diagnostico-arreglos`)
+
+- **Pedido del usuario:** diagnóstico profundo de fallos de mantenimiento y ejecución y, después, «hagamos todo lo que ahora sea posible desde esta laptop».
+- **Hecho:**
+  - **T206 subida:** `claude/t206-interfaz-rota` confirmada tal cual (su gate verde `gate-20261218-154720` sigue valiendo para ese código) y PR #454.
+  - **Líderes:** `claude/lideres-latido` (2026-12-11) traída a esta rama; la importación de líderes sigue fallando cada 10 min con `OutOfMemoryException` (953,5/953,6 MiB) y copia ≈ 513 MB a `backups/pre-import_*` en cada intento.
+  - **Kill-switch:** un `kill_switch.json` vacío, cortado o lleno de NUL impedía arrancar la API (reproducido). Ahora se aparta y el kill-switch queda activo por seguridad; escritura con `fsync`. RUNBOOK §4.
+  - **Vigilante:** el 9-dic (×2) y el 21-dic la API relanzada tras «latido detenido» murió por «puerto sin escuchar 136 s» sin haber escrito nada: tomó el socket del proceso que moría por el del nuevo. Ahora espera hasta 180 s a que se libere y, si sigue ocupado, no lo da por visto.
+  - **Copia externa:** fallaba desde el 17-dic en la parte `.000` con HTTP 408 «Upload body timed out due to inactivity» mientras la cola pausaba el trabajo 95–335 s. Partes de 128 MiB y 6 reintentos (30–600 s).
+  - **Posiciones inconsistentes:** las 4 de BTCUSDT pendientes desde el 2026-12-11 reconciliadas con `descartar`; panel idéntico antes y después. Quedan 4 de ETHUSDT (BACKLOG).
+  - **Equipo:** suspensión selectiva de USB desactivada con corriente (plan «Power saver»).
+  - **BACKLOG:** 7 líneas nuevas «Diagnóstico 2026-12-21».
+- **Medido (SIMULADO, libro oficial T144, 2026-10-21 → 2026-12-21, dos equipos):** 1 295 operaciones, −4 650 USDT, acierto 78,1 %, R medio −0,068 (IC95 % −0,098…−0,038), costos 8 045 USDT frente a ≈ +3 356 de movimiento bruto. Ninguna de 104 estrategias validada.
+- **Archivos:** `v2/eim/risk/killswitch.py`, `v2/eim/operation/{watchdog,port_watch}.py`, `v2/eim/continuity/offsite.py`, `v2/tests/risk/test_killswitch.py`, `v2/tests/operation/test_port_watch_restart.py` (nuevo), `v2/tests/continuity/test_offsite_resume.py`, `v2/docs/RUNBOOK.md`, `PLAN/BACKLOG.md`.
+- **Pruebas:** 7 nuevas (kill-switch 5, vigilante 3 en `test_port_watch_restart.py`, copia externa 1, contando los casos parametrizados). Gate verde por la cola, `gate-20261221-225648` sobre 2e41198: 5 364 pasan, 0 fallan, 37 omitidas, 64 min con 5 pausas. `ruff` limpio; `tsc --noEmit` sin errores.
+- **Abierto:** BACKLOG «Diagnóstico 2026-12-21» (riesgo de los perfiles ◆, dependencias, disco, vigilante del conjunto en la portátil, ETH, bases, disponibilidad).
+- **En curso:** PR #454 (T206) y el de esta rama, sin fusionar. Siguen 8 tareas ◐.
+- **Siguiente paso:** fusionar #454 y luego esta rama. Al desplegar, líderes se reinicia y hace su primera importación en D: (estimada en 40–60 min, sin medir): comprobar que aparece `import_…-leaders.json`, que el latido no se para y que no salen más `backups/pre-import_*`. Contar los `UASPStor` 129 hasta el 2027-01-04.

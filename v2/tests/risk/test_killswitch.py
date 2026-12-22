@@ -75,6 +75,37 @@ def test_attach_never_clears_active_state(tmp_path):
     assert ks.active
 
 
+@pytest.mark.parametrize("body", [b"", b"\x00" * 120, b'{"active": tr', b"[]"])
+def test_unreadable_state_starts_active_and_is_set_aside(tmp_path, body):
+    """Un corte a medio escribir no tumba el arranque: se aparta el archivo y se activa."""
+    path = tmp_path / "kill_switch.json"
+    path.write_bytes(body)
+    ks = KillSwitch()
+    ks.attach(path, now=NOW)
+    st = ks.state()
+    assert ks.active and st["by"] == "regla:estado_ilegible" and st["since"] == NOW
+    assert "ilegible" in st["reason"] and [e["action"] for e in st["events"]] == ["activate"]
+    assert [q.read_bytes() for q in tmp_path.glob("kill_switch.corrupto-*")] == [body]
+    reborn = KillSwitch()                      # lo guardado ya es legible y dice activo
+    reborn.attach(path)
+    assert reborn.active and reborn.state()["by"] == "regla:estado_ilegible"
+    with pytest.raises(PermissionError):
+        reborn.deactivate(NOW + 1, by="regla:estado_ilegible")
+    reborn.deactivate(NOW + 1)                 # solo a mano
+    again = KillSwitch()
+    again.attach(path)
+    assert not again.active
+
+
+def test_unreadable_state_keeps_the_first_reason_if_already_active(tmp_path):
+    path = tmp_path / "kill_switch.json"
+    path.write_bytes(b"\x00")
+    ks = KillSwitch()
+    ks.activate("revisión", NOW)
+    ks.attach(path, now=NOW + 1)
+    assert ks.active and ks.state()["reason"] == "revisión"
+
+
 def test_engine_blocked_while_active():
     eng, _, ks = engine()
     ks.activate("pánico", NOW)

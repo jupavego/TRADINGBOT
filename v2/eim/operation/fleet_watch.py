@@ -44,7 +44,7 @@ from collections.abc import Callable, Mapping
 from functools import partial
 from pathlib import Path
 
-from eim.operation import fleet_cause, fleet_web, port_watch
+from eim.operation import fleet_cause, fleet_web
 from eim.operation.alerts import Alert
 from eim.operation.fleet_alert import alert_for, announce, stuck_alert
 from eim.operation.fleet_state import Decision, State
@@ -218,12 +218,12 @@ def launch(data_dir: Path, timeout_s: float = 600.0, con_web: bool = False) -> t
 def check(data_dir: Path, now_s: float | None = None, down_s: float = DOWN_S,
           dry_run: bool = False, launcher: Callable[[Path], tuple[int, str]] | None = None,
           notify: bool = True, ops: list[dict] | None = None,
-          web_probe: Callable[[], bool | None] | None = None) -> dict:
+          web_probe: Callable[[], bool | str | None] | None = None) -> dict:
     """Una pasada: mirar, decidir, levantar si toca y dejarlo todo registrado.
 
     `ops` permite pasar los eventos de operación ya leídos (las pruebas lo usan); si no, se leen
-    de `data/operation/logs`. `web_probe` es la sonda del puerto de la interfaz (T206): por
-    defecto, mirar si alguien escucha en 5173."""
+    de `data/operation/logs`. `web_probe` es la sonda de la interfaz (T206): por defecto,
+    `fleet_web.probe`, que mira el puerto 5173 y, si escucha, si su esbuild responde."""
     now = time.time() if now_s is None else now_s
     now_ms = int(now * 1000)
     data_dir = Path(data_dir)
@@ -238,8 +238,7 @@ def check(data_dir: Path, now_s: float | None = None, down_s: float = DOWN_S,
     blocked = (fleet_cause.network_cause(rows, now_ms, trust_open_alert=api_up)
                if missing(seen, down_s) else None)
     d = decide(seen, st, now_ms, down_s, blocked=blocked, beats=beats)
-    sonda = web_probe or (lambda: port_watch.listening(fleet_web.PORT))
-    web = (fleet_web.decide(sonda(), st, now_ms, down_s)
+    web = (fleet_web.decide((web_probe or fleet_web.probe)(), st, now_ms, down_s)
            if fleet_web.enabled() else fleet_web.WebDecision())
     rc, tail = None, ""
     if (d.lift or web.lift) and not dry_run:
@@ -253,8 +252,9 @@ def check(data_dir: Path, now_s: float | None = None, down_s: float = DOWN_S,
            **({"red": d.blocked} if d.blocked else {}),
            **({"dentro_de_otro": list(d.inside)} if d.inside else {}),
            **({"late_sin_producir": stuck} if stuck else {}),
-           **({"interfaz": web.action, "interfaz_down_s": web.down_s} if web.action != "ok"
-              else {}),
+           **({"interfaz": web.action, "interfaz_down_s": web.down_s,
+               **({"interfaz_motivo": fleet_web.WHY_ROTA} if web.why else {})}
+              if web.action != "ok" else {}),
            **({"detail": tail} if tail else {})}
     if dry_run:
         return out
@@ -295,8 +295,7 @@ def check(data_dir: Path, now_s: float | None = None, down_s: float = DOWN_S,
         log.write("conjunto_late_sin_producir", "warn", component=COMPONENT, **stuck)
     if web.action not in ("ok",) and not repetido_web:
         log.write(f"interfaz_{web.action}", "info" if web.action == "recuperada" else "warn",
-                  component=COMPONENT, down_s=web.down_s, tries=web.tries, wait_s=web.wait_s,
-                  rc=rc)
+                  component=COMPONENT, rc=rc, **web.fields())
     a = alert_for(d.action, d.missing, d.down_s, d.tries, MAX_TRIES, rc, GIVE_UP_S,
                   waiting=bool(d.wait_s), blocked=d.blocked, inside=d.inside,
                   no_effect=d.no_effect) if not repetido else None

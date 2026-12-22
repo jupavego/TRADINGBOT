@@ -95,6 +95,16 @@ function Escuchando([int]$p) {
   [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)
 }
 
+# T206 (2026-12-18): ¿escucha Vite con su esbuild muerto? Solo cuenta un 503 con la marca del punto
+# de salud de `eim/web/vite.config.ts`. Un Vite anterior a ese punto (contesta la página), uno lento
+# o uno que no contesta no se tocan: no saber no es motivo para parar nada.
+function InterfazRota([int]$p = 5173) {
+  try {
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 "http://127.0.0.1:$p/__eim/salud" | Out-Null
+    return $false
+  } catch { return ([string]$_.ErrorDetails.Message -match '"eim_web"\s*:\s*"rota"') }
+}
+
 # T126: ¿corre ya el servicio dueño de este cerrojo de instancia? Cada servicio bloquea el byte 0 de
 # su archivo `*.lock` (`instance_lock`); el bloqueo lo ve cualquier sesión de Windows, al contrario
 # que la línea de órdenes de los procesos de la sesión 0 (tarea al encender). Si está ocupado no se
@@ -335,11 +345,27 @@ if (Escuchando 8765) {
 }
 
 if ($ConWeb) {
+  # T206 (2026-12-18): un Vite con esbuild muerto escucha pero da error 500 en cada archivo. Se para
+  # solo el dueño del 5173, y solo si es el Vite del EIM; después se relanza como siempre.
+  if ((Escuchando 5173) -and (InterfazRota)) {
+    $duenos = @(Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue |
+      Select-Object -ExpandProperty OwningProcess -Unique)
+    foreach ($id in $duenos) {
+      $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+      if ($p -and $p.CommandLine -match 'eim[\\/]web.*vite') {
+        Write-Host "La interfaz escucha pero su esbuild no responde: se reinicia Vite (PID $id)"
+        try { Stop-Process -Id $id -Force -ErrorAction Stop } catch { Write-Warning "no se pudo parar Vite: $_" }
+      }
+    }
+    for ($i = 0; $i -lt 15 -and (Escuchando 5173); $i++) { Start-Sleep -Seconds 1 }
+  }
   $vite = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -match 'eim[\\/]web.*vite' })
   if ((Escuchando 5173) -or $vite) {   # Vite que aún arranca: otro tomaría el puerto 5174
     Write-Host "La interfaz ya está en http://127.0.0.1:5173"
   } else {
+    # El registro anterior guarda por qué cayó (el 2026-12-18, la traza de esbuild).
+    Conservar (Join-Path $logs "web.out.log"); Conservar (Join-Path $logs "web.err.log")
     Start-Process -FilePath "npm.cmd" -ArgumentList @("run", "dev") `
       -WorkingDirectory (Join-Path $v2 "eim\web") -WindowStyle Hidden `
       -RedirectStandardOutput (Join-Path $logs "web.out.log") `

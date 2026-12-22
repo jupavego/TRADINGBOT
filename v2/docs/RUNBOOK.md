@@ -76,6 +76,10 @@ SL perdido → lo repone o cierra; órdenes huérfanas `eim-` → las cancela; p
 Causas (ver `reason` en `GET $API/v2/risk/kill-switch` y eventos): drawdown ≥ 15 %, desconexión
 ≥ 5 min, desvío de reconciliación ≥ 1 %, o manual. Seguir §2/§3 según la causa. Un drawdown del
 15 % en papel es motivo para **revisar la estrategia**, no para reactivar: anótalo en el informe.
+Con `by: regla:estado_ilegible`, `data/kill_switch.json` no se podía leer al arrancar (corte a medio
+escribir, disco que falla): se apartó como `kill_switch.corrupto-<fecha>` y se activó por seguridad,
+porque no se sabía si estaba encendido. Mirar ese archivo y los eventos `disk` 153 / UASPStor 129 del
+Visor de eventos; si no había motivo para tenerlo activo, desactivarlo a mano (§1).
 
 ## 5. Restaurar desde copia de seguridad
 > Para traer el historial de **otro equipo** (no restaurar el propio): `python -m eim.data.share import` (OPERACION.md §3.1).
@@ -179,7 +183,11 @@ minuto sin captura retrasa la aprobación de líderes (los días adelante solo c
    (la captura reintenta sola sin morir), disco lleno, base dañada. Con «latido detenido» mira
    también la memoria del `run` (`Get-Process -Id <pid>`): por encima de ~2 GB es que corre un
    código anterior a la evaluación incremental (2026-10-29, `docs/OPERACION.md` §6) y basta con
-   relanzarlo con el código nuevo.
+   relanzarlo con el código nuevo. Si `lideres.err.log` trae `compartir (leaders): OutOfMemoryException`
+   o el último latido es de justo antes de una carpeta `backups/pre-import_…-leaders`, es la unión de
+   la experiencia compartida con un código anterior al 2026-12-11 (§3.1 de `docs/OPERACION.md`): basta
+   con relanzarlo con el nuevo. Para cortarla mientras tanto, `EIM_SHARE_AUTO=0` (apaga también la de
+   la API).
 5. **Base dañada:** restaurar `leaders.duckdb` de la última copia que la tenga (§5; la copia
    diaria la pide al servicio). Solo si ninguna copia la tiene: renombrar `data/leaders.duckdb` y
    volver a registrar los líderes (`add 0x… --watch`), que reinicia la cuenta de días adelante.
@@ -410,7 +418,17 @@ tras los mismos 10 min corre el guion **con** `-ConWeb`, con su propia cuenta de
 16:27 UTC arrastrado por un cuelgue de la API y **nadie la levantó en siete horas**; los cinco estaban
 vivos y cada pasada decía «ok», así que el icono del escritorio no abría nada y para quien usa el EIM
 estaba caído. Se deja fuera otra vez con `EIM_FLEET_WEB=0`. Sus avisos y sus líneas del registro van
-aparte (`interfaz_levantar`, `interfaz_recuperada`, `interfaz_rendirse`). Si el arranque falla: hasta **4
+aparte (`interfaz_levantar`, `interfaz_recuperada`, `interfaz_rendirse`).
+**Escuchar no basta (2026-12-18).** Ese día el disco D: falló, esbuild cayó (`0xC0000006`) y Vite
+siguió escuchando sin él: la mesa daba «The service is no longer running» (error 500) y cada pasada
+decía «ok». Ahora, con el puerto abierto, el vigilante pregunta a `http://127.0.0.1:5173/__eim/salud`
+(lo sirve `eim/web/vite.config.ts` con una transformación mínima de esbuild): un **503 con
+`"eim_web": "rota"`** cuenta como caída, con la misma espera de 10 min, y el aviso y el registro
+dicen `motivo: esbuild caído`. `servicio_continuo.ps1 -ConWeb` ve lo mismo, para **solo el dueño del
+5173** (y solo si es el Vite del EIM), aparta su `web.err.log` con la traza y relanza. Un Vite sin
+ese punto (contesta la página) o que no contesta a tiempo no se toca. A mano:
+`Invoke-WebRequest -UseBasicParsing http://127.0.0.1:5173/__eim/salud`.
+Si el arranque falla: hasta **4
 intentos** con espera creciente (0, 5, 15 y 30 min) y, agotados, aviso crítico y **6 h** sin volver a
 probar: un arranque roto no se arregla repitiéndolo. Avisa (registro de operación + notificación
 de Windows) al levantar, al fallar, al rendirse y al volver.
