@@ -5437,3 +5437,22 @@ pm run build.
 - **Abierto:** BACKLOG «Líderes en bucle (2026-12-11)» (1)–(6).
 - **En curso:** la rama `claude/lideres-latido`, sin subir.
 - **Siguiente paso:** con permiso del usuario, subirla y abrir el PR; al relanzarse líderes, comprobar que aparece `import_…-leaders.json` y que el latido no se para.
+
+## 2026-12-21 · laptop-i6pf9ovp-fce8d9 · Diagnóstico del proyecto y arreglos de robustez (rama `claude/diagnostico-arreglos`)
+
+- **Pedido del usuario:** diagnóstico profundo de fallos de mantenimiento y ejecución y, después, «hagamos todo lo que ahora sea posible desde esta laptop».
+- **Hecho:**
+  - **T206 subida:** `claude/t206-interfaz-rota` confirmada tal cual (su gate verde `gate-20261218-154720` sigue valiendo para ese código) y PR #454.
+  - **Líderes:** `claude/lideres-latido` (2026-12-11) traída a esta rama; la importación de líderes sigue fallando cada 10 min con `OutOfMemoryException` (953,5/953,6 MiB) y copia ≈ 513 MB a `backups/pre-import_*` en cada intento.
+  - **Kill-switch:** un `kill_switch.json` vacío, cortado o lleno de NUL impedía arrancar la API (reproducido). Ahora se aparta y el kill-switch queda activo por seguridad; escritura con `fsync`. RUNBOOK §4.
+  - **Vigilante:** el 9-dic (×2) y el 21-dic la API relanzada tras «latido detenido» murió por «puerto sin escuchar 136 s» sin haber escrito nada: tomó el socket del proceso que moría por el del nuevo. Ahora espera hasta 180 s a que se libere y, si sigue ocupado, no lo da por visto.
+  - **Copia externa:** fallaba desde el 17-dic en la parte `.000` con HTTP 408 «Upload body timed out due to inactivity» mientras la cola pausaba el trabajo 95–335 s. Partes de 128 MiB y 6 reintentos (30–600 s).
+  - **Posiciones inconsistentes:** las 4 de BTCUSDT pendientes desde el 2026-12-11 reconciliadas con `descartar`; panel idéntico antes y después. Quedan 4 de ETHUSDT (BACKLOG).
+  - **Equipo:** suspensión selectiva de USB desactivada con corriente (plan «Power saver»).
+  - **BACKLOG:** 7 líneas nuevas «Diagnóstico 2026-12-21».
+- **Medido (SIMULADO, libro oficial T144, 2026-10-21 → 2026-12-21, dos equipos):** 1 295 operaciones, −4 650 USDT, acierto 78,1 %, R medio −0,068 (IC95 % −0,098…−0,038), costos 8 045 USDT frente a ≈ +3 356 de movimiento bruto. Ninguna de 104 estrategias validada.
+- **Archivos:** `v2/eim/risk/killswitch.py`, `v2/eim/operation/{watchdog,port_watch}.py`, `v2/eim/continuity/offsite.py`, `v2/tests/risk/test_killswitch.py`, `v2/tests/operation/test_port_watch_restart.py` (nuevo), `v2/tests/continuity/test_offsite_resume.py`, `v2/docs/RUNBOOK.md`, `PLAN/BACKLOG.md`.
+- **Pruebas:** 7 nuevas (kill-switch 5, vigilante 3 en `test_port_watch_restart.py`, copia externa 1, contando los casos parametrizados). Gate verde por la cola, `gate-20261221-225648` sobre 2e41198: 5 364 pasan, 0 fallan, 37 omitidas, 64 min con 5 pausas. `ruff` limpio; `tsc --noEmit` sin errores.
+- **Abierto:** BACKLOG «Diagnóstico 2026-12-21» (riesgo de los perfiles ◆, dependencias, disco, vigilante del conjunto en la portátil, ETH, bases, disponibilidad).
+- **En curso:** PR #454 (T206) y el de esta rama, sin fusionar. Siguen 8 tareas ◐.
+- **Siguiente paso:** fusionar #454 y luego esta rama. Al desplegar, líderes se reinicia y hace su primera importación en D: (estimada en 40–60 min, sin medir): comprobar que aparece `import_…-leaders.json`, que el latido no se para y que no salen más `backups/pre-import_*`. Contar los `UASPStor` 129 hasta el 2027-01-04.
