@@ -172,10 +172,11 @@ class PaperDesk(DeskService, DeskProtection, DeskAudit, DeskGate):
         return ev
 
     def _compute(self, symbol: str, stamp: tuple) -> View:
-        # T189/T187 (fase 3) y T194 (fase 2): lo adoptado y la fase 2, desde su instante
+        # T189/T187 (fase 3), T194 (fase 2) y T233 (límites de pérdida): desde su instante
         inst = self.asym.instants()
         self.ep = exec_params_with(self._ep_base, inst)
-        profiles = profiles_with(self.profiles, inst, self.ep.phase2_from_ms)
+        profiles = profiles_with(self.profiles, inst, self.ep.phase2_from_ms,
+                                 self.ep.loss_limits_from_ms)
         by_tf = {tf: self.pstore.load(symbol, tf) for tf in self.tfs}
         v = View(symbol, stamp, computed=now_ms())
         v.live_ctx = [(tf, int(c["t"])) for tf, cs in by_tf.items() for c in cs

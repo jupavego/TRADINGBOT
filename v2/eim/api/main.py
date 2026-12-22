@@ -76,6 +76,7 @@ from eim.operation.priority import apply_role
 from eim.operation.supervisor import Operation, Supervisor
 from eim.operation.task_watch import watch_supervisor
 from eim.paper import ledger as paper_ledger
+from eim.paper import loss_limits
 from eim.paper.authority_obs import DecisionEmitter
 from eim.paper.desk import PaperDesk
 from eim.paper.params import ExecParams
@@ -168,7 +169,8 @@ def create_app(
     # T47: bróker simulado; servicio en vivo solo con la fuente real.
     paper = PaperDesk(store, paper_store, reg,
                       exec_params=ExecParams(live_first_from_ms=cfg.paper_live_first_from_ms,
-                                             phase2_from_ms=cfg.paper_phase2_from_ms),
+                                             phase2_from_ms=cfg.paper_phase2_from_ms,
+                                             loss_limits_from_ms=loss_limits.instant(cfg.data_dir)),
                       provider=BinanceFutures() if source is None else None,
                       poll_s=cfg.paper_poll_s,
                       asym_adopted=str(cfg.data_dir / "paper" / "asym" / "adopted.json"))

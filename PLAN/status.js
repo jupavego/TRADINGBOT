@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-18T13:37:23",
+ "generated": "2026-12-22T11:58:00",
  "phases": [
   {
    "n": 0,
@@ -396,7 +396,8 @@ window.EIM_STATUS = {
     "T194",
     "T207",
     "T211",
-    "T223"
+    "T223",
+    "T233"
    ]
   },
   {
@@ -2684,8 +2685,8 @@ window.EIM_STATUS = {
     "T157",
     "T159"
    ],
-   "state": "progress",
-   "notes": "**Herramienta hecha 2026-11-19; falta el primer informe con datos reales (revisión del día 30, 2026-12-17; sale el 18).** `python -m eim.nursery report` (`v2/eim/nursery/report/`) lee el libro de la cantera (vivo en solo lectura o la copia más reciente), reconstruye el escalafón con el mismo código y deja `v2/reports/nursery/cantera_<fecha>.{md,json}` + `latest.json` (lo lee la auditoría, §5). Hechos de aprendizaje por prospecto × obra (sostenida / refutada / no concluyente) en `data/library/digital/nursery_facts.jsonl`, visibles en `GET /v2/library/digital/learning/nursery` y en la Biblioteca; bajas con causa nombrada, propuestas ◆ con MinTRL, informatividad para T150 y graduaciones con el recorte de Harvey-Liu. Tarea diaria `v2/scripts/cantera_informe_mensual.ps1 -Instalar` (solo en `juanpablo-cpu`). **Condicionante cumplido el 2026-11-20 en `juanpablo-cpu`:** `main` ya estaba al día (`f66dbc2`), gate verde por la cola (`20261120-022351-gate-t172-85b3`, **3 967 pasadas, 8 omitidas**, 1 361 s, 0 pausas) y la tarea diaria registrada (01:30 UTC = 20:30 local, primera pasada 2026-11-21). **La primera pasada destapó un fallo:** el informe no puede leer el libro porque `paper_cantera.duckdb` **no entraba en la copia diaria** (`backup.create` solo recorría las cuatro bases fijas de `DBS`; tampoco entraba `paper_t143.duckdb`), y con el servicio en marcha Windows no deja abrirlo ni en solo lectura → código 2 y `FALLO` en `data/operation/logs/cantera_informe.log` cada día. Arreglado en **PR #333** (`claude/t172-copia-cantera`): los libros de las mesas aparte viajan en caliente (los que presta la API) y en frío (`DESKS_GLOB`), con dos pruebas. Hasta fusionarlo y reiniciar la API, la tarea seguirá anotando `FALLO`. Ficha `PLAN/T172.md`",
+   "state": "pending",
+   "notes": "**2026-12-22: vuelve a ☐ (◆ del usuario) para dejar sitio a T233 en el tope de 8 tareas ◐ (T220).** La herramienta y la tarea diaria de `juanpablo-cpu` siguen como estaban. Falta comprobar allí el primer informe, en una línea del BACKLOG `[→ T172]`; T45 no podía volver a ☐ porque el catálogo declara construidos su motor y su ejecutor (`tests/observability/test_catalog.py`). **Herramienta hecha 2026-11-19; falta el primer informe con datos reales (revisión del día 30, 2026-12-17; sale el 18).** `python -m eim.nursery report` (`v2/eim/nursery/report/`) lee el libro de la cantera (vivo en solo lectura o la copia más reciente), reconstruye el escalafón con el mismo código y deja `v2/reports/nursery/cantera_<fecha>.{md,json}` + `latest.json` (lo lee la auditoría, §5). Hechos de aprendizaje por prospecto × obra (sostenida / refutada / no concluyente) en `data/library/digital/nursery_facts.jsonl`, visibles en `GET /v2/library/digital/learning/nursery` y en la Biblioteca; bajas con causa nombrada, propuestas ◆ con MinTRL, informatividad para T150 y graduaciones con el recorte de Harvey-Liu. Tarea diaria `v2/scripts/cantera_informe_mensual.ps1 -Instalar` (solo en `juanpablo-cpu`). **Condicionante cumplido el 2026-11-20 en `juanpablo-cpu`:** `main` ya estaba al día (`f66dbc2`), gate verde por la cola (`20261120-022351-gate-t172-85b3`, **3 967 pasadas, 8 omitidas**, 1 361 s, 0 pausas) y la tarea diaria registrada (01:30 UTC = 20:30 local, primera pasada 2026-11-21). **La primera pasada destapó un fallo:** el informe no puede leer el libro porque `paper_cantera.duckdb` **no entraba en la copia diaria** (`backup.create` solo recorría las cuatro bases fijas de `DBS`; tampoco entraba `paper_t143.duckdb`), y con el servicio en marcha Windows no deja abrirlo ni en solo lectura → código 2 y `FALLO` en `data/operation/logs/cantera_informe.log` cada día. Arreglado en **PR #333** (`claude/t172-copia-cantera`): los libros de las mesas aparte viajan en caliente (los que presta la API) y en frío (`DESKS_GLOB`), con dos pruebas. Hasta fusionarlo y reiniciar la API, la tarea seguirá anotando `FALLO`. Ficha `PLAN/T172.md`",
    "effort": "medio",
    "phase": 27,
    "where": [
@@ -3594,15 +3595,29 @@ window.EIM_STATUS = {
    "notes": "**Cerrada 2026-12-09: gate verde por la cola en la portátil (ruff, pytest rc 0 en 2 372 s sin pausas), `npm run build` sin errores y las tres tareas en vivo en verde.** Pre-registro `PLAN/notas/T232_preregistro.md` (`0ec3a64`, anterior a todo cálculo; anexos `0acd48b`: M2 con bootstrap-t porque el IC t **no pasaba su nulidad**, 4,25 % con nivel 1,67 %). `eim/library/learn/` + gancho `eim/api/library_learn.py`: trazas diarias 00:20 UTC, re-medición cada lunes 02:00 (`reports/literature/aprende_<fecha>`, línea en la auditoría), investigación mensual sin `--full` (hipótesis en `data/`); filas `lib_trazas`, `lib_remedicion`, `lib_investigacion` en `orch_registry`; `library.learning` en el mapa; `GET /v2/library/digital/learning/{loop,remeasure}`. Nulidades `t232_respaldo_contra` 1,5 %, `t232_regla_neta` 0 %, `t232_ajuste_escenarios` 0 %. En vivo (portátil, desde 18:04 UTC): 1 156 trazas; 1.ª mirada de M2 `lit_envolvente@1h` n 38, −0,179 R, IC [−0,738; +0,635] → sin evidencia; M3 34 pronósticos sin solape, SIN EVIDENCIA; M1 sin contradichas (BACKLOG T232 (1)). Ninguna ◆ de medida, así que ninguna cifra nueva para el inventario. ◆ del punto 7: **C** (las reglas no van a la cantera; B solo si M2 levanta una ◆ positiva), `PLAN/notas/T232_cantera_estudio.md`. 22 pruebas en `tests/library/digital/test_t232_learn.py`. Ficha `PLAN/T232.md`",
    "effort": "alto",
    "phase": 11
+  },
+  {
+   "id": "T233",
+   "title": "Límites de pérdida diaria y semanal en los perfiles de papel",
+   "deps": [
+    "T136",
+    "T187",
+    "T194"
+   ],
+   "state": "progress",
+   "notes": "**Abierta 2026-12-22 (◆ del usuario: 2 pérdidas completas al día y 5 a la semana, encendidos ya con la frontera anotada en T222 y T187; T172 vuelve a ☐ por el tope).** Veto duro `limite_perdida` en `eim/paper/caps.py`/`vetoes.py`, sobre el capital realizado; nunca cierra posiciones. Instante por equipo en `data/paper/loss_limits.json` (las 00:00 UTC tras el primer arranque de la API con el código), fuera de la huella de los perfiles. 8 pruebas en `tests/paper/test_loss_limits.py`. Rama `claude/limites-perdida` (encima de `claude/parada-rezagados`), sin fusionar. Ficha `PLAN/T233.md`.",
+   "effort": "medio",
+   "phase": 30
   }
  ],
  "backlog": {
-  "task": 89,
+  "task": 91,
   "expires": {
+   "2027-01-04": 1,
    "2027-01-13": 1,
-   "2027-01-31": 6,
-   "2027-02-28": 23,
-   "2027-03-31": 50,
+   "2027-01-31": 8,
+   "2027-02-28": 27,
+   "2027-03-31": 51,
    "2027-05-18": 5,
    "2027-06-30": 23,
    "2027-08-05": 1

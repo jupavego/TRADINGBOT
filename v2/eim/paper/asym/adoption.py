@@ -111,16 +111,20 @@ def exec_params_with(ep: ExecParams, inst: Mapping[str, int]) -> ExecParams:
 
 
 def profiles_with(profiles: Sequence[ProfileParams], inst: Mapping[str, int],
-                  phase2_from_ms: int | None) -> tuple[ProfileParams, ...]:
-    """Cada perfil con sus reglas de riesgo adoptadas (T187b/c) y el instante de la fase 2."""
+                  phase2_from_ms: int | None,
+                  loss_limits_from_ms: int | None = None) -> tuple[ProfileParams, ...]:
+    """Cada perfil con sus reglas de riesgo adoptadas (T187b/c), el instante de la fase 2 y el de
+    los límites de pérdida (T233)."""
     risk = tuple(sorted((r, t) for r, t in inst.items() if r in ("t187b", "t187c")))
     out = []
     for p in profiles:
-        if p.asym_from_ms == risk and p.phase2_from_ms == phase2_from_ms:
+        if (p.asym_from_ms == risk and p.phase2_from_ms == phase2_from_ms
+                and p.loss_limits_from_ms == loss_limits_from_ms):
             out.append(p)
         else:
             out.append(p.model_copy(update={"asym_from_ms": risk,
-                                            "phase2_from_ms": phase2_from_ms}))
+                                            "phase2_from_ms": phase2_from_ms,
+                                            "loss_limits_from_ms": loss_limits_from_ms}))
     return tuple(out)
 
 
