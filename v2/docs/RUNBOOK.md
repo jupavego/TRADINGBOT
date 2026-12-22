@@ -81,6 +81,12 @@ escribir, disco que falla): se apartó como `kill_switch.corrupto-<fecha>` y se 
 porque no se sabía si estaba encendido. Mirar ese archivo y los eventos `disk` 153 / UASPStor 129 del
 Visor de eventos; si no había motivo para tenerlo activo, desactivarlo a mano (§1).
 
+**En papel (T233):** cada perfil tiene además límites de pérdida diaria y semanal (2 y 5 pérdidas
+completas a su riesgo base). Son un veto duro de entradas, `limite_perdida` en los eventos
+`rechazada`, hasta las 00:00 UTC o el lunes; nunca cierran posiciones ni tocan el kill-switch. El
+instante de encendido de cada equipo está en `data/paper/loss_limits.json`. Para apagarlo en un
+equipo: `"since_ms": null` y reiniciar la API.
+
 ## 5. Restaurar desde copia de seguridad
 > Para traer el historial de **otro equipo** (no restaurar el propio): `python -m eim.data.share import` (OPERACION.md §3.1).
 

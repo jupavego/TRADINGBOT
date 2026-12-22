@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-18T13:37:23",
+ "generated": "2026-12-22T09:39:35",
  "phases": [
   {
    "n": 0,
@@ -396,7 +396,8 @@ window.EIM_STATUS = {
     "T194",
     "T207",
     "T211",
-    "T223"
+    "T223",
+    "T233"
    ]
   },
   {
@@ -992,8 +993,8 @@ window.EIM_STATUS = {
     "T30",
     "T43"
    ],
-   "state": "progress",
-   "notes": "**2026-11-27, el usuario lo confirma: sigue aparcada** hasta que haya claves de testnet sin retiro (el proyecto es solo análisis, T145). — **Construido y probado contra el exchange simulado; falta la corrida E2E en testnet real con claves** (`python -m eim.execution.arb_smoke`: carry abierto→mantenido→cerrado, pata fallida deshecha, corte de red; su lógica pasa contra el simulado, `tests/execution/test_arb_smoke.py`). Brokers: `execution/binance_rest.py` (firma común, extraída de T30), `binance_spot_testnet.py` (spot testnet, comisión en base vía `fills`/`myTrades`), `binance_testnet.py` + libro, profundidad, riesgo de posición, `positionMargin`, funding cobrado. Ejecutor `arb_executor.py`/`arb_legs.py`/`arb_book.py`: la pata menos líquida (profundidad de la testnet) primero, LIMIT con tiempo límite y cancelación, persecución de la 2.ª acotada por el tope, **unwind** de la 1.ª (precio límite = tope 50 pb; si no llena, a mercado + kill-switch `regla:pata`), ids `eia-` deterministas, idempotencia, fills parciales, orden anotada antes de enviarse. `arb_recon.py`: órdenes sin respuesta por id, descubiertos recortados (sin huérfanas tras cortar la red), liquidación/cierre externo adoptados, margen, liquidación y funding real vs esperado; desconexión ≥ 5 min → kill-switch compartido → cierre de ambas patas. Gestión pura `eim/arbitrage/live/` (rebalanceo al 50 % del margen objetivo: margen libre o reducir ambas patas; cierre por funding < 0 en 3 lecturas, base agotada, vencimiento, tenencia, liquidación < 8 %). Selector `arb_runner.py`: fotografía T38 re-seleccionada a la hora real, estrategias Viable/Marginal (T43), riesgo `risk/arb_engine.py` + `versions/risk_arb_v1.json` (solo TESTNET; margen y exposición de TODA la cuenta; conflicto con el carril direccional) → la de mayor puntuación aprobada, 1 por ciclo, enfriamiento 1 h tras una apertura fallida; puerta `ArbGateway` (sello). T30 respeta los futuros del arbitraje (`Reconciler.external`, `flatten(keep)`). Bitácora y estado en `data/arb_exec/`. API `EIM_ARB_EXECUTION=testnet` → `/v2/arbitrage/execution` (+`/cycle`, `/close`, `/flatten`, `X-EIM-Confirm`); UI «Arbitraje» → «Ejecución automática» (Modo: Testnet; verificada en navegador con API de demostración). Tests: 81 nuevos (pata incompleta, rechazo, desconexión con posición abierta, funding que cambia de signo, libro que se vacía, rebalanceo, riesgo, API); gate 1124. Revisión de código: 8 hallazgos, 7 corregidos. **Pruebas en el bróker simulado (decisión del usuario 2026-10-18, sin cuenta de Binance):** exchange en memoria `execution/arb_sim.py` + `arb_sim_brokers.py` (modo SIMULADO, un venue por mercado, comisiones VIP 0, liquidación, funding; riesgo `risk_arb_sim_v1`, solo SIMULADO; el ejecutor toma el modo de sus brokers, nunca REAL) movido por velas reales de 1 h (spot y perpetuo) y funding realizado (`data/arb_sim_data.py`); escenarios `paper/arb_tests.py` (CLI `python -m eim.paper.arb_cli`, API `/v2/paper/arbitrage` + `/run` con `X-EIM-Confirm: paper-arb`), pestaña «Arbitraje» del Bróker simulado con gráfico spot/perpetuo y cada orden marcada (`web/src/paper_arb.ts`). **Corrida real 2026-10-14 16:00 → 10-16 23:00 UTC: 3 de 3 superados** — carry abierto, 48 h con 7 cobros de funding (+0,19 USD real vs +0,10 esperado), cerrado (−3,23 USD: comisiones 2,93; el carry necesita semanas, T43); pata fallida deshecha (−0,19 USD, tope 5 USD); corte de red sin huérfanas. Verificado en navegador. Pendientes en BACKLOG (T45). **2026-11-07, aparcada por decisión delegada («toma tu la mejor decision»):** lo único que falta, la corrida en testnet real, necesita una cuenta de Binance testnet con claves sin permiso de retiro. Solo el usuario puede crearlas (Claude no crea cuentas ni maneja claves), y el 2026-10-18 decidió seguir sin cuenta. No se cambia la aceptación ni se cierra con el simulado: el código sigue listo y probado (3/3) y se retoma el día que haya claves (BACKLOG T45 (1)). Sin trabajo en curso mientras tanto.",
+   "state": "pending",
+   "notes": "**2026-12-22: vuelve a ☐ (◆ del usuario) para dejar sitio a T233 en el tope de 8 tareas ◐ (T220); sigue aparcada hasta tener claves de testnet sin retiro.** **2026-11-27, el usuario lo confirma: sigue aparcada** hasta que haya claves de testnet sin retiro (el proyecto es solo análisis, T145). — **Construido y probado contra el exchange simulado; falta la corrida E2E en testnet real con claves** (`python -m eim.execution.arb_smoke`: carry abierto→mantenido→cerrado, pata fallida deshecha, corte de red; su lógica pasa contra el simulado, `tests/execution/test_arb_smoke.py`). Brokers: `execution/binance_rest.py` (firma común, extraída de T30), `binance_spot_testnet.py` (spot testnet, comisión en base vía `fills`/`myTrades`), `binance_testnet.py` + libro, profundidad, riesgo de posición, `positionMargin`, funding cobrado. Ejecutor `arb_executor.py`/`arb_legs.py`/`arb_book.py`: la pata menos líquida (profundidad de la testnet) primero, LIMIT con tiempo límite y cancelación, persecución de la 2.ª acotada por el tope, **unwind** de la 1.ª (precio límite = tope 50 pb; si no llena, a mercado + kill-switch `regla:pata`), ids `eia-` deterministas, idempotencia, fills parciales, orden anotada antes de enviarse. `arb_recon.py`: órdenes sin respuesta por id, descubiertos recortados (sin huérfanas tras cortar la red), liquidación/cierre externo adoptados, margen, liquidación y funding real vs esperado; desconexión ≥ 5 min → kill-switch compartido → cierre de ambas patas. Gestión pura `eim/arbitrage/live/` (rebalanceo al 50 % del margen objetivo: margen libre o reducir ambas patas; cierre por funding < 0 en 3 lecturas, base agotada, vencimiento, tenencia, liquidación < 8 %). Selector `arb_runner.py`: fotografía T38 re-seleccionada a la hora real, estrategias Viable/Marginal (T43), riesgo `risk/arb_engine.py` + `versions/risk_arb_v1.json` (solo TESTNET; margen y exposición de TODA la cuenta; conflicto con el carril direccional) → la de mayor puntuación aprobada, 1 por ciclo, enfriamiento 1 h tras una apertura fallida; puerta `ArbGateway` (sello). T30 respeta los futuros del arbitraje (`Reconciler.external`, `flatten(keep)`). Bitácora y estado en `data/arb_exec/`. API `EIM_ARB_EXECUTION=testnet` → `/v2/arbitrage/execution` (+`/cycle`, `/close`, `/flatten`, `X-EIM-Confirm`); UI «Arbitraje» → «Ejecución automática» (Modo: Testnet; verificada en navegador con API de demostración). Tests: 81 nuevos (pata incompleta, rechazo, desconexión con posición abierta, funding que cambia de signo, libro que se vacía, rebalanceo, riesgo, API); gate 1124. Revisión de código: 8 hallazgos, 7 corregidos. **Pruebas en el bróker simulado (decisión del usuario 2026-10-18, sin cuenta de Binance):** exchange en memoria `execution/arb_sim.py` + `arb_sim_brokers.py` (modo SIMULADO, un venue por mercado, comisiones VIP 0, liquidación, funding; riesgo `risk_arb_sim_v1`, solo SIMULADO; el ejecutor toma el modo de sus brokers, nunca REAL) movido por velas reales de 1 h (spot y perpetuo) y funding realizado (`data/arb_sim_data.py`); escenarios `paper/arb_tests.py` (CLI `python -m eim.paper.arb_cli`, API `/v2/paper/arbitrage` + `/run` con `X-EIM-Confirm: paper-arb`), pestaña «Arbitraje» del Bróker simulado con gráfico spot/perpetuo y cada orden marcada (`web/src/paper_arb.ts`). **Corrida real 2026-10-14 16:00 → 10-16 23:00 UTC: 3 de 3 superados** — carry abierto, 48 h con 7 cobros de funding (+0,19 USD real vs +0,10 esperado), cerrado (−3,23 USD: comisiones 2,93; el carry necesita semanas, T43); pata fallida deshecha (−0,19 USD, tope 5 USD); corte de red sin huérfanas. Verificado en navegador. Pendientes en BACKLOG (T45). **2026-11-07, aparcada por decisión delegada («toma tu la mejor decision»):** lo único que falta, la corrida en testnet real, necesita una cuenta de Binance testnet con claves sin permiso de retiro. Solo el usuario puede crearlas (Claude no crea cuentas ni maneja claves), y el 2026-10-18 decidió seguir sin cuenta. No se cambia la aceptación ni se cierra con el simulado: el código sigue listo y probado (3/3) y se retoma el día que haya claves (BACKLOG T45 (1)). Sin trabajo en curso mientras tanto.",
    "effort": "alto",
    "phase": 9,
    "goal": "Ejecutar automáticamente, **solo en testnet**, las estrategias que T43 declaró Viable o Marginal, con selección automática entre ellas.",
@@ -3594,15 +3595,29 @@ window.EIM_STATUS = {
    "notes": "**Cerrada 2026-12-09: gate verde por la cola en la portátil (ruff, pytest rc 0 en 2 372 s sin pausas), `npm run build` sin errores y las tres tareas en vivo en verde.** Pre-registro `PLAN/notas/T232_preregistro.md` (`0ec3a64`, anterior a todo cálculo; anexos `0acd48b`: M2 con bootstrap-t porque el IC t **no pasaba su nulidad**, 4,25 % con nivel 1,67 %). `eim/library/learn/` + gancho `eim/api/library_learn.py`: trazas diarias 00:20 UTC, re-medición cada lunes 02:00 (`reports/literature/aprende_<fecha>`, línea en la auditoría), investigación mensual sin `--full` (hipótesis en `data/`); filas `lib_trazas`, `lib_remedicion`, `lib_investigacion` en `orch_registry`; `library.learning` en el mapa; `GET /v2/library/digital/learning/{loop,remeasure}`. Nulidades `t232_respaldo_contra` 1,5 %, `t232_regla_neta` 0 %, `t232_ajuste_escenarios` 0 %. En vivo (portátil, desde 18:04 UTC): 1 156 trazas; 1.ª mirada de M2 `lit_envolvente@1h` n 38, −0,179 R, IC [−0,738; +0,635] → sin evidencia; M3 34 pronósticos sin solape, SIN EVIDENCIA; M1 sin contradichas (BACKLOG T232 (1)). Ninguna ◆ de medida, así que ninguna cifra nueva para el inventario. ◆ del punto 7: **C** (las reglas no van a la cantera; B solo si M2 levanta una ◆ positiva), `PLAN/notas/T232_cantera_estudio.md`. 22 pruebas en `tests/library/digital/test_t232_learn.py`. Ficha `PLAN/T232.md`",
    "effort": "alto",
    "phase": 11
+  },
+  {
+   "id": "T233",
+   "title": "Límites de pérdida diaria y semanal en los perfiles de papel",
+   "deps": [
+    "T136",
+    "T187",
+    "T194"
+   ],
+   "state": "progress",
+   "notes": "**Abierta 2026-12-22 (◆ del usuario: 2 pérdidas completas al día y 5 a la semana, encendidos ya con la frontera anotada en T222 y T187; T45 vuelve a ☐ por el tope).** Veto duro `limite_perdida` en `eim/paper/caps.py`/`vetoes.py`, sobre el capital realizado; nunca cierra posiciones. Instante por equipo en `data/paper/loss_limits.json` (las 00:00 UTC tras el primer arranque de la API con el código), fuera de la huella de los perfiles. 8 pruebas en `tests/paper/test_loss_limits.py`. Rama `claude/limites-perdida` (encima de `claude/parada-rezagados`), sin fusionar. Ficha `PLAN/T233.md`.",
+   "effort": "medio",
+   "phase": 30
   }
  ],
  "backlog": {
-  "task": 89,
+  "task": 90,
   "expires": {
+   "2027-01-04": 1,
    "2027-01-13": 1,
-   "2027-01-31": 6,
-   "2027-02-28": 23,
-   "2027-03-31": 50,
+   "2027-01-31": 8,
+   "2027-02-28": 27,
+   "2027-03-31": 51,
    "2027-05-18": 5,
    "2027-06-30": 23,
    "2027-08-05": 1

@@ -202,11 +202,12 @@ def _close(st: ProfileState, o: Outcome) -> None:
     if st.exhausted_t is None and (why := exhausted(st.p, st.equity)):
         st.exhausted_t = o.exit_t
         ev(st, o.exit_t, "cuenta", o, why, equity=st.equity)
-    # T194: desde la fase 2 los topes vigentes no traen el freno todo o nada (`caps_at`)
-    if why := st.brake.closed(st.p.caps_at(o.exit_t), st.equity, st.p.initial_equity, o.exit_t,
-                              r):
+    caps = st.p.caps_at(o.exit_t)     # T194: sin el todo o nada desde la fase 2; T233: límites
+    if why := st.brake.closed(caps, st.equity, st.p.initial_equity, o.exit_t, r):
         ev(st, o.exit_t, "aprendizaje", o,
            f"freno de entradas {st.p.caps.dd_pause_hours:g} h: {why}")
+    if why := st.brake.losses(caps, st.equity - pnl, st.equity, o.exit_t):
+        ev(st, o.exit_t, "aprendizaje", o, f"límite de pérdida: {why} (no cierra posiciones)")
     if o.ladder and st.p.stop_driven and (why := st.lrisk.closed(
             i, r, pnl, st.equity, o.exit_t, st.p.ladder, st.p.initial_equity)):
         ev(st, o.exit_t, "aprendizaje", o, f"freno de entradas {st.p.ladder.pause_hours:g} h: "

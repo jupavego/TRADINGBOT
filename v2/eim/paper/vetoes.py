@@ -76,6 +76,8 @@ def vetoes(st: ProfileState, i: Idea, j: Judgement, jc: Judgement, ck: str,
                         None, "duplicada"))
     if why := st.brake.veto(i.t):
         out.append(Veto(why, None, "freno_drawdown"))
+    if why := st.brake.loss_veto(i.t):                                 # T233
+        out.append(Veto(why, None, "limite_perdida"))
     if len(st.slots) >= p.max_open:
         out.append(Veto(f"cupo lleno ({p.max_open} abiertas)", None, "cupo"))
     if not p.allow_hedge and any(s.side != i.side for s in st.slots.values()):

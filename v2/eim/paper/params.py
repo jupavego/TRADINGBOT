@@ -16,7 +16,7 @@ from pydantic import (
 
 from eim.backtest.params import CostParams
 from eim.paper.adaptive_params import AdaptiveParams
-from eim.paper.caps import CapParams, phase2_caps
+from eim.paper.caps import CapParams, phase2_caps, with_loss_limits
 from eim.paper.ladder_params import SYMBOL_SPECS, LadderParams, SymbolSpec, spec_for  # noqa: F401
 
 FAMILIES: dict[str, str] = {
@@ -73,6 +73,10 @@ class ExecParams(BaseModel):
     # (`ProfileParams.phase2_from_ms`, que la mesa copia de aquí). La API lo fija al cierre de
     # T31 (`EIM_PAPER_PHASE2_FROM`). None = apagado. No entra en `exec_fingerprint`.
     phase2_from_ms: int | None = None
+    # T233 (◆ del usuario 2026-12-22): desde este instante, límites de pérdida diaria y semanal en
+    # los perfiles (`caps.with_loss_limits`), solo para lo posterior. La API lo lee de
+    # `data/paper/loss_limits.json` (`eim/paper/loss_limits.py`). No entra en `exec_fingerprint`.
+    loss_limits_from_ms: int | None = None
     # T182 (◆ del usuario 2026-11-18): lo vivo manda. Encendido, (1) los libros de los perfiles
     # (capital, balance, Historial) solo toman ideas decididas en tiempo real (`origin = vivo`);
     # (2) lo reconstruido solo pesa en el aprendizaje como opinión inicial acotada a `prior_cap`
@@ -198,6 +202,7 @@ class ProfileParams(BaseModel):
     # `data/paper/asym/adopted.json`.
     phase2_from_ms: int | None = None
     asym_from_ms: tuple[tuple[str, int], ...] = ()
+    loss_limits_from_ms: int | None = None   # T233: lo copia la mesa; fuera de la firma
 
     @model_validator(mode="after")
     def _coherent(self) -> ProfileParams:
@@ -233,6 +238,7 @@ class ProfileParams(BaseModel):
         # T194/T187: instantes de encendido, fuera de la firma (la frontera es el instante)
         data.pop("phase2_from_ms", None)
         data.pop("asym_from_ms", None)
+        data.pop("loss_limits_from_ms", None)
         return data
 
     # --- T194 (fase 2) y T187 (fase 3): lo que vale en el instante de cada decisión --------
@@ -244,8 +250,12 @@ class ProfileParams(BaseModel):
         return self.risk_includes_costs or self.phase2_on(t)
 
     def caps_at(self, t: int) -> CapParams:
-        """Topes vigentes en `t`: desde la fase 2, el freno gradual en lugar del todo o nada."""
-        return phase2_caps(self.caps) if self.phase2_on(t) else self.caps
+        """Topes vigentes en `t`: desde la fase 2, el freno gradual en lugar del todo o nada; desde
+        T233, además, los límites de pérdida diaria y semanal."""
+        caps = phase2_caps(self.caps) if self.phase2_on(t) else self.caps
+        if self.loss_limits_from_ms is not None and t >= self.loss_limits_from_ms:
+            caps = with_loss_limits(caps, self.risk_pct, self.loss_limits_from_ms)
+        return caps
 
     def adopted(self, rule: str, t: int) -> bool:
         """¿Está adoptada la regla `rule` (T187) para una decisión en `t`?"""
