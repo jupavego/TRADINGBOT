@@ -21,13 +21,19 @@
   su línea de órdenes nombra -DataDir, y la API es la del puerto -Puerto (no toca una API de
   desarrollo en otro puerto ni los servicios de otra carpeta).
 
+  Sale con 0 si al final no queda vivo ninguno de los procesos que intentó parar, 2 si alguno
+  sigue vivo pasados $EsperaFin segundos (otra sesión sin permiso) y 3 con un servicio desconocido.
+  Un proceso parado tarda en desaparecer mientras Windows libera su memoria y cierra sus archivos:
+  con DuckDB abierto en el disco USB, segundos. El 2026-12-22 contarlo a los 0,5 s dio dos falsos
+  «no se deja parar» al reinicio escalonado (T198), que dejó a líderes con el código viejo.
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File v2\scripts\detener_servicio.ps1
   powershell -ExecutionPolicy Bypass -File v2\scripts\detener_servicio.ps1 -Todo
   powershell -ExecutionPolicy Bypass -File v2\scripts\detener_servicio.ps1 -Solo vigilante
 #>
 param([switch]$Todo, [string]$SoloCon = "", [string]$Solo = "", [string]$DataDir = "",
-      [int]$Puerto = 8000)
+      [int]$Puerto = 8000, [int]$EsperaFin = 20)
 $ErrorActionPreference = "Continue"
 if (-not $DataDir) { $DataDir = Join-Path (Split-Path -Parent $PSScriptRoot) "data" }
 
@@ -69,22 +75,30 @@ function Procesos([string[]]$patrones) {
   })
 }
 
+$intentados = @{}
 function Parar([string]$que, [object[]]$lista) {
-  foreach ($p in $lista) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+  foreach ($p in $lista) {
+    $intentados[$p.ProcessId] = $p
+    Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
+  }
   Write-Host ("{0}: {1}" -f $que, $(if ($lista) { ($lista.ProcessId -join ', ') } else { 'ninguno' }))
-  if (-not $lista) { return 0 }
-  Start-Sleep -Milliseconds 500
-  $vivos = @($lista | Where-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
-  foreach ($p in $vivos) { Write-Host "  sin permiso para parar $($p.ProcessId) (sesión $($p.SessionId))" }
-  return $vivos.Count
 }
 
-$fallos = Parar "Vigilantes" (Procesos $vigilantes)
+Parar "Vigilantes" (Procesos $vigilantes)
 Start-Sleep -Seconds 2
-$fallos += Parar "Servicios" (Procesos ($vigilantes + $servicios))
+Parar "Servicios" (Procesos ($vigilantes + $servicios))
 Start-Sleep -Seconds 3
 $quedan = Procesos ($vigilantes + $servicios)
-if ($quedan) { $fallos += Parar "Reintento" $quedan }
+if ($quedan) { Parar "Reintento" $quedan }
+
+# Lo que cuenta es lo que sigue vivo al final, no a los 0,5 s (ver la ayuda de arriba).
+$fin = (Get-Date).AddSeconds($EsperaFin)
+do {
+  $vivos = @($intentados.Values | Where-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
+  if (-not $vivos) { break }
+  Start-Sleep -Milliseconds 500
+} while ((Get-Date) -lt $fin)
+foreach ($p in $vivos) { Write-Host "  sin permiso para parar $($p.ProcessId) (sesión $($p.SessionId))" }
 
 if (-not $SoloCon -and -not $Solo) {
   $mia = (Get-Process -Id $PID).SessionId
@@ -96,4 +110,4 @@ if (-not $SoloCon -and -not $Solo) {
                  "equipo o una consola de administrador.") -f $ocultos.Count, ($ocultos.ProcessId -join ', '))
   }
 }
-exit $(if ($fallos) { 2 } else { 0 })
+exit $(if ($vivos) { 2 } else { 0 })
