@@ -614,7 +614,9 @@ el commit retenido.
 - **«no se pudo volver de versión»:** el checkout no estaba en `main` limpio. Lo relanzado corre el
   código que haya en la carpeta: resuelve los cambios locales a mano.
 - **«no se deja parar»:** el servicio es de otra sesión de Windows. Lo intenta tres veces y lo deja;
-  toma el código al reiniciar el equipo.
+  toma el código al reiniciar el equipo. Desde el 2026-12-22 cuenta solo lo que sigue vivo 20 s
+  después de pararlo (`detener_servicio.ps1 -EsperaFin`): antes, un proceso que tardaba más de 0,5 s
+  en morir daba este aviso sin serlo.
 - **Más de 24 h «sin ventana tranquila»:** el motivo va en el mensaje (cola ocupada, huecos en la
   captura, poca RAM). Si es permanente, es un problema del equipo. Si hace falta ya, «Parar» +
   «Arrancar servicio».

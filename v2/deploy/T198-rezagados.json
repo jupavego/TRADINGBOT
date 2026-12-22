@@ -1,0 +1,5 @@
+{
+  "task": "T198",
+  "summary": "El guion de parada ya no toma por «no se deja parar» un proceso que tarda en morir. Pide reiniciar el vigilante para retomar el reinicio escalonado bloqueado el 2026-12-22, con líderes y consumo pendientes del código de #455.",
+  "restart": "vigilante"
+}
