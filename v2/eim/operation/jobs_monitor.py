@@ -96,11 +96,13 @@ class Monitor:
             out.append(f"RAM libre {ram} MB")
         return out
 
-    def admission(self, job: Job) -> list[str]:
+    def admission(self, job: Job, extra_mb: int = 0) -> list[str]:
         out = self.pressure()
-        need = max(ADMIT_RAM_MB, job.min_ram_mb)
+        need = max(ADMIT_RAM_MB, job.min_ram_mb) + extra_mb
         if (ram := self.ram()) < need and ram >= LOW_RAM_MB:
             out.append(f"RAM libre {ram} MB (pide {need})")
-        if (cpu := self.cpu()) > ADMIT_CPU:
+        # Carril ligero (extra_mb > 0): el principal en IDLE ya llena la CPU y el trabajo ligero
+        # también corre en IDLE; mirarla impediría para siempre correr junto a otro.
+        if not extra_mb and (cpu := self.cpu()) > ADMIT_CPU:
             out.append(f"CPU del equipo al {cpu:.0f} %")
         return out

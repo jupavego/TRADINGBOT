@@ -20,6 +20,7 @@ DONE, FAILED, CANCELLED, INTERRUPTED = "hecho", "fallido", "cancelado", "interru
 ACTIVE = (PENDING, WAITING, RUNNING, PAUSED)
 FINAL = (DONE, FAILED, CANCELLED, INTERRUPTED)
 KEEP_DAYS = 14
+LANE_SWITCH, LANE_LOCK = "carril_ligero", "runner_ligero.lock"
 
 
 @dataclass
@@ -38,6 +39,7 @@ class Job:
     pauses: int = 0
     paused_s: float = 0.0
     note: str = ""
+    lane: str = ""                  # "ligero" si corre en el segundo carril (T-carril)
 
 
 def _ts(t: float) -> str:
@@ -91,8 +93,25 @@ class Store:
                 out.append(j)
         return sorted(out, key=lambda j: (j.created, j.id))
 
-    def next_pending(self) -> Job | None:
-        return next((j for j in self.all() if j.state in (PENDING, WAITING)), None)
+    def next_pending(self, light: bool | None = None, light_mb: int = 0) -> Job | None:
+        """El más antiguo por atender. `light` True: solo los que piden `light_mb` o menos (carril
+        ligero); False: solo los que piden más (el carril principal cuando el ligero está vivo)."""
+        def fits(j: Job) -> bool:
+            return light is None or (j.min_ram_mb <= light_mb) == light
+        return next((j for j in self.all() if j.state in (PENDING, WAITING) and fits(j)), None)
+
+    def lane_on(self) -> bool:
+        """Interruptor del carril ligero: existe `data/jobs/carril_ligero`. Apagado por defecto."""
+        return (self.root / LANE_SWITCH).exists()
+
+    def lane_alive(self) -> bool:
+        """Hay un ejecutor del carril ligero vivo (tiene su cerrojo)."""
+        from eim.operation.watchdog import instance_lock  # tardío: los tests copian pocos módulos
+
+        if (lock := instance_lock(self.root / LANE_LOCK)) is None:
+            return True
+        lock.close()
+        return False
 
     def cancel(self, job_id: str) -> bool:
         if (j := self.get(job_id)) is None or j.state in FINAL:

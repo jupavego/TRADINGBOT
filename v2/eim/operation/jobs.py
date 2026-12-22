@@ -32,6 +32,10 @@ todo su árbol en un objeto de Windows (`jobs_proc.py`).
 - No cuentan un latido de la captura de más de 2 min (captura parada, o sin captura en este
   equipo: no hay nada que proteger) ni la CPU: con el trabajo en IDLE el equipo siempre parece
   lleno.
+- **Carril ligero (opt-in):** si existe `data/jobs/carril_ligero`, un trabajo que pide
+  `LIGHT_MB` (2500) o menos corre junto al principal en un segundo ejecutor (`runner_ligero.lock`),
+  si hay RAM para él más 1 GB de margen y sin presión en la captura (la CPU no cuenta: ambos van
+  en IDLE). Máximo 2 a la vez. Sin ese archivo todo sigue siendo un trabajo a la vez.
 - **Repetir tras una pausa** (`--retry-paused N`, T116): en la pausa caducan los plazos de reloj
   del trabajo (120 s de plazo, 185 s congelado); si falla tras pausas se repite (el gate, con 1).
 """
@@ -61,6 +65,7 @@ from eim.operation.jobs_store import (
     FAILED,
     FINAL,
     INTERRUPTED,
+    LANE_LOCK,
     PAUSED,
     PENDING,
     RUNNING,
@@ -71,6 +76,7 @@ from eim.operation.jobs_store import (
 from eim.operation.watchdog import instance_lock
 
 POLL_S, RESUME_AFTER_S, MAX_PAUSE_S = 5.0, 90.0, 900.0
+LIGHT_MB, LANE_MARGIN_MB = 2500, 1024   # carril ligero: pide hasta 2500 MB y exige 1 GB de más
 MEM_EVERY = 6                              # memoria del trabajo cada 30 s, o siempre si falta RAM
 
 
@@ -81,10 +87,11 @@ def _say(msg: str) -> None:
 class Runner:
     def __init__(self, store: Store, monitor: Monitor, poll_s: float = POLL_S,
                  resume_after_s: float = RESUME_AFTER_S, max_pause_s: float = MAX_PAUSE_S,
-                 say: Callable[[str], None] = _say, spawn: type[JobProcess] = JobProcess) -> None:
+                 say: Callable[[str], None] = _say, spawn: type[JobProcess] = JobProcess,
+                 light: bool = False) -> None:
         self.store, self.monitor, self.poll_s = store, monitor, poll_s
         self.resume_after_s, self.max_pause_s, self.say = resume_after_s, max_pause_s, say
-        self.spawn = spawn
+        self.spawn, self.light = spawn, light
         self.requeues: dict[str, int] = {}               # por trabajo, mientras viva el ejecutor
         self.peaks: dict[str, float] = {}
         self.stuck: dict[str, int] = {}                  # reencolados seguidos sin pedir más
@@ -100,8 +107,16 @@ class Runner:
                  + (f" ({extra})" if extra else ""))
 
     def drain(self) -> None:
-        end.orphans(self.store, self.log, end.claim(self.store))   # restos de uno que murió
-        while (job := self.store.next_pending()) is not None:
+        if self.light:        # segundo carril: solo los ligeros, sin tocar a los del principal
+            while self.store.lane_on() and (
+                    job := self.store.next_pending(True, LIGHT_MB)) is not None:
+                self.run_one(job)
+            return
+        end.orphans(self.store, self.log, end.claim(self.store),   # restos de uno que murió
+                    end._of_live_lane(self.store))
+        # con el carril ligero vivo, los ligeros son suyos; si no, el principal los atiende
+        while (job := self.store.next_pending(
+                False if self.store.lane_alive() else None, LIGHT_MB)) is not None:
             self.run_one(job)
 
     def finish(self, job: Job, state: str, rc: int | None) -> None:
@@ -131,7 +146,8 @@ class Runner:
                             f"{mem.REQUEUE_WAIT_S / 3600:.0f} h tras reencolarlo")
                 self.finish(job, FAILED, None)
                 return False
-            if not (why := self.monitor.admission(job)):
+            if not (why := (self.monitor.admission(job, LANE_MARGIN_MB) if self.light
+                            else self.monitor.admission(job))):
                 return True
             if why != last:
                 job.state, last = WAITING, why
@@ -139,7 +155,11 @@ class Runner:
             time.sleep(self.poll_s)
 
     def run_one(self, job: Job) -> None:
+        if (fresh := self.store.get(job.id)) is None or fresh.state not in (PENDING, WAITING):
+            return                      # el otro carril ya lo tomó
         self.asked.setdefault(job.id, job.min_ram_mb)
+        if self.light:
+            job.lane = "ligero"
         if not self.admit(job):
             return
         if job.id not in self.code:
@@ -267,6 +287,13 @@ def submit_once(data_dir: Path, name: str, cmd: list[str], cwd: Path, tier: str 
                 Runner(store, monitor or Monitor(data_dir), poll_s, resume_after_s, say=say).drain()
             finally:
                 lock.close()
+        elif (job.min_ram_mb <= LIGHT_MB and store.lane_on()
+              and (lane := instance_lock(store.root / LANE_LOCK)) is not None):
+            try:
+                Runner(store, monitor or Monitor(data_dir), poll_s, resume_after_s, say=say,
+                       light=True).drain()
+            finally:
+                lane.close()
         if (j := store.get(job.id)) is None or j.state in FINAL:
             break
         time.sleep(min(poll_s, 2.0))
