@@ -12,6 +12,7 @@ import json
 import os
 import secrets
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -93,11 +94,13 @@ class Store:
                 out.append(j)
         return sorted(out, key=lambda j: (j.created, j.id))
 
-    def next_pending(self, light: bool | None = None, light_mb: int = 0) -> Job | None:
+    def next_pending(self, light: bool | None = None, light_mb: int = 0,
+                     claimable: Callable[[Job], bool] | None = None) -> Job | None:
         """El más antiguo por atender. `light` True: solo los que piden `light_mb` o menos (carril
-        ligero); False: solo los que piden más (el carril principal cuando el ligero está vivo)."""
+        ligero); None: todos. `claimable`: filtra los que el otro carril ya reclamó."""
         def fits(j: Job) -> bool:
-            return light is None or (j.min_ram_mb <= light_mb) == light
+            return (light is None or (j.min_ram_mb <= light_mb) == light) and (
+                claimable is None or claimable(j))
         return next((j for j in self.all() if j.state in (PENDING, WAITING) and fits(j)), None)
 
     def lane_on(self) -> bool:

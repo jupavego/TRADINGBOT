@@ -61,7 +61,7 @@ def test_a_heavy_job_never_takes_the_light_lane(tmp_path):
     assert [j.state for j in Store(tmp_path).all()] == [PENDING]
     main.close()
     t.join(30)
-    assert res == [0] and Store(tmp_path).all()[0].lane == ""
+    assert res == [0] and Store(tmp_path).all()[0].lane == "principal"   # nunca el ligero
 
 
 def test_the_light_lane_asks_for_one_gb_more_than_the_job(tmp_path):
@@ -80,15 +80,27 @@ def test_the_light_lane_asks_for_one_gb_more_than_the_job(tmp_path):
     assert store.get(job.id).state == "cancelado" and store.get(job.id).started is None
 
 
-def test_the_main_runner_leaves_light_jobs_to_a_live_lane(tmp_path):
+def test_the_main_runner_respects_what_a_live_lane_claimed(tmp_path):
     store = Store(tmp_path)
     switch_on(tmp_path)
     job = store.new("ligero", OK, tmp_path, min_ram_mb=500)
-    lane = instance_lock(tmp_path / "jobs" / "runner_ligero.lock")     # el carril está vivo
+    job.state, job.lane = "esperando_margen", "ligero"                 # el carril ya lo reclamó
+    store.save(job)
+    lane = instance_lock(tmp_path / "jobs" / "runner_ligero.lock")     # y está vivo
     jobs.Runner(store, monitor(tmp_path), say=lambda s: None).drain()
-    assert store.get(job.id).state == PENDING
+    assert store.get(job.id).state == "esperando_margen"
+    lane.close()                                                       # el carril murió
+    jobs.Runner(store, monitor(tmp_path), say=lambda s: None).drain()
+    assert store.get(job.id).state == DONE and store.get(job.id).lane == "principal"
+
+
+def test_an_idle_main_runner_takes_an_unclaimed_light_job_even_with_a_live_lane(tmp_path):
+    store = Store(tmp_path)
+    switch_on(tmp_path)
+    job = store.new("ligero", OK, tmp_path, min_ram_mb=500)
+    lane = instance_lock(tmp_path / "jobs" / "runner_ligero.lock")     # el carril está ocupado
+    jobs.Runner(store, monitor(tmp_path), say=lambda s: None).drain()
     lane.close()
-    jobs.Runner(store, monitor(tmp_path), say=lambda s: None).drain()   # sin carril: lo hace él
     assert store.get(job.id).state == DONE
 
 

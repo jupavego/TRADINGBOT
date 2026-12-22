@@ -92,12 +92,18 @@ class Runner:
         self.store, self.monitor, self.poll_s = store, monitor, poll_s
         self.resume_after_s, self.max_pause_s, self.say = resume_after_s, max_pause_s, say
         self.spawn, self.light = spawn, light
+        self.lane = "ligero" if light else "principal"
         self.requeues: dict[str, int] = {}               # por trabajo, mientras viva el ejecutor
         self.peaks: dict[str, float] = {}
         self.stuck: dict[str, int] = {}                  # reencolados seguidos sin pedir más
         self.deadline: dict[str, float] = {}             # tope de espera tras reencolarlo
         self.asked: dict[str, int] = {}                  # lo que pidió al encolarlo
         self.code: dict[str, dict] = {}                  # huella del código al arrancar (T217)
+
+    def mine(self, job: Job) -> bool:
+        """Lo que este ejecutor puede tomar: lo libre, lo suyo y, en el principal, lo que reclamó
+        un carril ligero que ya murió."""
+        return job.lane in ("", self.lane) or (not self.light and not self.store.lane_alive())
 
     def log(self, job: Job, what: str, **detail) -> None:
         self.store.save(job)
@@ -109,14 +115,14 @@ class Runner:
     def drain(self) -> None:
         if self.light:        # segundo carril: solo los ligeros, sin tocar a los del principal
             while self.store.lane_on() and (
-                    job := self.store.next_pending(True, LIGHT_MB)) is not None:
+                    job := self.store.next_pending(True, LIGHT_MB, self.mine)) is not None:
                 self.run_one(job)
             return
         end.orphans(self.store, self.log, end.claim(self.store),   # restos de uno que murió
                     end._of_live_lane(self.store))
-        # con el carril ligero vivo, los ligeros son suyos; si no, el principal los atiende
-        while (job := self.store.next_pending(
-                False if self.store.lane_alive() else None, LIGHT_MB)) is not None:
+        # el principal atiende de todo (un ligero suelto no debe esperar al carril ocupado), menos
+        # lo que el carril ligero ya reclamó
+        while (job := self.store.next_pending(None, LIGHT_MB, self.mine)) is not None:
             self.run_one(job)
 
     def finish(self, job: Job, state: str, rc: int | None) -> None:
@@ -155,11 +161,12 @@ class Runner:
             time.sleep(self.poll_s)
 
     def run_one(self, job: Job) -> None:
-        if (fresh := self.store.get(job.id)) is None or fresh.state not in (PENDING, WAITING):
+        if ((fresh := self.store.get(job.id)) is None or fresh.state not in (PENDING, WAITING)
+                or not self.mine(fresh)):
             return                      # el otro carril ya lo tomó
         self.asked.setdefault(job.id, job.min_ram_mb)
-        if self.light:
-            job.lane = "ligero"
+        job.lane = self.lane
+        self.store.save(job)            # reclamado antes de esperar el margen
         if not self.admit(job):
             return
         if job.id not in self.code:
@@ -208,6 +215,7 @@ class Runner:
             self.finish(job, FAILED, None)
             return
         job.state, job.min_ram_mb, job.created = PENDING, need, time.time()   # al final de la cola
+        job.lane = ""                        # lo toma el carril que primero pueda
         self.deadline[job.id] = time.time() + mem.REQUEUE_WAIT_S
         self.log(job, "reencolado_por_memoria", **detail, pide_mb=need, reencolado=n)
 
