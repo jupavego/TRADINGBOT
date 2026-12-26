@@ -5469,3 +5469,11 @@ pm run build.
 - **En curso:** los PR de `claude/parada-rezagados` y `claude/limites-perdida`, sin fusionar. Siguen 8 tareas ◐.
 - **Siguiente paso:** fusionar primero la parada y después los límites. Tras el despliegue, comprobar en cada equipo `data/paper/loss_limits.json` (las 00:00 UTC siguientes) y que el reinicio pendiente de líderes y consumo se completa; la primera semana encendida, contar los vetos `limite_perdida` por perfil.
 
+## 2026-12-26 · juanpablo-cpu · Apagar la corrida aparte t143 (rama `claude/apagar-t143`)
+
+- **Hecho:** migración `v2/deploy/config/0004-apagar-t143.json` (aprobada por el usuario): quita `EIM_PAPER_VARIANTS` en este equipo y pide reiniciar el vigilante y la API. T143 cerró sin adoptarse y T223 resolvió lo que la mantenía encendida. No se aplicó nada a mano ni se borró el libro.
+- **Archivos:** la migración, `v2/docs/OPERACION.md`, `PLAN/{T143,BITACORA}.md`.
+- **Sin medir:** cuánta RAM y CPU ahorra; hay que comparar `data/usage` antes y después.
+- **Abierto:** las tareas de Windows «vigilante del conjunto» y «servicio continuo (broker simulado)» siguen desactivadas a mano; la migración no las toca.
+- **En curso:** esta rama, sin fusionar.
+- **Siguiente paso:** fusionarla con la carpeta principal en `main` (si no, este equipo no la aplica) y comprobar `python -m eim.operation.hostconf status` y que `GET /v2/paper/variant` sale vacío.
