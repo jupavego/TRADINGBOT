@@ -5477,3 +5477,13 @@ pm run build.
 - **Abierto:** las tareas de Windows «vigilante del conjunto» y «servicio continuo (broker simulado)» siguen desactivadas a mano; la migración no las toca.
 - **En curso:** esta rama, sin fusionar.
 - **Siguiente paso:** fusionarla con la carpeta principal en `main` (si no, este equipo no la aplica) y comprobar `python -m eim.operation.hostconf status` y que `GET /v2/paper/variant` sale vacío.
+
+## 2026-12-26 · juanpablo-cpu · Menos memoria al leer los contextos (rama `claude/contextos-memoria`, encima de `claude/apagar-t143`)
+
+- **Hecho:** `PaperStore.load` decodifica los contextos en lotes de 500. `json` solo comparte los nombres de campo dentro de una llamada; uno a uno, cada contexto guardaba su copia.
+- **Medido** (4 000 contextos de 15 m de una copia): quedan 64 MB en vez de 83 (−23 %), pico de 66 en vez de 99 (−33 %), mismo tiempo. Los 11 107 contextos reales de 15 m y 4 h salen idénticos. **Sin medir** en la API en marcha.
+- **Archivos:** `v2/eim/data/paper_store.py`, `v2/tests/paper/test_store_load.py` (nuevo, 6 casos).
+- **Línea base (`data/usage`, 26-dic):** API con 20,9 % de CPU media, 2 558 MB residentes y 5 851 MB comprometidos de mediana.
+- **Visto de paso:** la API (con el bróker), los líderes y el vigilante no corrieron del 21-dic 21:10 al 25-dic 13:45 UTC (`data/usage`); la captura HFT siguió. Las tareas «vigilante del conjunto» y «servicio continuo (broker simulado)» quedaron desactivadas; no se sabe quién las paró. En este equipo no hay ideas vivas de esos días para T187–T189.
+- **En curso:** las dos ramas, sin fusionar.
+- **Siguiente paso:** fusionar las dos y comparar `data/usage` un día entero contra la línea base.
