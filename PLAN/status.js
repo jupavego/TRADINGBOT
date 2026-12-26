@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-26T15:28:11",
+ "generated": "2026-12-26T15:33:06",
  "phases": [
   {
    "n": 0,
@@ -3619,7 +3619,7 @@ window.EIM_STATUS = {
     "T128"
    ],
    "state": "pending",
-   "notes": "**Abierta 2026-12-26 (pedido del usuario: consumo acorde al uso y a la rentabilidad).** Rehacer la vista del bróker tarda 290–450 s y relee 45 722 contextos; el 81 % (37 249) es anterior a la primera vela de 15 m del almacén, así que no se puede evaluar. Los agentes no son el gasto (< 14 s en 14 h). Primer paso: comparar la vista con y sin esos contextos sobre una copia; si cambia algo de lo vivo, ◆. ☐ por el tope de 8. Ficha `PLAN/T234.md`",
+   "notes": "**Abierta 2026-12-26 (pedido del usuario: consumo acorde al uso y a la rentabilidad).** Rehacer la vista del bróker tarda 290–450 s y relee 45 722 contextos; el 81 % (37 249) es anterior a la primera vela de 15 m del almacén, así que no se puede evaluar. Los agentes no son el gasto (< 14 s en 14 h). Comparado el mismo día: quitarlos baja la vista de 23,5 a 9,2 s de CPU, pero cambia resultados vivos (◆, sin aplicar), y la vista es solo ≈ 3 % de la CPU de la API. Primer paso: perfilar la API viva con py-spy. ☐ por el tope de 8. Ficha `PLAN/T234.md`",
    "effort": "medio",
    "phase": 20
   }

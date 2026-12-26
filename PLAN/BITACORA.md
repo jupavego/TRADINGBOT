@@ -5492,7 +5492,8 @@ pm run build.
 
 - **Hecho:** desglose del gasto de la API con su propia telemetría, cruce con el uso real y revisión de ocho repositorios. Todo en `PLAN/T234.md`. Sin cambios de código.
 - **Hallazgo:** el 81 % de los contextos que relee cada vista del bróker es anterior a la primera vela de 15 m del almacén. Se convierten en ideas y se simulan sin poder dar un resultado válido.
-- **Sin medir:** si quitarlos cambia lo vivo (trabajo `eim-vista-corte`, en la cola) y qué explica el resto de los 290–450 s.
+- **Comparado (trabajo `eim-vista-corte`):** quitarlos baja la vista de 23,5 a 9,2 s de CPU, pero cambia resultados vivos: no se aplica sin ◆. La vista es solo ≈ 3 % de la CPU de la API.
+- **Sin medir:** en qué gasta la API el ≈ 97 % restante; hace falta py-spy con permisos de administrador.
 - **Archivos:** `PLAN/{T234,STATUS,BITACORA}.md`, `PLAN/status.js`.
 - **En curso:** la rama, encima de `claude/contextos-memoria`; ninguna subida.
-- **Siguiente paso:** leer la comparación. Con lo vivo idéntico, aplicar el corte; si no, ◆.
+- **Siguiente paso:** perfilar la API viva y llevar al usuario la ◆ del corte.
