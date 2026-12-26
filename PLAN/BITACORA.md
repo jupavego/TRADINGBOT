@@ -5487,3 +5487,12 @@ pm run build.
 - **Visto de paso:** la API (con el bróker), los líderes y el vigilante no corrieron del 21-dic 21:10 al 25-dic 13:45 UTC (`data/usage`); la captura HFT siguió. Las tareas «vigilante del conjunto» y «servicio continuo (broker simulado)» quedaron desactivadas; no se sabe quién las paró. En este equipo no hay ideas vivas de esos días para T187–T189.
 - **En curso:** las dos ramas, sin fusionar.
 - **Siguiente paso:** fusionar las dos y comparar `data/usage` un día entero contra la línea base.
+
+## 2026-12-26 · juanpablo-cpu · T234 ☐ — en qué se va el cómputo y qué no sirve (rama `claude/t234-gasto-muerto`)
+
+- **Hecho:** desglose del gasto de la API con su propia telemetría, cruce con el uso real y revisión de ocho repositorios. Todo en `PLAN/T234.md`. Sin cambios de código.
+- **Hallazgo:** el 81 % de los contextos que relee cada vista del bróker es anterior a la primera vela de 15 m del almacén. Se convierten en ideas y se simulan sin poder dar un resultado válido.
+- **Sin medir:** si quitarlos cambia lo vivo (trabajo `eim-vista-corte`, en la cola) y qué explica el resto de los 290–450 s.
+- **Archivos:** `PLAN/{T234,STATUS,BITACORA}.md`, `PLAN/status.js`.
+- **En curso:** la rama, encima de `claude/contextos-memoria`; ninguna subida.
+- **Siguiente paso:** leer la comparación. Con lo vivo idéntico, aplicar el corte; si no, ◆.
