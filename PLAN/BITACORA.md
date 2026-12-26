@@ -5496,4 +5496,5 @@ pm run build.
 - **Sin medir:** en qué gasta la API el ≈ 97 % restante; hace falta py-spy con permisos de administrador.
 - **Archivos:** `PLAN/{T234,STATUS,BITACORA}.md`, `PLAN/status.js`.
 - **En curso:** la rama, encima de `claude/contextos-memoria`; ninguna subida.
-- **Siguiente paso:** perfilar la API viva y llevar al usuario la ◆ del corte.
+- **Perfil con py-spy y arreglo (rama `claude/t234-trabajo-repetido`):** libro fijo reinsertado entero en cada vista, compactación de liquidaciones atrasada desde el 22-dic y consulta por archivo en el observatorio. Los tres corregidos con pruebas de igualdad; tabla en `PLAN/T234.md`.
+- **Siguiente paso:** gate, desplegar con permiso y repetir la línea base de CPU de la API; llevar al usuario la ◆ del corte.

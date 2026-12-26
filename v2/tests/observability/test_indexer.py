@@ -246,3 +246,22 @@ def test_fatal_reabre_la_conexion_y_la_pasada_siguiente_indexa(env):
     ix.run_once()                                   # la pasada siguiente ya va bien
     assert ix.last_error is None
     assert store.con.execute("SELECT count(*) FROM events").fetchone()[0] == 11
+
+
+def test_unchanged_files_are_not_looked_up_again(env):
+    """T234: un archivo al día no vuelve a consultar la base; si crece o se reemplaza, sí se lee."""
+    store, spool, ix = env
+    f = write(spool / "a.20251001.1.jsonl", [ev(i) for i in range(5)])
+    assert ix.run_once()["new"] == 5
+    real, asked = store.rows, []
+
+    def spy(table, *a, **k):
+        asked.append(table)
+        return real(table, *a, **k)
+    store.rows = spy
+    assert ix.run_once()["new"] == 0 and "spool_files" not in asked
+    write(f, [ev(i) for i in range(5, 8)])
+    assert ix.run_once()["new"] == 3 and "spool_files" in asked
+    f.unlink()                                              # reemplazado por otro más corto
+    write(f, [ev(50)])
+    assert ix.run_once()["new"] == 1 and store.counts()["events"] == 9

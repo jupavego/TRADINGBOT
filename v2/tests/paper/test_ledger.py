@@ -82,3 +82,18 @@ def test_retro_flag_marks_late_registrations(pstore):
     ledger.record(pstore, late + soon)
     by = {r["idea_id"]: r["retro"] for r in ledger.query(pstore)}
     assert by == {"s:0": True, "s:1": False}
+
+
+def test_known_rows_are_not_sent_again(pstore, monkeypatch):
+    """T234: solo se insertan las filas nuevas; con todo guardado no se escribe nada."""
+    first = _rows([_closed(0, 1.0, "vivo")])
+    ledger.record(pstore, first)
+    sent = []
+    real = pstore.executemany
+    monkeypatch.setattr(pstore, "executemany",
+                        lambda sql, rows: (sent.append(len(rows)), real(sql, rows))[1])
+    assert ledger.record(pstore, first) == 0 and sent == []
+    both = _rows([_closed(0, 1.0, "vivo"), _closed(1, -1.0, "vivo")])
+    new = {r[0] for r in both} - {r[0] for r in first}
+    assert ledger.record(pstore, [*both, *both]) == len(new)      # repetidas en el lote: una vez
+    assert sent == [2 * len(new)]

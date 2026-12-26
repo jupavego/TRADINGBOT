@@ -18,14 +18,7 @@ import duckdb
 
 from eim.core import Book, MicroBar
 from eim.data import micro_bars, micro_cache
-
-
-def _glob(root: Path, kind: str, symbol: str) -> str | None:
-    base = root / "micro" / kind / f"symbol={symbol}"
-    if not any(base.glob("date=*/hour=*/part-*.parquet")):
-        return None
-    return (base / "date=*" / "hour=*" / "part-*.parquet").as_posix().replace("'", "''")
-
+from eim.data.day_files import day_glob
 
 HFT = "micro_hft"
 DAY_MS = 86_400_000
@@ -58,10 +51,10 @@ def _hft_files(root: Path, kind: str, symbol: str, start: int, end: int) -> str 
 
 def _read(root: Path, kind: str, symbol: str, cols: str, start: int, end: int,
           where: str = "TRUE") -> list[tuple]:
-    g = _glob(root, kind, symbol)
+    g = day_glob(root, kind, symbol, start, end)
     if g is None:
         return []
-    q = (f"SELECT {cols} FROM read_parquet('{g}', hive_partitioning=false) "
+    q = (f"SELECT {cols} FROM read_parquet({g}, hive_partitioning=false) "
          f"WHERE t >= ? AND t < ? AND {where} ORDER BY t")
     return duckdb.connect().execute(q, [start, end]).fetchall()
 
@@ -143,8 +136,8 @@ def _read_trade_bars(root: Path, symbol: str, t0: int, step: int, n: int) -> dic
     if (files := _hft_files(root, "trades", symbol, t0, end)) is not None:
         src = (f"(SELECT DISTINCT ON (agg_id) t_ms AS t, q, maker FROM read_parquet({files}, "
                f"union_by_name=true, hive_partitioning=false) WHERE t_ms >= ? AND t_ms < ?)")
-    elif (g := _glob(root, "trades", symbol)) is not None:
-        src = (f"(SELECT t, q, maker FROM read_parquet('{g}', hive_partitioning=false) "
+    elif (g := day_glob(root, "trades", symbol, t0, end)) is not None:
+        src = (f"(SELECT t, q, maker FROM read_parquet({g}, hive_partitioning=false) "
                f"WHERE t >= ? AND t < ?)")
     else:
         return {}
@@ -158,13 +151,13 @@ def _read_trade_bars(root: Path, symbol: str, t0: int, step: int, n: int) -> dic
 def _read_tops(root: Path, symbol: str, start: int, end: int) -> list[tuple]:
     """(t, bid_p, bid_q, ask_p, ask_q, Σ qty bids, Σ qty asks): la suma de niveles se hace en
     DuckDB para no analizar el JSON de cada libro en Python."""
-    g = _glob(root, "top", symbol)
+    g = day_glob(root, "top", symbol, start, end)
     if g is None:
         return []
     q = ("SELECT t, bid_p, bid_q, ask_p, ask_q, "
          "list_sum(CAST(json_extract(bids, '$[*][1]') AS DOUBLE[])), "
          "list_sum(CAST(json_extract(asks, '$[*][1]') AS DOUBLE[])) "
-         f"FROM read_parquet('{g}', hive_partitioning=false) WHERE t >= ? AND t < ? ORDER BY t")
+         f"FROM read_parquet({g}, hive_partitioning=false) WHERE t >= ? AND t < ? ORDER BY t")
     return [(r[0], r[1], r[2], r[3], r[4], r[5] or 0.0, r[6] or 0.0)
             for r in duckdb.connect().execute(q, [start, end]).fetchall()]
 
@@ -173,10 +166,10 @@ def _prev_top(root: Path, symbol: str, before: int, back_ms: int = DAY_MS):
     """La última foto **anterior** a `before` (dentro de `back_ms`), para encadenar el OFI del
     primer par de un tramo. Un día acota la lectura sin cambiar nada: un silencio más largo deja
     tramos de hueco y ese par no contaría igualmente."""
-    g = _glob(root, "top", symbol)
+    g = day_glob(root, "top", symbol, before - back_ms, before)
     if g is None:
         return None
-    q = (f"SELECT t, bid_p, bid_q, ask_p, ask_q FROM read_parquet('{g}', hive_partitioning=false) "
+    q = (f"SELECT t, bid_p, bid_q, ask_p, ask_q FROM read_parquet({g}, hive_partitioning=false) "
          "WHERE t >= ? AND t < ? ORDER BY t DESC LIMIT 1")
     row = duckdb.connect().execute(q, [before - back_ms, before]).fetchone()
     return (row[0], tuple(row[1:5])) if row else None
@@ -207,10 +200,10 @@ def _instants(spans: list[tuple[int, int]], t0: int, step: int, end: int) -> lis
 
 
 def _last_top_levels(root: Path, symbol: str, start: int, end: int):
-    g = _glob(root, "top", symbol)
+    g = day_glob(root, "top", symbol, start, end)
     if g is None:
         return None
-    q = (f"SELECT bids, asks FROM read_parquet('{g}', hive_partitioning=false) "
+    q = (f"SELECT bids, asks FROM read_parquet({g}, hive_partitioning=false) "
          f"WHERE t >= ? AND t < ? ORDER BY t DESC LIMIT 1")
     row = duckdb.connect().execute(q, [start, end]).fetchone()
     return row

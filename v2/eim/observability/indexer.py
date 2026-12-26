@@ -69,6 +69,7 @@ class Indexer:
         self.last_error: str | None = None
         self.passes = 0
         self._last_purge_ms = 0
+        self._done: dict[str, int] = {}     # archivo → tamaño ya indexado y confirmado (T234)
 
     def now_ms(self) -> int:
         return int(self.clock() * 1000)
@@ -124,6 +125,10 @@ class Indexer:
     def _index_file(self, path: Path) -> tuple[int, int]:
         """Indexa lo pendiente de un archivo. Devuelve (eventos nuevos, líneas corruptas)."""
         name = path.name
+        # T234: con ~2 000 archivos en el spool, casi todos cerrados, preguntar a la base por cada
+        # uno cada 5 s era un gasto continuo. Mismo criterio que abajo: tamaño = offset, al día.
+        if self._done.get(name) == path.stat().st_size:
+            return 0, 0
         with self.store.lock:
             prev = self.store.rows("spool_files", FILE_COLS, "file", [name]).get(name)
         offset = prev["byte_offset"] if prev else 0
@@ -133,6 +138,7 @@ class Indexer:
             if st.st_size < offset:          # archivo reemplazado o truncado: se relee entero
                 offset = 0
             if st.st_size == offset:
+                self._done[name] = offset
                 break
             with path.open("rb") as f:
                 f.seek(offset)
@@ -172,6 +178,7 @@ class Indexer:
         fallan igual y el observatorio no vuelve hasta reiniciar la API (2026-11-19)."""
         if not isinstance(exc, duckdb.FatalException) and "invalidated" not in str(exc):
             return
+        self._done.clear()              # tras reabrir, manda lo que diga la base
         if self.guard is not None:      # reabrir no arregla el índice: se rehace al arrancar
             self.guard.mark_fatal()
         try:
@@ -290,6 +297,7 @@ class Indexer:
                 continue
             with self.store.lock:
                 self.store.con.execute("DELETE FROM spool_files WHERE file = ?", [path.name])
+            self._done.pop(path.name, None)
             removed += 1
         return removed
 
