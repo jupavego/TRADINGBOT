@@ -44,6 +44,9 @@ from eim.operation.watchdog import write_heartbeat
 
 FAILS_BEFORE_ALERT = 3
 BACKUP_RETRY_MS = 3_600_000
+COMPACT_DIRS = 12               # horas que une cada pasada de la compactación (≈ 5 s)
+COMPACT_EVERY_MS = 3_600_000
+COMPACT_BEHIND_MS = 300_000     # con atraso (pasada llena), la siguiente a los 5 min (T234)
 
 
 def _now() -> int:
@@ -198,12 +201,16 @@ class Operation:
 
     def compact_micro_if_due(self, now: int) -> None:
         """Une cada hora los archivos de microestructura de las horas ya cerradas (acota el
-        coste de leer ventanas largas). Cada pasada limita el trabajo; nunca frena la operación."""
+        coste de leer ventanas largas). Cada pasada limita el trabajo; nunca frena la operación.
+        Una pasada llena es señal de atraso (la API estuvo días parada) y se repite antes: a una
+        por hora, 5 días tardaban otro en unirse y cada lectura abría miles de archivos (T234)."""
         if now < self._compact_at:
             return
-        self._compact_at = now + 3_600_000
+        self._compact_at = now + COMPACT_EVERY_MS
         try:
-            done = compact_closed(self.data_dir, now, max_dirs=12)
+            done = compact_closed(self.data_dir, now, max_dirs=COMPACT_DIRS)
+            if len(done) >= COMPACT_DIRS:
+                self._compact_at = now + COMPACT_BEHIND_MS
             if done:
                 self.log.write("micro_compactada", horas=len(done),
                                archivos=sum(x[1] for x in done))

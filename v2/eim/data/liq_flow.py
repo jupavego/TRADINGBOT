@@ -7,20 +7,14 @@ from pathlib import Path
 import duckdb
 
 from eim.core import LiqBar
-
-
-def _glob(root: Path, kind: str, symbol: str) -> str | None:
-    base = root / "micro" / kind / f"symbol={symbol}"
-    if not any(base.glob("date=*/hour=*/part-*.parquet")):
-        return None
-    return (base / "date=*" / "hour=*" / "part-*.parquet").as_posix().replace("'", "''")
+from eim.data.day_files import day_glob
 
 
 def _read(root: Path, kind: str, symbol: str, cols: str, where: str, start: int, end: int):
-    g = _glob(root, kind, symbol)
+    g = day_glob(root, kind, symbol, start, end)
     if g is None:
         return []
-    q = (f"SELECT {cols} FROM read_parquet('{g}', hive_partitioning=false) "
+    q = (f"SELECT {cols} FROM read_parquet({g}, hive_partitioning=false) "
          f"WHERE t >= ? AND t < ? AND {where} ORDER BY t")
     return duckdb.connect().execute(q, [start, end]).fetchall()
 

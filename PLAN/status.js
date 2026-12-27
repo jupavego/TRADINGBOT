@@ -1,5 +1,5 @@
 window.EIM_STATUS = {
- "generated": "2026-12-22T11:58:00",
+ "generated": "2026-12-26T15:33:06",
  "phases": [
   {
    "n": 0,
@@ -263,7 +263,8 @@ window.EIM_STATUS = {
     "T122",
     "T123",
     "T124",
-    "T125"
+    "T125",
+    "T234"
    ]
   },
   {
@@ -3608,6 +3609,19 @@ window.EIM_STATUS = {
    "notes": "**Abierta 2026-12-22 (◆ del usuario: 2 pérdidas completas al día y 5 a la semana, encendidos ya con la frontera anotada en T222 y T187; T172 vuelve a ☐ por el tope).** Veto duro `limite_perdida` en `eim/paper/caps.py`/`vetoes.py`, sobre el capital realizado; nunca cierra posiciones. Instante por equipo en `data/paper/loss_limits.json` (las 00:00 UTC tras el primer arranque de la API con el código), fuera de la huella de los perfiles. 8 pruebas en `tests/paper/test_loss_limits.py`. Rama `claude/limites-perdida` (encima de `claude/parada-rezagados`), sin fusionar. Ficha `PLAN/T233.md`.",
    "effort": "medio",
    "phase": 30
+  },
+  {
+   "id": "T234",
+   "title": "Dejar de calcular lo que no produce nada",
+   "deps": [
+    "T182",
+    "T206",
+    "T128"
+   ],
+   "state": "pending",
+   "notes": "**Abierta 2026-12-26 (pedido del usuario: consumo acorde al uso y a la rentabilidad).** Rehacer la vista del bróker tarda 290–450 s y relee 45 722 contextos; el 81 % (37 249) es anterior a la primera vela de 15 m del almacén, así que no se puede evaluar. Los agentes no son el gasto (< 14 s en 14 h). Comparado el mismo día: quitarlos baja la vista de 23,5 a 9,2 s de CPU, pero cambia resultados vivos (◆, sin aplicar), y la vista es solo ≈ 3 % de la CPU de la API. Primer paso: perfilar la API viva con py-spy. ☐ por el tope de 8. Ficha `PLAN/T234.md`",
+   "effort": "medio",
+   "phase": 20
   }
  ],
  "backlog": {

@@ -105,10 +105,15 @@ def record(pstore: PaperStore, rows: Sequence[tuple]) -> int:
     """Inserta solo lo nuevo (nunca reemplaza). Devuelve cuántas filas se añadieron."""
     if not rows:
         return 0
-    n0 = pstore.execute("SELECT count(*) FROM paper_ledger")[0][0]
+    # T234: DuckDB inserta fila a fila (~17 ms) aunque la ignore; con 10 000 filas ya guardadas eran
+    # minutos por vista. Se descartan antes las conocidas; `OR IGNORE` sigue siendo la garantía.
+    known = {r[0] for r in pstore.execute("SELECT ledger_id FROM paper_ledger")}
+    rows = [r for r in rows if r[0] not in known]
+    if not rows:
+        return 0
     ph = ", ".join("?" * len(COLS))
-    pstore.executemany(f"INSERT OR IGNORE INTO paper_ledger VALUES ({ph})", list(rows))
-    return int(pstore.execute("SELECT count(*) FROM paper_ledger")[0][0] - n0)
+    pstore.executemany(f"INSERT OR IGNORE INTO paper_ledger VALUES ({ph})", rows)
+    return int(pstore.execute("SELECT count(*) FROM paper_ledger")[0][0] - len(known))
 
 
 def query(pstore: PaperStore, symbol: str | None = None, scope: str | None = None,

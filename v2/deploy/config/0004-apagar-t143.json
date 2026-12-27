@@ -1,0 +1,7 @@
+{
+  "task": "T143",
+  "host": "juanpablo-cpu",
+  "summary": "Apaga la corrida aparte t143: se midió y no se adopta (T143, 2026-11-28), y la divergencia de salidas que la mantenía encendida la resolvió T223. Ahorra a la API recalcular una mesa entera. No borra nada: su libro queda en data/paper_t143.duckdb.",
+  "env": {"EIM_PAPER_VARIANTS": null},
+  "restart": ["vigilante"]
+}

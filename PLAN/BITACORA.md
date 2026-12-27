@@ -5479,3 +5479,32 @@ pm run build.
 - **En curso:** los PR de `claude/parada-rezagados` y `claude/limites-perdida`, sin fusionar. Siguen 8 tareas ◐.
 - **Siguiente paso:** fusionar primero la parada y después los límites. Tras el despliegue, comprobar en cada equipo `data/paper/loss_limits.json` (las 00:00 UTC siguientes) y que el reinicio pendiente de líderes y consumo se completa; la primera semana encendida, contar los vetos `limite_perdida` por perfil.
 
+## 2026-12-26 · juanpablo-cpu · Apagar la corrida aparte t143 (rama `claude/apagar-t143`)
+
+- **Hecho:** migración `v2/deploy/config/0004-apagar-t143.json` (aprobada por el usuario): quita `EIM_PAPER_VARIANTS` en este equipo y pide reiniciar el vigilante y la API. T143 cerró sin adoptarse y T223 resolvió lo que la mantenía encendida. No se aplicó nada a mano ni se borró el libro.
+- **Archivos:** la migración, `v2/docs/OPERACION.md`, `PLAN/{T143,BITACORA}.md`.
+- **Sin medir:** cuánta RAM y CPU ahorra; hay que comparar `data/usage` antes y después.
+- **Abierto:** las tareas de Windows «vigilante del conjunto» y «servicio continuo (broker simulado)» siguen desactivadas a mano; la migración no las toca.
+- **En curso:** esta rama, sin fusionar.
+- **Siguiente paso:** fusionarla con la carpeta principal en `main` (si no, este equipo no la aplica) y comprobar `python -m eim.operation.hostconf status` y que `GET /v2/paper/variant` sale vacío.
+
+## 2026-12-26 · juanpablo-cpu · Menos memoria al leer los contextos (rama `claude/contextos-memoria`, encima de `claude/apagar-t143`)
+
+- **Hecho:** `PaperStore.load` decodifica los contextos en lotes de 500. `json` solo comparte los nombres de campo dentro de una llamada; uno a uno, cada contexto guardaba su copia.
+- **Medido** (4 000 contextos de 15 m de una copia): quedan 64 MB en vez de 83 (−23 %), pico de 66 en vez de 99 (−33 %), mismo tiempo. Los 11 107 contextos reales de 15 m y 4 h salen idénticos. **Sin medir** en la API en marcha.
+- **Archivos:** `v2/eim/data/paper_store.py`, `v2/tests/paper/test_store_load.py` (nuevo, 6 casos).
+- **Línea base (`data/usage`, 26-dic):** API con 20,9 % de CPU media, 2 558 MB residentes y 5 851 MB comprometidos de mediana.
+- **Visto de paso:** la API (con el bróker), los líderes y el vigilante no corrieron del 21-dic 21:10 al 25-dic 13:45 UTC (`data/usage`); la captura HFT siguió. Las tareas «vigilante del conjunto» y «servicio continuo (broker simulado)» quedaron desactivadas; no se sabe quién las paró. En este equipo no hay ideas vivas de esos días para T187–T189.
+- **En curso:** las dos ramas, sin fusionar.
+- **Siguiente paso:** fusionar las dos y comparar `data/usage` un día entero contra la línea base.
+
+## 2026-12-26 · juanpablo-cpu · T234 ☐ — en qué se va el cómputo y qué no sirve (rama `claude/t234-gasto-muerto`)
+
+- **Hecho:** desglose del gasto de la API con su propia telemetría, cruce con el uso real y revisión de ocho repositorios. Todo en `PLAN/T234.md`. Sin cambios de código.
+- **Hallazgo:** el 81 % de los contextos que relee cada vista del bróker es anterior a la primera vela de 15 m del almacén. Se convierten en ideas y se simulan sin poder dar un resultado válido.
+- **Comparado (trabajo `eim-vista-corte`):** quitarlos baja la vista de 23,5 a 9,2 s de CPU, pero cambia resultados vivos: no se aplica sin ◆. La vista es solo ≈ 3 % de la CPU de la API.
+- **Sin medir:** en qué gasta la API el ≈ 97 % restante; hace falta py-spy con permisos de administrador.
+- **Archivos:** `PLAN/{T234,STATUS,BITACORA}.md`, `PLAN/status.js`.
+- **En curso:** la rama, encima de `claude/contextos-memoria`; ninguna subida.
+- **Perfil con py-spy y arreglo (rama `claude/t234-trabajo-repetido`):** libro fijo reinsertado entero en cada vista, compactación de liquidaciones atrasada desde el 22-dic y consulta por archivo en el observatorio. Los tres corregidos con pruebas de igualdad; tabla en `PLAN/T234.md`.
+- **Siguiente paso:** gate, desplegar con permiso y repetir la línea base de CPU de la API; llevar al usuario la ◆ del corte.
