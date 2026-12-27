@@ -69,11 +69,12 @@ def claim(store: Store) -> dict | None:
     return prev if isinstance(prev, dict) and prev.get("pid") != os.getpid() else None
 
 
-def orphans(store: Store, log: Callable[[Job, str], None], prev: dict | None) -> int:
+def orphans(store: Store, log: Callable[[Job, str], None], prev: dict | None,
+            spare: Callable[[Job], bool] = lambda j: False) -> int:
     """Lo que dejó en marcha un ejecutor que ya no existe: `interrumpido`, con su causa."""
     n = 0
     for j in store.all():
-        if j.state not in (RUNNING, PAUSED):
+        if j.state not in (RUNNING, PAUSED) or spare(j):
             continue
         who = (f" (pid {prev.get('pid')}, desde {prev.get('since')}: {prev.get('cmd', '')[:120]})"
                if prev else "")
@@ -84,6 +85,12 @@ def orphans(store: Store, log: Callable[[Job, str], None], prev: dict | None) ->
         write_verdict(store, j)
         n += 1
     return n
+
+
+def _of_live_lane(store: Store) -> Callable[[Job], bool]:
+    """Los del carril ligero no son huérfanos mientras su ejecutor siga vivo."""
+    alive = store.lane_alive()
+    return lambda j: alive and j.lane == "ligero"
 
 
 def reap(store: Store) -> int:
@@ -100,6 +107,6 @@ def reap(store: Store) -> int:
         def quiet(j: Job, what: str) -> None:
             store.save(j)
             store.event(j, what, causa=j.note)
-        return orphans(store, quiet, prev if isinstance(prev, dict) else None)
+        return orphans(store, quiet, prev if isinstance(prev, dict) else None, _of_live_lane(store))
     finally:
         lock.close()

@@ -5438,6 +5438,16 @@ pm run build.
 - **En curso:** la rama `claude/lideres-latido`, sin subir.
 - **Siguiente paso:** con permiso del usuario, subirla y abrir el PR; al relanzarse líderes, comprobar que aparece `import_…-leaders.json` y que el latido no se para.
 
+## 2026-12-26 · juanpablo-cpu · Carril ligero en la cola de trabajos (rama `claude/carril-ligero-cola`)
+
+- **Hecho (código del 2026-12-22; entrada escrita al abrir el PR):** con el interruptor `v2/data/jobs/carril_ligero`, un trabajo que pide 2500 MB o menos corre junto al principal en un segundo ejecutor (`runner_ligero.lock`). Máximo 2 a la vez. Exige 1 GB libre además de lo que pide y que la captura no sufra; no mira la CPU, porque el principal en IDLE ya la llena. Sin el archivo, sigue corriendo un trabajo a la vez.
+- **Reparto:** cada trabajo se reclama (campo `lane`) antes de esperar el margen. El principal toma de todo, también lo que reclamó un carril que ya murió, y no da por huérfano lo de uno vivo.
+- **Archivos:** `v2/eim/operation/{jobs,jobs_end,jobs_monitor,jobs_store}.py`, `v2/tests/operation/test_jobs_carril.py` (nuevo).
+- **Pruebas:** 8 nuevas. Gate verde `gate-20261224-040215` sobre fb996d5 (huella `21d5cf768b645bc5`): 5 396 pasan, 0 fallan, 13 omitidas. No incluye los 6 commits de `main` posteriores (#456 y #457).
+- **Abierto:** un cliente de la cola sin este cambio no entiende los trabajos con `lane` y los da por desaparecidos: conviene no mezclar versiones mientras haya trabajos en marcha.
+- **En curso:** el PR de esta rama, sin fusionar.
+- **Siguiente paso:** fusionarlo y, con la cola vacía, devolver la carpeta principal a `main`.
+
 ## 2026-12-21 · laptop-i6pf9ovp-fce8d9 · Diagnóstico del proyecto y arreglos de robustez (rama `claude/diagnostico-arreglos`)
 
 - **Pedido del usuario:** diagnóstico profundo de fallos de mantenimiento y ejecución y, después, «hagamos todo lo que ahora sea posible desde esta laptop».
